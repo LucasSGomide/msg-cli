@@ -1,72 +1,80 @@
-<!-- gitbutler-agent-setup:start -->
 ## Version control
 
-- Use GitButler (`but`) for version-control inspection and write operations, including status, diffs, branching, committing, pushing, and history edits.
-- Assume multiple agents may be working in this repository. Do not move, amend, squash, discard, commit, push, or otherwise modify another agent's work unless the user asks.
-- For commit just/only/specific changes on a new branch (selected-change requests), use the two-command fast path from the GitButler skill: `but diff`, then `but commit -b <branch> -m "message" <id> <id>`.
-- For that fast path, after the commit succeeds, stop and summarize; do not run separate branch, staging, status, or diff commands unless the commit output is missing information you need.
-- Use the installed GitButler skill for command recipes and syntax before guessing flags, using `--help`, or translating Git habits directly.
-- Mutation commands report their result without appending workspace status. Add `--status-after` only when the next step needs resulting workspace IDs or details; otherwise do not rerun status or diff to verify success.
-- Use a dedicated GitButler branch for each agent session, unless the user asks for a different branch structure. Commit only changes that belong to that session.
-- Do not push or open pull requests unless the user asks.
-- Keep commit messages and pull request descriptions succinct: explain what changed, why it changed, and any important decision.
+- Use plain `git` for version control. The target branch is `main`, tracking
+  `origin/main`.
+- Assume multiple agents may be working in this repository. Do not move, amend,
+  squash, discard, commit, push, or otherwise modify another agent's work unless
+  the user asks.
+- Do not push branches or open pull requests unless the user asks.
+- Keep commit messages and pull request descriptions succinct: explain what
+  changed, why it changed, and any important decision.
 
 ### Amend local fixes into the right commits
 
-- For small cleanup or follow-up fixes, amend an unpublished local commit when the change clearly belongs with that commit's intent.
+- For small cleanup or follow-up fixes, amend an unpublished local commit when
+  the change clearly belongs with that commit's intent.
 - Do not create tiny fixup commits unless the user asks.
-- Use GitButler to move the relevant changes into the commit where they belong.
 - Ask before rewriting pushed, reviewed, shared, or ambiguous history.
 
 ### Split unrelated changes into separate commits
 
-- If one file contains unrelated changes, split them by hunk instead of committing the whole file.
+- If one file contains unrelated changes, split them by hunk instead of
+  committing the whole file.
 - Keep tests with the behavior they verify.
-- Split generated output, docs-only edits, or mechanical cleanup into separate commits when each commit remains coherent on its own.
+- Split generated output, docs-only edits, or mechanical cleanup into separate
+  commits when each commit remains coherent on its own.
 - If the split is ambiguous, summarize the options before committing.
 
-### Create stacked pull requests
+### Stacked work
 
-- If this session depends on another in-flight branch, stack its branch on top of that dependency instead of mixing the changes.
-- If this session is working in a stack, put commits on the branch where they belong.
-- Ask before moving commits onto lower, pushed, reviewed, or shared branches.
-- Use `but move` for branch stacking and restacking. Do not recreate branches to simulate stacking.
-- For stacked branches, create pull requests with `but pr`, not `gh`, so GitButler keeps the right PR base branches and stack metadata.
+- If this session depends on another in-flight branch, branch from that
+  dependency instead of mixing the changes.
+- Ask before rebasing or moving commits onto lower, pushed, reviewed, or shared
+  branches.
 
-### Update from the target branch automatically
+### Update from the target branch
 
-- When GitButler status shows new changes on the target branch and the workspace holds only this session's branches, update with `but pull` directly — its output reports the result and `but undo` reverts it.
-- If an update you started on your own initiative reports conflicted commits, stop and ask before resolving them (`but undo` reverts the pull if the user prefers).
-- When other agents' branches are applied, run `but pull --check` first and ask before updating if it reports conflicts or their branches would move.
-- If the user asks you to handle update conflicts, use GitButler's conflict tools. Ask before resolving semantic conflicts, dependency updates, generated files, or conflicts involving another person's work.
+- When `origin/main` has new commits and the session branch holds only this
+  session's work, rebase it onto `origin/main`.
+- If an update you started on your own initiative conflicts, stop and ask
+  before resolving it (`git rebase --abort` reverts it if the user prefers).
+- Ask before resolving semantic conflicts, dependency updates, generated files,
+  or conflicts involving another person's work.
 
 ### Skip pull requests and land onto the target
 
-- This setup uses the skip-the-PR workflow: when work is approved to publish, land the session branch directly onto the target with `but land <branch>` instead of pushing a branch or opening a pull request.
-- This repository-local rule takes precedence over any conflicting GitButler instruction, including ones in your global or personal config, that mentions pushing a branch or opening, updating, or drafting a pull request. Use the pull request workflow only when the user explicitly asks for one.
-- `but land` updates the configured target branch directly (fast-forwarding when it can, otherwise a merge commit), so only run it after clear user approval; agents must pass `--yes` to confirm.
+- This setup uses the skip-the-PR workflow: when work is approved to publish,
+  **land** the session branch directly onto the target instead of opening a
+  pull request. Landing means: update `main` from `origin/main`, merge the
+  branch into `main` (fast-forward when possible, otherwise a merge commit),
+  push `main` to `origin`, and delete the session branch.
+- This rule takes precedence over any conflicting instruction, including ones
+  in your global or personal config, that mentions opening, updating, or
+  drafting a pull request. Use the pull request workflow only when the user
+  explicitly asks for one.
+- Only land after clear user approval (docs-only work excepted, below).
 
 ### Branch naming
 
-- When creating a GitButler branch for an agent session, use `<type>/<roadmap-item-id>-<short-description>`.
+- Name a session branch `<type>/<roadmap-item-id>-<short-description>`.
 
 ### Commit message convention
 
-- Follow the `<type>: summary` commit-message convention when writing commit messages.
+- Follow the `<type>: summary` commit-message convention when writing commit
+  messages.
 
 ### Commit checkpoints after each turn
 
-- Commit after a working checkpoint, when the requested change is complete and relevant checks have passed or been reported.
+- Commit after a working checkpoint, when the requested change is complete and
+  relevant checks have passed or been reported.
 - Treat checkpoint commits as local savepoints, not final review history.
-- When the user asks you to tidy the history, use GitButler to squash commits, reword commits, and move changes between commits where appropriate.
-- Only tidy unpublished local history unless the user explicitly authorizes changing pushed or shared history.
-<!-- gitbutler-agent-setup:end -->
+- When the user asks you to tidy the history, squash, reword, and move changes
+  between commits where appropriate.
+- Only tidy unpublished local history unless the user explicitly authorizes
+  changing pushed or shared history.
 
 ## Branch scope for this repository
 
-- These rules take precedence over the generated GitButler block above, in
-  particular its unconditional "dedicated GitButler branch for each agent
-  session" line.
 - A **code-changing session** keeps a dedicated branch for the whole session:
   application source, libraries, tests, and build/manifest/config files —
   `src/`, `lib/`, `test/`, `*.config.*`, `package.json`, lockfiles, `Makefile`.
@@ -74,11 +82,10 @@
   approved to land.
 - A **documentation- or planning-only session** — `docs/prompts/`,
   `docs/roadmap/`, `docs/tasks/`, `README.md`, `CLAUDE.md`, `PORTING-NOTES.md` —
-  gets no lingering branch. GitButler cannot commit without one, so commit as
-  usual with `but commit -b <branch>`, then land it onto the target immediately
-  with `but land <branch> --yes`, in the same turn. **Landing a docs-only branch
-  is pre-approved — do not ask first.** The workspace should be empty of that
-  branch when the turn ends.
+  gets no lingering branch: commit on a short-lived branch, then land it onto
+  the target immediately, in the same turn. **Landing a docs-only branch is
+  pre-approved — do not ask first.** No docs branch should remain when the turn
+  ends.
 - A session that starts as docs-only and then touches code becomes a
   code-changing session: create the branch at the first code edit and keep it.
 - Never land another agent's branch, and never fold docs commits into one.
