@@ -1,7 +1,7 @@
 # Goal: Build the `msg-docs-adapt` skill that interviews the user about how a project departs from its rule docs and rewrites them in their existing shape
 
-**Status:** not executed
-**Rating:** —
+**Status:** executed on 2026-11-03
+**Rating:** 8
 
 ## Context
 
