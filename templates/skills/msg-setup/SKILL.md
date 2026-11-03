@@ -63,9 +63,13 @@ a file the project already owns is reported as kept.
 
 4. **Report what it created**, one line each. If the docs are empty, say the
    first rule gets written the first time a decision repeats — not now.
+5. **Point at `msg-docs-adapt`** when the user's project departs from the docs
+   — a different framework, database or design baseline. It interviews them
+   and rewrites the docs in their existing shape.
 
 Never write the rule docs' contents yourself. An invented rule nobody agreed to
 is worse than an empty file, because the next reader cannot tell which is which.
+Adapting them is `msg-docs-adapt`'s job, and it writes only what the user agreed.
 
 ## project.yml
 

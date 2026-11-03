@@ -606,3 +606,53 @@ describe('uninstall and .gitignore', () => {
     expect(askGitignore).not.toHaveBeenCalled();
   });
 });
+
+describe('the msg-docs-adapt skill through init and uninstall', () => {
+  const SKILL = 'templates/skills/msg-docs-adapt/SKILL.md';
+  const PATHS = {
+    claude: '.claude/skills/msg-docs-adapt/SKILL.md',
+    codex: '.agents/skills/msg-docs-adapt/SKILL.md',
+  } as const;
+
+  it.each(['claude', 'codex'] as const)(
+    'is installed and removed again for %s',
+    async (harness) => {
+      const root = project();
+      await init({ root, harness, shape: 'docs-only', seed: false }, VERSION);
+
+      // Codex installs rewrite `/msg-*` invocations to `$msg-*`, so only the
+      // Claude copy is byte-identical to the template.
+      const installed = join(root, PATHS[harness]);
+      const text = readFileSync(installed, 'utf8');
+      expect(text).toContain('name: msg-docs-adapt');
+      if (harness === 'claude') {
+        expect(text).toBe(readFileSync(join(__dirname, '../..', SKILL), 'utf8'));
+      } else {
+        expect(text).toContain('$msg-docs-adapt');
+      }
+      expect(outcomeFor(planOf(root), PATHS[harness])).toBe('remove');
+
+      const result = await uninstall({ root, yes: true }, VERSION);
+
+      expect(result.code).toBe(0);
+      expect(existsSync(installed)).toBe(false);
+      expect(existsSync(join(root, PATHS[harness], '..'))).toBe(false);
+    },
+  );
+
+  it('is removed even after the user has edited it, since msg owns msg-* skills', async () => {
+    const root = await scaffolded();
+    writeFileSync(join(root, PATHS.claude), 'edited\n', 'utf8');
+
+    expect(outcomeFor(planOf(root), PATHS.claude)).toBe('remove');
+    await uninstall({ root, yes: true }, VERSION);
+    expect(existsSync(join(root, PATHS.claude))).toBe(false);
+  });
+
+  it('is not offered by --shape skills-only, because it reads project.yml', async () => {
+    const root = project();
+    await expect(
+      init({ root, shape: 'skills-only', skills: 'msg-docs-adapt' }, VERSION),
+    ).rejects.toThrow(/unknown skill\(s\) msg-docs-adapt/);
+  });
+});

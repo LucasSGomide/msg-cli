@@ -58,6 +58,10 @@ migrate-roadmap options
 
 Nothing is ever overwritten. Re-running init fills only the gaps.
 
+To fit the rule docs to this project's own stack, design and naming, run the
+msg-docs-adapt skill after init: it interviews you and rewrites the docs in
+their existing shape.
+
 A file you have modified is never removed — uninstall names it and leaves it.
 Only what init wrote, byte for byte, goes; the CLAUDE.md/AGENTS.md and Makefile
 blocks are cut out between their markers rather than deleted with the file.

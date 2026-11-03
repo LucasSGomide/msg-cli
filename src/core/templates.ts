@@ -48,6 +48,7 @@ export const RETIRE_BREAKDOWN_SRC = join(HOOKS_DIR, 'retire-breakdown-post.sh');
  */
 export const SKILLS = [
   'msg-setup',
+  'msg-docs-adapt',
   'msg-pre-roadmap',
   'msg-roadmap-plan-item',
   'msg-roadmap-task-breakdown',

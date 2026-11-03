@@ -77,6 +77,7 @@ describe('init', () => {
       '.claude/skills/msg-api-contracts/SKILL.md',
       '.claude/skills/msg-brainstorm/SKILL.md',
       '.claude/skills/msg-commit/SKILL.md',
+      '.claude/skills/msg-docs-adapt/SKILL.md',
       '.claude/skills/msg-grill-me/SKILL.md',
       '.claude/skills/msg-pre-roadmap/SKILL.md',
       '.claude/skills/msg-roadmap-plan-item/SKILL.md',

@@ -108,6 +108,12 @@ repeats — not up front. Pass `--seed` to start from an opinionated default
 standard instead; those docs are a copy the project then owns outright, with
 nothing reconciling them upstream later.
 
+When the defaults are close but not right — a different framework, database or
+design baseline — run `/msg-docs-adapt` (Claude) or `$msg-docs-adapt` (Codex).
+It interviews you about how this project differs, then rewrites the rule docs
+and `project.yml` to match, keeping each doc's headings, rule format and
+numbering. It also fills empty stubs from your answers.
+
 ## If your project uses a formatter
 
 The engine writes the tables under `docs/` and then checks them for drift. A
