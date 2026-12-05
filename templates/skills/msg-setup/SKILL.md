@@ -41,6 +41,7 @@ CLAUDE.md                          a delimited msg-roadmap block
 .claude/hooks/retire-breakdown-post.sh  after a land/merge of a `<type>/<NN>-…` branch, stamps `Landed:`/`Merged:` on roadmap item NN so the next sync retires its breakdown
 .claude/settings.json              the hooks above, merged into whatever the project already has
 .claude/skills/                    these skills
+.claude/agents/msg-*               the role agents msg-autopilot spawns
 ```
 
 Every write is skipped when the target exists, so re-running fills only gaps and

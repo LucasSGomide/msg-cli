@@ -12,7 +12,8 @@ npx @lucas-gomide/msg-cli init --harness codex
 
 | Path                                                               | What it is                                                                  |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `.claude/skills/` and/or `.agents/skills/`                         | The `msg-*` planning skills                                                 |
+| `.claude/skills/` and/or `.agents/skills/`                         | The `msg-*` planning skills, `msg-autopilot` among them                     |
+| `.claude/agents/` and/or `.codex/agents/`                          | The three role agents `msg-autopilot` spawns                                |
 | `CLAUDE.md` and/or `AGENTS.md`                                     | The marked planning-workflow instructions                                   |
 | `.claude/hooks/` and/or `.codex/hooks/`                            | Branch, acceptance, and retirement guards                                   |
 | `.claude/settings.json` and/or `.codex/hooks.json`                 | Structurally merged lifecycle hook configuration                            |
@@ -26,18 +27,18 @@ npx @lucas-gomide/msg-cli init --harness codex
 Nothing you write is ever overwritten. Re-running `init` fills only the gaps,
 and reports as `kept (yours)` anything it left alone.
 
-The one exception is the selected harnesses' `msg-*` skill paths, which msg
-owns. Those track the installed CLI: `init` replaces them when they have drifted (reported as
+The one exception is the selected harnesses' `msg-*` skill and agent paths,
+which msg owns. Those track the installed CLI: `init` replaces them when they have drifted (reported as
 `updated (ours)`), and `uninstall` removes them whether or not they were edited.
 That is what makes upgrading work — the skills call each other by name, so a
 project holding one generation of them and another of the CLI runs a pipeline
-with missing steps. To add a skill of your own, give it its own name; anything
-not called `msg-*` is yours and is never touched.
+with missing steps. To add a skill or an agent of your own, give it its own
+name; anything not called `msg-*` is yours and is never touched.
 
 ## Commands
 
 ```sh
-msg init [--harness claude|codex|claude,codex] [--shape api|web|both|docs-only|skills-only] [--areas a,b] [--auth|--no-auth] [--seed|--no-seed] [--gitignore docs,skills,hooks,makefile|all] [--no-gitignore] [--root .] [-y]
+msg init [--harness claude|codex|claude,codex] [--shape api|web|both|docs-only|skills-only] [--areas a,b] [--auth|--no-auth] [--seed|--no-seed] [--gitignore docs,skills,agents,hooks,makefile|all] [--no-gitignore] [--root .] [-y]
 msg check [--root .]
 msg add-area <slug> [--seed] [--root .]
 msg uninstall [--harness claude|codex|claude,codex] [--dry-run] [--root .] [-y]
@@ -69,7 +70,7 @@ default is to include it. Add it later with `msg add-area auth`.
 ### Ignoring the generated paths
 
 Inside a git repository, `init` also offers to add what it just wrote to
-`.gitignore` — a checklist of four groups (`docs`, `skills`, `hooks`,
+`.gitignore` — a checklist of five groups (`docs`, `skills`, `agents`, `hooks`,
 `makefile`), nothing checked by default, so checking nothing ignores nothing.
 `--shape skills-only` only ever offers the skills it installed, all or
 nothing. `--gitignore docs,skills` (or `--gitignore all`) answers it without a
@@ -113,6 +114,117 @@ design baseline — run `/msg-docs-adapt` (Claude) or `$msg-docs-adapt` (Codex).
 It interviews you about how this project differs, then rewrites the rule docs
 and `project.yml` to match, keeping each doc's headings, rule format and
 numbering. It also fills empty stubs from your answers.
+
+## Unattended runs
+
+`msg-autopilot` builds roadmap items with nobody watching. For each item it
+records the requirements, plans the item, breaks it into tasks, has a reviewer
+agent check the breakdown, then builds the tasks one by one: an implementer
+agent writes each one test first, the orchestrator runs the checks itself, a
+verifier agent judges the change against the task file, and the orchestrator
+commits it. One task at a time, because every agent shares one working tree.
+
+It is a skill, run by your main session — never inside a sub-agent — so you can
+watch the run and stop it. The three role agents it spawns are installed beside
+the skills:
+
+| Agent                    | What it does                                                     | May edit             |
+| ------------------------ | ---------------------------------------------------------------- | -------------------- |
+| `msg-implementer`        | Builds one task test first; makes no commit                      | Code inside its task |
+| `msg-verifier`           | Gives a verdict per acceptance criterion, never a fix            | Nothing              |
+| `msg-breakdown-reviewer` | Runs `msg-roadmap-task-review` on one item and applies its fixes | Documents            |
+
+### Writing a brief
+
+A run is described by one prompt file under `docs/prompts/`, numbered and
+headed the way `msg-write-prompt` does it. Its sections, from the template the
+skill ships beside its `SKILL.md`: the goal; the scope, as an ordered list of
+features with each one's behaviour already decided; **Where things stand**,
+facts with the date they were checked; **Guardrails**, your project's own limits
+in prose, which every agent receives word for word; **Fixed answers**, what the
+interview skills are answered with; **Ending**; and **Not in this run**.
+
+You do not have to write it yourself. Run the skill with no argument and start
+from an idea: it brainstorms it with you, then grills you on what kind of
+application it is (web, desktop, command line, an API, …), its stack, and each
+feature's behaviour. Then it writes the brief and asks for one approval. That is
+the only conversation of the run. In a repository with no application code yet,
+the first item is a foundation: the framework scaffold, the test runner and the
+check commands. If your rule docs are still stubs or name another stack, the
+intake says so — run `msg-docs-adapt` before you start the run.
+
+### Starting a run
+
+```
+/msg-autopilot docs/prompts/12-capture-and-export.md    # Claude Code
+$msg-autopilot docs/prompts/12-capture-and-export.md    # Codex
+```
+
+Give roadmap item numbers instead (`/msg-autopilot 04 05`) to build items that
+are already planned; the skill skips planning them. Give nothing to start the
+intake.
+
+### The run log
+
+The skill appends a `## Run log` section to the brief and writes to it as it
+goes: every decision it took in your place, each blocker and how it was settled,
+each check command it had to skip, one line per task with its tier, the tier of
+each attempt and its commit, and every check that needs a person. A run takes
+hours and the session's context gets summarised along the way, so the log, not
+the conversation, is the run's memory.
+
+### Resuming
+
+Run the skill again on the same brief. If its log has no `Run ended` line, the
+skill reads the log and `git log` and carries on at the first task without a
+commit. It never redoes a committed task. A run stops early only on the third
+failure of one task, a missing tool the work needs, or a hook refusing an action
+with no obvious honest fix.
+
+### Tiers and models
+
+Every task carries a `**Tier:**` line — `light`, `standard` or `heavy` — that
+`msg-roadmap-task-breakdown` writes from a rubric and `msg-roadmap-task-review`
+checks. A task without one is `standard`. The implementer runs on its task's
+tier, the verifier one tier above and never below `standard`, and the breakdown
+reviewer on `heavy`. A failed task is retried at the same tier, then one tier up;
+a third failure stops the run.
+
+| Tier       | Claude Code | Codex                     |
+| ---------- | ----------- | ------------------------- |
+| `light`    | `haiku`     | reasoning effort `low`    |
+| `standard` | `sonnet`    | reasoning effort `medium` |
+| `heavy`    | `opus`      | reasoning effort `high`   |
+
+Claude Code takes model aliases, so a default does not go stale when a model
+version moves on. Codex names models by release, so its defaults are reasoning
+efforts on the session's own model. To change one, add the optional `autopilot`
+block to `project.yml` — nothing writes or reformats it for you:
+
+```yaml
+autopilot:
+  claude.heavy: fable # <harness>.<tier>: an alias for Claude Code
+  codex.heavy: xhigh # an effort level, or a model name
+  checks: [npm test, npm run typecheck] # must pass before a task is committed
+  ending: leave-branches # or fast-forward
+  manualChecks: report # or task-files
+```
+
+Quote a check command that holds a comma. `msg check` prints the settings in
+force, marking each default, and fails on a block it cannot read.
+
+### The two endings
+
+- **`leave-branches`** (the default) — each item has its own branch, stacked on
+  the one before, and the run leaves them unmerged for you to review.
+- **`fast-forward`** — the run commits what is left with `msg-commit`, then moves
+  the target branch to the last item's branch with a fast-forward merge only. If
+  the acceptance hook refuses, the run stops with what the hook printed.
+
+Neither ending pushes, opens a pull request, deletes a branch or retires a
+breakdown. Checks that need a person stay out of the task files by default and
+come as one list in the final report; `manualChecks: task-files` keeps them as
+`(manual)` criteria instead.
 
 ## If your project uses a formatter
 

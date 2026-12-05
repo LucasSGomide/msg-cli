@@ -211,6 +211,7 @@ function adapter(options: {
       .replaceAll('.claude/settings.json', '.codex/hooks.json')
       .replaceAll('.claude/hooks/', '.codex/hooks/')
       .replaceAll('.claude/skills/', '.agents/skills/')
+      .replaceAll('.claude/agents/', '.codex/agents/')
       .replaceAll('CLAUDE.md', 'AGENTS.md')
       .replaceAll('AskUserQuestion', 'request_user_input')
       .replaceAll('/tmp/claude-branch-guard', '/tmp/codex-branch-guard')

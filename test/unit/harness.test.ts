@@ -75,6 +75,10 @@ describe('Codex adapter rendering', () => {
     );
   });
 
+  it('points a Claude agent path at the Codex agent folder', () => {
+    expect(codex.renderText('.claude/agents/msg-*')).toBe('.codex/agents/msg-*');
+  });
+
   it('does not rewrite template source paths that merely contain a msg-* folder', () => {
     expect(codex.renderText('templates/skills/msg-roadmap-sync/SKILL.md')).toBe(
       'templates/skills/msg-roadmap-sync/SKILL.md',

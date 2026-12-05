@@ -34,6 +34,15 @@ opens the item — plan-item stops on an idea with nothing recorded behind it.
 Run the sync after ticking an acceptance criterion, changing a status, or adding
 a doc. Only the engine writes tables; prose and checkboxes are written by hand.
 
+**Unattended runs**
+
+`/msg-autopilot` builds roadmap items with nobody watching, from a run brief
+under `docs/prompts/`, or from an idea it refines with you first. It runs in the
+main session, never inside a sub-agent: it spawns the three `msg-*` role agents
+msg installed, runs the checks itself, and commits each task. Its choices — a
+model per task tier, the check commands, how a run ends — live in the optional
+`autopilot` block of `project.yml`.
+
 **Branch-first for implementation work**
 
 Create a dedicated session branch — GitButler (`but branch new` / `but commit -b`)
