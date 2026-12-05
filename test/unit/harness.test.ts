@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { describeScaffold, describeSkills } from '../../src/core/description';
 import { getHarness } from '../../src/core/harness';
 import { scaffold, scaffoldSkills } from '../../src/core/scaffold';
-import { readProjectTemplate, SKILLS } from '../../src/core/templates';
+import { readProjectTemplate, ROLES, roleSource, SKILLS } from '../../src/core/templates';
 
 const VERSION = '9.9.9';
 const roots: string[] = [];
@@ -93,6 +93,15 @@ describe('Codex adapter rendering', () => {
       expect(text, entry.path).not.toContain('AskUserQuestion');
       expect(text, entry.path).not.toContain('CLAUDE.md');
       expect(text, entry.path).not.toContain('.claude/');
+    }
+  });
+
+  it('renders every role agent without Claude-only invocations or paths', () => {
+    for (const role of ROLES) {
+      const text = codex.renderAgent(readFileSync(roleSource(role), 'utf8'));
+      expect(text, role).not.toMatch(/(?<![A-Za-z0-9._-])\/msg-/);
+      expect(text, role).not.toContain('CLAUDE.md');
+      expect(text, role).not.toContain('.claude/');
     }
   });
 

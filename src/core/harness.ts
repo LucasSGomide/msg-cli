@@ -6,6 +6,7 @@ import {
   type MergeResult,
   type StripResult,
 } from './hookConfig';
+import { parseRole, type Role, type RoleAccess } from './roles';
 import {
   ACCEPTANCE_GATE_SRC,
   BRANCH_GUARD_POST_SRC,
@@ -13,6 +14,7 @@ import {
   RETIRE_BREAKDOWN_SRC,
   readProjectTemplate,
 } from './templates';
+import { DEFAULT_TIER_MODELS } from './tiers';
 
 export const HARNESSES = ['claude', 'codex'] as const;
 export type Harness = (typeof HARNESSES)[number];
@@ -46,6 +48,8 @@ export interface HarnessAdapter {
   readonly skillDirectory: string;
   readonly hookDirectory: string;
   readonly hookConfigPath: string;
+  /** Where a project sub-agent definition lands in this harness. */
+  readonly agentDirectory: string;
   readonly hooks: readonly HarnessHook[];
   readonly hookDefinitions: readonly HookDefinition[];
   readonly pruneDirectories: readonly string[];
@@ -53,8 +57,13 @@ export interface HarnessAdapter {
   readonly gitignore: {
     readonly skills: readonly string[];
     readonly hooks: readonly string[];
+    readonly agents: readonly string[];
   };
   skillReference(skill: string): string;
+  /** The installed path of one role agent, from its name. */
+  agentPath(role: string): string;
+  /** Turn a canonical role from `templates/agents/` into this harness's native definition. */
+  renderAgent(source: string): string;
   renderText(text: string): string;
   renderInstructions(areas: readonly AreaSlug[]): string;
   mergeHookConfig(existing: string | null): MergeResult;
@@ -117,6 +126,55 @@ const CODEX_DEFINITIONS: readonly HookDefinition[] = [
   },
 ];
 
+/**
+ * Claude Code limits a sub-agent with a tool list, and leaving the agent tool
+ * out of every list stops a role from starting agents of its own. Bash stays in
+ * the read-only list because a verifier has to run the tests — the
+ * orchestrator's check that the tree is unchanged afterwards is what holds it to
+ * read-only.
+ */
+const CLAUDE_TOOLS: Readonly<Record<RoleAccess, string>> = {
+  read: 'Read, Grep, Glob, Bash',
+  docs: 'Read, Grep, Glob, Bash, Edit, Write, Skill',
+  edit: 'Read, Grep, Glob, Bash, Edit, Write, Skill, WebFetch, WebSearch',
+};
+
+/** A Markdown file with YAML frontmatter under `.claude/agents/`; the body is the system prompt. */
+function renderClaudeAgent(role: Role, body: string): string {
+  return [
+    '---',
+    `name: ${role.name}`,
+    `description: ${role.description}`,
+    `tools: ${CLAUDE_TOOLS[role.access]}`,
+    `model: ${DEFAULT_TIER_MODELS.claude[role.tier]}`,
+    '---',
+    '',
+    body,
+  ].join('\n');
+}
+
+/**
+ * A TOML file under `.codex/agents/`. Codex has no per-agent tool list — a
+ * custom agent inherits the parent's sandbox and cannot replace it — so the
+ * role's own text is its only limit, and the orchestrator checks the diff.
+ *
+ * The brief goes in a literal multi-line string, which needs no escaping and
+ * can hold anything but its own delimiter.
+ */
+function renderCodexAgent(role: Role, body: string): string {
+  if (body.includes("'''"))
+    throw new Error(`role ${role.name} holds ''' and cannot render as TOML`);
+  return [
+    `name = ${JSON.stringify(role.name)}`,
+    `description = ${JSON.stringify(role.description)}`,
+    `model_reasoning_effort = ${JSON.stringify(DEFAULT_TIER_MODELS.codex[role.tier])}`,
+    `developer_instructions = '''`,
+    `${body.replace(/\n+$/, '')}`,
+    `'''`,
+    '',
+  ].join('\n');
+}
+
 function areasTable(areas: readonly AreaSlug[]): string {
   return areas.map((slug) => `- **${AREAS[slug].label}** — \`${AREAS[slug].doc}\``).join('\n');
 }
@@ -127,6 +185,9 @@ function adapter(options: {
   readonly skillDirectory: string;
   readonly hookDirectory: string;
   readonly hookConfigPath: string;
+  readonly agentDirectory: string;
+  readonly agentExtension: string;
+  readonly agentFormat: (role: Role, body: string) => string;
   readonly definitions: readonly HookDefinition[];
   readonly pruneDirectories: readonly string[];
   readonly skillPruneDirectories: readonly string[];
@@ -150,6 +211,7 @@ function adapter(options: {
     skillDirectory: options.skillDirectory,
     hookDirectory: options.hookDirectory,
     hookConfigPath: options.hookConfigPath,
+    agentDirectory: options.agentDirectory,
     hooks: HOOKS,
     hookDefinitions: options.definitions,
     pruneDirectories: options.pruneDirectories,
@@ -157,8 +219,14 @@ function adapter(options: {
     gitignore: {
       skills: [`${options.skillDirectory}/msg-*`],
       hooks: HOOKS.map((hook) => `${options.hookDirectory}/${hook.filename}`),
+      agents: [`${options.agentDirectory}/msg-*`],
     },
     skillReference: (skill) => `${options.name === 'claude' ? '/' : '$'}${skill}`,
+    agentPath: (role) => `${options.agentDirectory}/${role}${options.agentExtension}`,
+    renderAgent: (source) => {
+      const role = parseRole(source);
+      return options.agentFormat(role, renderText(role.body));
+    },
     renderText,
     renderInstructions: (areas) =>
       renderText(readProjectTemplate('claude-block.md').replace('{{areas}}', areasTable(areas))),
@@ -174,8 +242,11 @@ export const HARNESS_REGISTRY: Readonly<Record<Harness, HarnessAdapter>> = {
     skillDirectory: '.claude/skills',
     hookDirectory: '.claude/hooks',
     hookConfigPath: '.claude/settings.json',
+    agentDirectory: '.claude/agents',
+    agentExtension: '.md',
+    agentFormat: renderClaudeAgent,
     definitions: CLAUDE_DEFINITIONS,
-    pruneDirectories: ['.claude/skills', '.claude/hooks', '.claude'],
+    pruneDirectories: ['.claude/skills', '.claude/hooks', '.claude/agents', '.claude'],
     skillPruneDirectories: ['.claude/skills', '.claude'],
   }),
   codex: adapter({
@@ -184,8 +255,11 @@ export const HARNESS_REGISTRY: Readonly<Record<Harness, HarnessAdapter>> = {
     skillDirectory: '.agents/skills',
     hookDirectory: '.codex/hooks',
     hookConfigPath: '.codex/hooks.json',
+    agentDirectory: '.codex/agents',
+    agentExtension: '.toml',
+    agentFormat: renderCodexAgent,
     definitions: CODEX_DEFINITIONS,
-    pruneDirectories: ['.agents/skills', '.agents', '.codex/hooks', '.codex'],
+    pruneDirectories: ['.agents/skills', '.agents', '.codex/hooks', '.codex/agents', '.codex'],
     skillPruneDirectories: ['.agents/skills', '.agents'],
   }),
 };

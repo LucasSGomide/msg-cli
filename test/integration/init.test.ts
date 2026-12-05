@@ -69,6 +69,9 @@ describe('init', () => {
 
     expect(result.code).toBe(0);
     expect(listFiles(root)).toEqual([
+      '.claude/agents/msg-breakdown-reviewer.md',
+      '.claude/agents/msg-implementer.md',
+      '.claude/agents/msg-verifier.md',
       '.claude/hooks/acceptance-criteria-gate.sh',
       '.claude/hooks/branch-guard-post.sh',
       '.claude/hooks/branch-guard-pre.sh',
@@ -451,6 +454,33 @@ describe('check', () => {
     writeFileSync(join(root, 'project.yml'), manifest.replace(/^msg_version:.*$/m, ''), 'utf8');
 
     expect(check(root).out).toContain('  msg_version -> not recorded');
+  });
+
+  it('reports every role agent of every recorded harness', async () => {
+    const root = project();
+    await init({ root, harness: 'claude,codex', shape: 'docs-only', seed: false }, VERSION);
+
+    const result = check(root);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain(
+      '  agents.msg-implementer -> .claude/agents/msg-implementer.md  ok',
+    );
+    expect(result.out).toContain(
+      '  agents.msg-implementer -> .codex/agents/msg-implementer.toml  ok',
+    );
+  });
+
+  it('fails and names a role agent that went missing', async () => {
+    const root = project();
+    await init({ root, shape: 'docs-only', seed: false }, VERSION);
+    rmSync(join(root, '.claude/agents/msg-verifier.md'));
+
+    const result = check(root);
+    expect(result.code).toBe(1);
+    expect(result.out).toContain(
+      '  agents.msg-verifier -> .claude/agents/msg-verifier.md  MISSING',
+    );
+    expect(result.err.join('\n')).toContain('run `msg init` to restore them');
   });
 });
 

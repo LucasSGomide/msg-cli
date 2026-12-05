@@ -17,7 +17,7 @@ export const GITIGNORE_MARKERS = MAKEFILE_MARKERS;
 export const GITIGNORE_PATH = '.gitignore';
 
 /**
- * The four things `init` can offer to ignore. Each maps to the exact paths
+ * The five things `init` can offer to ignore. Each maps to the exact paths
  * `describeScaffold` writes for it — see `src/core/description.ts` — so a
  * group here can only ever go stale alongside the scaffold it names.
  */
@@ -27,6 +27,9 @@ function groupsFor(selected: Harness | readonly Harness[]) {
   return {
     docs: { label: 'docs', lines: ['docs/', 'project.yml', 'scripts/roadmap-sync.mjs'] },
     skills: { label: 'skills', lines: adapters.flatMap((adapter) => adapter.gitignore.skills) },
+    // Its own group rather than folded into `skills`, so a block written before
+    // the agents existed still matches a subset and stays msg's to rewrite.
+    agents: { label: 'agents', lines: adapters.flatMap((adapter) => adapter.gitignore.agents) },
     hooks: { label: 'hooks', lines: adapters.flatMap((adapter) => adapter.gitignore.hooks) },
     makefile: { label: 'Makefile', lines: ['Makefile'] },
   } as const satisfies Record<string, { label: string; lines: readonly string[] }>;

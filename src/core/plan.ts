@@ -261,7 +261,8 @@ function isHarnessArtifact(entry: ScaffoldEntry, harnesses: readonly Harness[]):
       entry.path === adapter.instructionsPath ||
       entry.path === adapter.hookConfigPath ||
       entry.path.startsWith(`${adapter.skillDirectory}/`) ||
-      entry.path.startsWith(`${adapter.hookDirectory}/`)
+      entry.path.startsWith(`${adapter.hookDirectory}/`) ||
+      entry.path.startsWith(`${adapter.agentDirectory}/`)
     );
   });
 }
@@ -294,8 +295,8 @@ function plan(root: string, entry: ScaffoldEntry): PlanEntry {
 
   // A path msg owns skips the content check entirely: it was never the
   // project's to edit, so there is no "yours" for that check to protect, and a
-  // drifted copy is exactly the one removal most needs to reach. Skills are the
-  // only entries in this branch.
+  // drifted copy is exactly the one removal most needs to reach. Skills and
+  // role agents are the only entries in this branch.
   if (entry.kind === 'copied' && entry.owned) {
     return existsSync(join(root, entry.path))
       ? { path: entry.path, outcome: 'remove', note: "msg's own, removed regardless" }

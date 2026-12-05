@@ -4,7 +4,9 @@ import { join } from 'node:path';
 // The engine's parser, not a second one: the CLI and the vendored engine must
 // never disagree about what a manifest says.
 import { parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
-import { MANIFEST, readRecordedVersion } from '../core/manifest';
+import { getHarness } from '../core/harness';
+import { MANIFEST, readRecordedHarnesses, readRecordedVersion } from '../core/manifest';
+import { ROLES } from '../core/templates';
 import { readVersion } from '../version';
 
 export interface CheckResult {
@@ -51,8 +53,32 @@ export function check(root: string): CheckResult {
     if (!ok) missing.push(`requirementsFile -> ${requirementsFile}`);
   }
 
-  if (missing.length) {
-    err.push(`\n${missing.length} path(s) in ${MANIFEST} point at nothing.`);
+  // The role agents are not manifest paths, but msg-autopilot spawns them by
+  // name, so one gone missing breaks a run as surely as a missing doc.
+  let harnesses: ReturnType<typeof readRecordedHarnesses> = [];
+  try {
+    harnesses = readRecordedHarnesses(text);
+  } catch (error) {
+    err.push(`error: ${(error as Error).message}`);
+    return { code: 1, out, err };
+  }
+  const missingAgents: string[] = [];
+  for (const harness of harnesses) {
+    for (const role of ROLES) {
+      const path = getHarness(harness).agentPath(role);
+      const ok = existsSync(join(root, path));
+      out.push(`  agents.${role} -> ${path}  ${ok ? 'ok' : 'MISSING'}`);
+      if (!ok) missingAgents.push(path);
+    }
+  }
+
+  if (missing.length || missingAgents.length) {
+    if (missing.length) err.push(`\n${missing.length} path(s) in ${MANIFEST} point at nothing.`);
+    if (missingAgents.length) {
+      err.push(
+        `\n${missingAgents.length} role agent(s) are missing — run \`msg init\` to restore them.`,
+      );
+    }
     return { code: 1, out, err };
   }
 

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { SKILLS } from '../../src/core/templates';
+import { ROLES, SKILLS } from '../../src/core/templates';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -36,6 +36,12 @@ describe('the published tarball', () => {
   it('ships every skill', () => {
     for (const skill of SKILLS) {
       expect(entries).toContain(`templates/skills/${skill}/SKILL.md`);
+    }
+  });
+
+  it('ships every role agent under templates/agents/', () => {
+    for (const role of ROLES) {
+      expect(entries).toContain(`templates/agents/${role}.md`);
     }
   });
 

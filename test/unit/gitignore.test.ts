@@ -66,8 +66,19 @@ describe('buildGitignoreBlock', () => {
 
   it('picking every group is byte-identical to "all"', () => {
     expect(buildGitignoreBlock(GITIGNORE_GROUPS_FULL)).toBe(
-      buildGitignoreBlock(['makefile', 'hooks', 'skills', 'docs']),
+      buildGitignoreBlock(['makefile', 'hooks', 'agents', 'skills', 'docs']),
     );
+  });
+
+  it('lists the role agents in their own group, for each harness', () => {
+    expect(buildGitignoreBlock(['agents'])).toContain('.claude/agents/msg-*');
+    expect(buildGitignoreBlock(['agents'], 'codex')).toContain('.codex/agents/msg-*');
+    expect(buildGitignoreBlock(['skills'])).not.toContain('agents/');
+  });
+
+  it('still recognises a block written before the agents group existed', () => {
+    const path = tempFile(buildGitignoreBlock(['docs', 'skills', 'hooks']).replace(/^\n+/, ''));
+    expect(classifyGitignore(path, GITIGNORE_GROUPS_FULL).outcome).toBe('remove');
   });
 });
 

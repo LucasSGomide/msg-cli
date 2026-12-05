@@ -4,7 +4,15 @@ import { join } from 'node:path';
 import { AREAS, type AreaSlug } from './areas';
 import { getHarness, type Harness, type HarnessAdapter } from './harness';
 import { MANIFEST, REQUIREMENTS_FILE, renderManifest } from './manifest';
-import { ENGINE_SRC, SKILLS, SKILLS_DIR, readDocTemplate, readProjectTemplate } from './templates';
+import {
+  ENGINE_SRC,
+  ROLES,
+  SKILLS,
+  SKILLS_DIR,
+  readDocTemplate,
+  readProjectTemplate,
+  roleSource,
+} from './templates';
 
 /**
  * How an entry got onto disk, because removal treats each differently: a whole
@@ -35,7 +43,7 @@ export type ScaffoldEntry =
       /**
        * msg owns this path outright: `init` overwrites whatever is there and
        * `uninstall` removes it without checking the bytes first. Only skills
-       * are owned — see `skillEntry`.
+       * and role agents are owned — see `skillEntry` and `agentEntry`.
        */
       readonly owned?: boolean;
     })
@@ -134,6 +142,7 @@ export function describeScaffold(options: DescriptionOptions): readonly Scaffold
     entries.push({ path: adapter.hookConfigPath, kind: 'settings-hook', adapter });
 
     for (const skill of SKILLS) entries.push(skillEntry(skill, adapter));
+    for (const role of ROLES) entries.push(agentEntry(role, adapter));
   }
 
   return entries;
@@ -175,6 +184,26 @@ function skillEntry(skill: string, adapter: HarnessAdapter): CopiedEntry {
     source,
     owned: true,
     candidates: [adapter.renderText(readFileSync(source, 'utf8'))],
+  };
+}
+
+/**
+ * A role agent is msg's for the same reason a skill is: `msg-autopilot` spawns
+ * it by name and relies on its brief, so a drifted copy runs a different run.
+ * Only the `msg-*` names are ours; any other agent in the folder is the
+ * project's and nothing here lists it.
+ *
+ * The full scaffold only — `--shape skills-only` never installs an agent,
+ * because every role needs the roadmap.
+ */
+function agentEntry(role: string, adapter: HarnessAdapter): CopiedEntry {
+  const source = roleSource(role);
+  return {
+    path: adapter.agentPath(role),
+    kind: 'copied',
+    source,
+    owned: true,
+    candidates: [adapter.renderAgent(readFileSync(source, 'utf8'))],
   };
 }
 

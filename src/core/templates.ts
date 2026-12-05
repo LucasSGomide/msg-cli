@@ -32,6 +32,7 @@ export const DOCS_DIR = join(TEMPLATES, 'docs');
 export const PROJECT_DIR = join(TEMPLATES, 'project');
 export const ENGINE_SRC = join(TEMPLATES, 'scripts', 'roadmap-sync.mjs');
 export const HOOKS_DIR = join(TEMPLATES, 'hooks');
+export const AGENTS_DIR = join(TEMPLATES, 'agents');
 export const BRANCH_GUARD_PRE_SRC = join(HOOKS_DIR, 'branch-guard-pre.sh');
 export const BRANCH_GUARD_POST_SRC = join(HOOKS_DIR, 'branch-guard-post.sh');
 export const ACCEPTANCE_GATE_SRC = join(HOOKS_DIR, 'acceptance-criteria-gate.sh');
@@ -63,6 +64,17 @@ export const SKILLS = [
   'msg-write-prompt-slides',
   'msg-commit',
 ] as const;
+
+/**
+ * The role agents `msg-autopilot` spawns, one canonical file each under
+ * `templates/agents/`. Same contract as SKILLS: set-equal to the files on disk,
+ * which `test/unit/roles.test.ts` asserts both ways.
+ */
+export const ROLES = ['msg-implementer', 'msg-verifier', 'msg-breakdown-reviewer'] as const;
+
+export function roleSource(role: string): string {
+  return join(AGENTS_DIR, `${role}.md`);
+}
 
 /**
  * The subset of SKILLS that doesn't read or write msg-cli's project structure
