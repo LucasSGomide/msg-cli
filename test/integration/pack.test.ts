@@ -39,6 +39,10 @@ describe('the published tarball', () => {
     }
   });
 
+  it('ships the files a skill keeps beside its SKILL.md', () => {
+    expect(entries).toContain('templates/skills/msg-autopilot/brief-template.md');
+  });
+
   it('ships every role agent under templates/agents/', () => {
     for (const role of ROLES) {
       expect(entries).toContain(`templates/agents/${role}.md`);

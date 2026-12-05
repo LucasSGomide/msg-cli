@@ -14,7 +14,7 @@ import {
   RETIRE_BREAKDOWN_SRC,
   readProjectTemplate,
 } from './templates';
-import { DEFAULT_TIER_MODELS } from './tiers';
+import { DEFAULT_TIER_MODELS, TIERS } from './tiers';
 
 export const HARNESSES = ['claude', 'codex'] as const;
 export type Harness = (typeof HARNESSES)[number];
@@ -65,6 +65,12 @@ export interface HarnessAdapter {
   /** Turn a canonical role from `templates/agents/` into this harness's native definition. */
   renderAgent(source: string): string;
   renderText(text: string): string;
+  /**
+   * `renderText`, plus the `{{tier-models}}` placeholder a skill uses to show
+   * this harness's tier defaults and how a spawn chooses a model — so the
+   * skill's table can never drift from `DEFAULT_TIER_MODELS`.
+   */
+  renderSkill(text: string): string;
   renderInstructions(areas: readonly AreaSlug[]): string;
   mergeHookConfig(existing: string | null): MergeResult;
   stripHookConfig(existing: string): StripResult;
@@ -175,6 +181,11 @@ function renderCodexAgent(role: Role, body: string): string {
   ].join('\n');
 }
 
+function tierModelsTable(harness: Harness, note: string): string {
+  const rows = TIERS.map((tier) => `| \`${tier}\` | \`${DEFAULT_TIER_MODELS[harness][tier]}\` |`);
+  return ['| Tier | Default in this harness |', '| --- | --- |', ...rows, '', note].join('\n');
+}
+
 function areasTable(areas: readonly AreaSlug[]): string {
   return areas.map((slug) => `- **${AREAS[slug].label}** — \`${AREAS[slug].doc}\``).join('\n');
 }
@@ -188,6 +199,7 @@ function adapter(options: {
   readonly agentDirectory: string;
   readonly agentExtension: string;
   readonly agentFormat: (role: Role, body: string) => string;
+  readonly spawnModelNote: string;
   readonly definitions: readonly HookDefinition[];
   readonly pruneDirectories: readonly string[];
   readonly skillPruneDirectories: readonly string[];
@@ -228,6 +240,11 @@ function adapter(options: {
       return options.agentFormat(role, renderText(role.body));
     },
     renderText,
+    renderSkill: (text) =>
+      renderText(text).replaceAll(
+        '{{tier-models}}',
+        tierModelsTable(options.name, options.spawnModelNote),
+      ),
     renderInstructions: (areas) =>
       renderText(readProjectTemplate('claude-block.md').replace('{{areas}}', areasTable(areas))),
     mergeHookConfig: (existing) => mergeHookConfiguration(existing, options.definitions),
@@ -245,6 +262,8 @@ export const HARNESS_REGISTRY: Readonly<Record<Harness, HarnessAdapter>> = {
     agentDirectory: '.claude/agents',
     agentExtension: '.md',
     agentFormat: renderClaudeAgent,
+    spawnModelNote:
+      "Pass the tier's value as the `model` of the spawn. Claude Code takes an alias there (`haiku`, `sonnet`, `opus`), not a full model id, so write aliases in `project.yml`.",
     definitions: CLAUDE_DEFINITIONS,
     pruneDirectories: ['.claude/skills', '.claude/hooks', '.claude/agents', '.claude'],
     skillPruneDirectories: ['.claude/skills', '.claude'],
@@ -258,6 +277,8 @@ export const HARNESS_REGISTRY: Readonly<Record<Harness, HarnessAdapter>> = {
     agentDirectory: '.codex/agents',
     agentExtension: '.toml',
     agentFormat: renderCodexAgent,
+    spawnModelNote:
+      "Pass the tier's value with the spawn: as `reasoning_effort` when it is an effort level (`low`, `medium`, `high`, `xhigh`), otherwise as `model`. The defaults are efforts, so the agent keeps the session's model.",
     definitions: CODEX_DEFINITIONS,
     pruneDirectories: ['.agents/skills', '.agents', '.codex/hooks', '.codex/agents', '.codex'],
     skillPruneDirectories: ['.agents/skills', '.agents'],

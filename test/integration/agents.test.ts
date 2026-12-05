@@ -58,6 +58,20 @@ describe('init installs the role agents', () => {
     expect(agentsIn(root)).toEqual(agentPaths(harness));
   });
 
+  it.each(['claude', 'codex'] as const)(
+    'with the msg-autopilot skill folder for %s',
+    async (harness) => {
+      const root = project();
+      await init({ root, harness, shape: 'docs-only', seed: false }, VERSION);
+      const folder = `${getHarness(harness).skillDirectory}/msg-autopilot`;
+      expect(listFiles(root).filter((path) => path.startsWith(`${folder}/`))).toEqual([
+        `${folder}/SKILL.md`,
+        `${folder}/brief-template.md`,
+      ]);
+      expect(readFileSync(join(root, folder, 'SKILL.md'), 'utf8')).not.toContain('{{tier-models}}');
+    },
+  );
+
   it('for both harnesses at once', async () => {
     const root = project();
     await init({ root, harness: 'claude,codex', shape: 'docs-only', seed: false }, VERSION);

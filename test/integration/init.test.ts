@@ -78,6 +78,8 @@ describe('init', () => {
       '.claude/hooks/retire-breakdown-post.sh',
       '.claude/settings.json',
       '.claude/skills/msg-api-contracts/SKILL.md',
+      '.claude/skills/msg-autopilot/SKILL.md',
+      '.claude/skills/msg-autopilot/brief-template.md',
       '.claude/skills/msg-brainstorm/SKILL.md',
       '.claude/skills/msg-commit/SKILL.md',
       '.claude/skills/msg-docs-adapt/SKILL.md',

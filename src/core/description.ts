@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { AREAS, type AreaSlug } from './areas';
@@ -43,7 +43,7 @@ export type ScaffoldEntry =
       /**
        * msg owns this path outright: `init` overwrites whatever is there and
        * `uninstall` removes it without checking the bytes first. Only skills
-       * and role agents are owned — see `skillEntry` and `agentEntry`.
+       * and role agents are owned — see `skillEntries` and `agentEntry`.
        */
       readonly owned?: boolean;
     })
@@ -141,7 +141,7 @@ export function describeScaffold(options: DescriptionOptions): readonly Scaffold
     }
     entries.push({ path: adapter.hookConfigPath, kind: 'settings-hook', adapter });
 
-    for (const skill of SKILLS) entries.push(skillEntry(skill, adapter));
+    for (const skill of SKILLS) entries.push(...skillEntries(skill, adapter));
     for (const role of ROLES) entries.push(agentEntry(role, adapter));
   }
 
@@ -161,7 +161,7 @@ export function describeSkills(
   const harnesses = Array.isArray(selected) ? selected : [selected];
   return harnesses.flatMap((harness) => {
     const adapter = getHarness(harness);
-    return skills.map((skill) => skillEntry(skill, adapter));
+    return skills.flatMap((skill) => skillEntries(skill, adapter));
   });
 }
 
@@ -175,16 +175,25 @@ export function describeSkills(
  *
  * A project that wants its own skill writes one under its own name; everything
  * under the selected harness's `msg-*` skill path tracks the installed msg-cli.
+ *
+ * Every file in the skill's folder ships, `SKILL.md` first: a skill may keep a
+ * template or a reference beside it (`msg-autopilot` keeps its brief template).
  */
-function skillEntry(skill: string, adapter: HarnessAdapter): CopiedEntry {
-  const source = join(SKILLS_DIR, skill, 'SKILL.md');
-  return {
-    path: `${adapter.skillDirectory}/${skill}/SKILL.md`,
-    kind: 'copied',
-    source,
-    owned: true,
-    candidates: [adapter.renderText(readFileSync(source, 'utf8'))],
-  };
+function skillEntries(skill: string, adapter: HarnessAdapter): CopiedEntry[] {
+  const folder = join(SKILLS_DIR, skill);
+  const files = readdirSync(folder)
+    .filter((name) => name !== 'SKILL.md')
+    .sort();
+  return ['SKILL.md', ...files].map((name) => {
+    const source = join(folder, name);
+    return {
+      path: `${adapter.skillDirectory}/${skill}/${name}`,
+      kind: 'copied',
+      source,
+      owned: true,
+      candidates: [adapter.renderSkill(readFileSync(source, 'utf8'))],
+    };
+  });
 }
 
 /**

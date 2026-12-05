@@ -3,7 +3,10 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { describeSkills } from '../../src/core/description';
+import { getHarness } from '../../src/core/harness';
 import { parsePortableSkills, PORTABLE_SKILLS, SKILLS, SKILLS_DIR } from '../../src/core/templates';
+import { DEFAULT_TIER_MODELS, TIERS } from '../../src/core/tiers';
 
 const skillText = (skill: string) => readFileSync(join(SKILLS_DIR, skill, 'SKILL.md'), 'utf8');
 
@@ -145,6 +148,94 @@ describe('the unattended mode', () => {
     const text = skillText('msg-roadmap-plan-item');
     expect(text).not.toContain('**not** a\nfile under `templates/agents/`');
     expect(text).toContain('holds only the three role agents');
+  });
+});
+
+describe('msg-autopilot', () => {
+  const text = skillText('msg-autopilot');
+  const template = readFileSync(join(SKILLS_DIR, 'msg-autopilot', 'brief-template.md'), 'utf8');
+  const body = text.slice(text.indexOf('\n---\n', 4) + 5);
+
+  it('says in its first lines that it runs in the main session, never in a sub-agent', () => {
+    const opening = body.split('\n').slice(0, 6).join('\n');
+    expect(opening).toContain('runs in the main session, never inside a sub-agent');
+  });
+
+  it('tells the orchestrator to reread itself and the brief at every item', () => {
+    expect(body).toContain('Read this file and the brief again at the start of every roadmap item');
+  });
+
+  it('is not portable: the skills-only shape never offers it', () => {
+    expect(PORTABLE_SKILLS as readonly string[]).not.toContain('msg-autopilot');
+  });
+
+  it('names the three roles and leaves their briefs to the agents', () => {
+    for (const role of ['msg-implementer', 'msg-verifier', 'msg-breakdown-reviewer']) {
+      expect(body).toContain(`\`${role}\``);
+    }
+  });
+
+  it('keeps the loop, the stop rules and the endings', () => {
+    for (const heading of [
+      '## The loop',
+      '## One task',
+      '## When the run stops early',
+      '## Resuming',
+      '## Ending',
+    ]) {
+      expect(body).toContain(heading);
+    }
+    expect(body).toContain('git checkout -b <type>/<NN>-<slug>');
+    expect(body).toContain('A third\nstops the run');
+    expect(body).toContain(
+      'No ending pushes, opens a pull request, deletes a branch or retires a breakdown',
+    );
+  });
+
+  it('offers three kinds of guardrail and ships none as a default', () => {
+    expect(body).toContain('none\n     is a default');
+    expect(template).not.toMatch(/may only\s+read|must not be started/);
+  });
+
+  it('ships a brief template with every section of a run, headed as a prompt file', () => {
+    expect(template.startsWith('# Goal: ')).toBe(true);
+    expect(template).toContain('**Status:** not executed\n**Rating:** —');
+    for (const section of [
+      '## Scope',
+      '## Where things stand',
+      '## Guardrails',
+      '## Fixed answers',
+      '## Ending',
+      '## Not in this run',
+    ]) {
+      expect(template).toContain(section);
+    }
+  });
+
+  it.each(['claude', 'codex'] as const)(
+    'renders the tier table with the %s defaults from tiers.ts',
+    (harness) => {
+      const rendered = getHarness(harness).renderSkill(text);
+      expect(rendered).not.toContain('{{tier-models}}');
+      for (const tier of TIERS) {
+        expect(rendered).toContain(`| \`${tier}\` | \`${DEFAULT_TIER_MODELS[harness][tier]}\` |`);
+      }
+    },
+  );
+
+  it('ships the brief template beside SKILL.md for each harness', () => {
+    expect(describeSkills(['msg-autopilot'], ['claude', 'codex']).map((e) => e.path)).toEqual([
+      '.claude/skills/msg-autopilot/SKILL.md',
+      '.claude/skills/msg-autopilot/brief-template.md',
+      '.agents/skills/msg-autopilot/SKILL.md',
+      '.agents/skills/msg-autopilot/brief-template.md',
+    ]);
+  });
+
+  it('points Codex at its own skill folder for the template', () => {
+    const rendered = getHarness('codex').renderSkill(text);
+    expect(rendered).toContain('.agents/skills/msg-autopilot/brief-template.md');
+    expect(rendered).toContain('$msg-autopilot docs/prompts/NN-slug.md');
   });
 });
 

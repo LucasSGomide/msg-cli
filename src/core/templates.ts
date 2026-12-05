@@ -58,6 +58,7 @@ export const SKILLS = [
   'msg-api-contracts',
   'msg-roadmap-task-review',
   'msg-roadmap-sync',
+  'msg-autopilot',
   'msg-brainstorm',
   'msg-grill-me',
   'msg-write-prompt',
