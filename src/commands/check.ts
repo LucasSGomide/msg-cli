@@ -4,9 +4,11 @@ import { join } from 'node:path';
 // The engine's parser, not a second one: the CLI and the vendored engine must
 // never disagree about what a manifest says.
 import { parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
-import { getHarness } from '../core/harness';
+import { readAutopilot } from '../core/autopilot';
+import { getHarness, type Harness } from '../core/harness';
 import { MANIFEST, readRecordedHarnesses, readRecordedVersion } from '../core/manifest';
 import { ROLES } from '../core/templates';
+import { TIERS } from '../core/tiers';
 import { readVersion } from '../version';
 
 export interface CheckResult {
@@ -72,7 +74,14 @@ export function check(root: string): CheckResult {
     }
   }
 
-  if (missing.length || missingAgents.length) {
+  const autopilot = reportAutopilot(text, harnesses);
+  out.push(...autopilot.lines);
+
+  if (missing.length || missingAgents.length || autopilot.errors.length) {
+    if (autopilot.errors.length) {
+      err.push(`\nthe \`autopilot\` block in ${MANIFEST} cannot be read:`);
+      for (const error of autopilot.errors) err.push(`  ${error}`);
+    }
     if (missing.length) err.push(`\n${missing.length} path(s) in ${MANIFEST} point at nothing.`);
     if (missingAgents.length) {
       err.push(
@@ -84,4 +93,33 @@ export function check(root: string): CheckResult {
 
   out.push(`  ${MANIFEST} is consistent`);
   return { code: 0, out, err };
+}
+
+/**
+ * The settings `msg-autopilot` will run with, for the harnesses this project
+ * records, each marked when it is a default. A block that cannot be read fails
+ * the check rather than falling back: a typo must not quietly change a run.
+ */
+function reportAutopilot(
+  text: string,
+  harnesses: readonly Harness[],
+): { lines: string[]; errors: readonly string[] } {
+  const read = readAutopilot(text);
+  if (!read.ok) return { lines: ['  autopilot -> UNREADABLE'], errors: read.errors };
+
+  const { settings, set } = read;
+  const mark = (key: string) => (set.has(key) ? '' : ' (default)');
+  const lines = [`  autopilot -> ${read.present ? 'set' : 'not set, defaults apply'}`];
+  for (const harness of harnesses) {
+    for (const tier of TIERS) {
+      const key = `${harness}.${tier}`;
+      lines.push(`  autopilot.${key} -> ${settings.models[harness][tier]}${mark(key)}`);
+    }
+  }
+  lines.push(
+    `  autopilot.checks -> ${settings.checks.length ? settings.checks.join(' · ') : 'none'}${mark('checks')}`,
+    `  autopilot.ending -> ${settings.ending}${mark('ending')}`,
+    `  autopilot.manualChecks -> ${settings.manualChecks}${mark('manualChecks')}`,
+  );
+  return { lines, errors: [] };
 }

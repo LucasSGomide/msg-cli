@@ -484,6 +484,72 @@ describe('check', () => {
   });
 });
 
+describe('check and the autopilot block', () => {
+  it('prints the defaults in force when the manifest has no block', async () => {
+    const root = project();
+    await init({ root, shape: 'docs-only', seed: false }, VERSION);
+
+    const result = check(root);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('  autopilot -> not set, defaults apply');
+    expect(result.out).toContain('  autopilot.claude.light -> haiku (default)');
+    expect(result.out).toContain('  autopilot.checks -> none (default)');
+    expect(result.out).toContain('  autopilot.ending -> leave-branches (default)');
+    expect(result.out).toContain('  autopilot.manualChecks -> report (default)');
+    expect(result.out.join('\n')).not.toContain('autopilot.codex');
+  });
+
+  it('prints what a readable block sets, beside the defaults it leaves', async () => {
+    const root = project();
+    await init({ root, shape: 'docs-only', seed: false }, VERSION);
+    const path = join(root, 'project.yml');
+    writeFileSync(
+      path,
+      `${readFileSync(path, 'utf8')}\nautopilot:\n  claude.heavy: fable\n  checks: [npm test, npm run typecheck]\n`,
+      'utf8',
+    );
+
+    const result = check(root);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('  autopilot -> set');
+    expect(result.out).toContain('  autopilot.claude.heavy -> fable');
+    expect(result.out).toContain('  autopilot.claude.standard -> sonnet (default)');
+    expect(result.out).toContain('  autopilot.checks -> npm test · npm run typecheck');
+  });
+
+  it('fails and names every problem in a block it cannot read', async () => {
+    const root = project();
+    await init({ root, shape: 'docs-only', seed: false }, VERSION);
+    const path = join(root, 'project.yml');
+    writeFileSync(
+      path,
+      `${readFileSync(path, 'utf8')}\nautopilot:\n  ending: push\n  claude.huge: opus\n`,
+      'utf8',
+    );
+
+    const result = check(root);
+    expect(result.code).toBe(1);
+    expect(result.out).toContain('  autopilot -> UNREADABLE');
+    const err = result.err.join('\n');
+    expect(err).toContain('the `autopilot` block in project.yml cannot be read');
+    expect(err).toContain("unknown ending 'push'");
+    expect(err).toContain("unknown tier 'huge'");
+  });
+
+  it('is never written, reformatted or healed into a manifest by init', async () => {
+    const root = project();
+    await init({ root, shape: 'docs-only', seed: false }, VERSION);
+    const path = join(root, 'project.yml');
+    expect(readFileSync(path, 'utf8')).not.toContain('autopilot');
+
+    const withBlock = `${readFileSync(path, 'utf8')}\nautopilot:   # mine\n    ending:   fast-forward\n`;
+    writeFileSync(path, withBlock, 'utf8');
+    await init({ root, shape: 'docs-only', seed: false }, VERSION);
+
+    expect(readFileSync(path, 'utf8')).toBe(withBlock);
+  });
+});
+
 describe('add-area', () => {
   it('adds exactly one manifest line and one stub', async () => {
     const root = project();
