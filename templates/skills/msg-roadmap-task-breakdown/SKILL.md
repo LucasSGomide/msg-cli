@@ -71,15 +71,15 @@ the artifact links below expect. Do not read the old file and slice it anyway.
    Proposed breakdown of roadmap 01 (5 tasks):
 
      wave 1 — run alone
-       01  api package scaffold + config     back-end  deps: —
+       01  api package scaffold + config     back-end  heavy     deps: —
 
      wave 2 — 3 tasks, parallel
-       02  postgres compose + drizzle-kit    back-end  deps: 01
-       03  reference tables (11)             back-end  deps: 01
-       04  monster mapper + DAO              back-end  deps: 01
+       02  postgres compose + drizzle-kit    back-end  standard  deps: 01
+       03  reference tables (11)             back-end  light     deps: 01
+       04  monster mapper + DAO              back-end  standard  deps: 01
 
      wave 3 — run alone
-       05  capture endpoint                  back-end  deps: 02, 03, 04
+       05  capture endpoint                  back-end  standard  deps: 02, 03, 04
 
    Approve, or tell me what to merge / split / reorder.
    ```
@@ -173,6 +173,8 @@ never renumbered, never reused**, same rule as roadmap numbers. Filename is
 
 **Roadmap:** [NN](../../roadmap/NN-roadmap-slug/README.md) · **Scope:** back-end · **Depends on:** 01, 02
 
+**Tier:** standard — one line on why this tier and not another
+
 ## Context
 
 Plain-language prose, 1000–3000 characters, for someone with no prior knowledge
@@ -221,6 +223,24 @@ sections below.
   another folder; cross-item ordering lives in the roadmap README. Never restate
   the parent's dependencies.
 - No `Status` field. No `Estimate`. Status is derived.
+
+**The tier line**
+
+`**Tier:**` sits on its own line below the header, followed by one line of why.
+It says how much model the task needs: `/msg-autopilot` spawns the task's
+implementer on the model the tier maps to in `project.yml`. Pick it by this
+rubric:
+
+- `light` — mechanical work with no decision left in it: a data file, a rename,
+  a document.
+- `heavy` — work that crosses areas, sets a pattern other tasks will copy,
+  touches security or concurrency, or still has an open blocker.
+- `standard` — everything else.
+
+A tier too low makes the cheapest model guess at a decision; a tier too high
+only costs money. When torn, take the higher one. A task file with no tier line
+is `standard`, so a breakdown written before tiers existed keeps working. The
+sync engine reads nothing from this line.
 
 **Sections**
 

@@ -26,6 +26,9 @@ over tends to come back as agreement. Read the item and the tasks cold.
 2. **Where that skill says to stop and ask, do not ask.** Nobody will answer.
    Leave that gap unapplied and list it in your report under **not applied**,
    with what a person would have to decide.
+3. **Make sure every task's `**Tier:**` line holds**, as the review skill
+   checks it. A tier that is too low makes the cheapest model guess at a
+   decision.
 
 ## Limits
 

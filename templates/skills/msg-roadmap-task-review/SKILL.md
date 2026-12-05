@@ -104,9 +104,10 @@ If the item's Technical Details has a `### Front-end` half but the item's
 skill's backfill step having been skipped. Say so and stop — writing one here
 would be planning a screen the user never saw a question about.
 
-### 3. Criteria quality
+### 3. Criteria and tier quality
 
-Criteria are the deliverable and the TDD red phase.
+Criteria are the deliverable and the TDD red phase. The tier picks the model
+that builds them.
 
 - Every criterion carries a level: `(unit)` · `(integration)` · `(e2e)` ·
   `(manual)`. Missing level is a gap — infer the right one from what it asserts.
@@ -120,6 +121,11 @@ Criteria are the deliverable and the TDD red phase.
 - Every **States** bullet in a task's UX section needs a criterion proving it.
 - Whatever the project's rule docs make non-negotiable for the areas a slice
   touches must be asserted by a criterion.
+- Every task carries a `**Tier:**` line with one line of why. A missing line is
+  a gap — infer the tier from the rubric in `/msg-roadmap-task-breakdown` and
+  write it. A tier the rubric contradicts is a gap too: work that crosses areas,
+  sets a pattern, touches security or concurrency, or has an open blocker is
+  `heavy`; mechanical work with no decision left is `light`. Correct it.
 
 ### 4. Missing slices
 
@@ -147,7 +153,7 @@ One table, newest gap class first. No prose walkthrough, no restating what the
 tasks now say.
 
 ```
-Reviewed 04-capture-ingestion — 6 tasks, 7 gaps applied, 1 not applied.
+Reviewed 04-capture-ingestion — 6 tasks, 8 gaps applied, 1 not applied.
 
   fidelity   03  "fx events keyed by effect id" was dropped from the parent
   ux         05  front-end task had no User experience section
@@ -156,6 +162,7 @@ Reviewed 04-capture-ingestion — 6 tasks, 7 gaps applied, 1 not applied.
   fidelity   04  POST /captures had no path in the item's openapi.json
   fidelity   02  PATCH /captures endpoint had no path in the item's openapi.json
   criteria   05  two criteria had no test level → (e2e)
+  tier       03  sets the error-mapping pattern every route copies → heavy
   missing    07  new task: capture deletion — parent commits to it, no task covered it
 
   not applied  02  gotcha not asserted — task has ticked boxes, fix by hand

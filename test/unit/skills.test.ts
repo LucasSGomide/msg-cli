@@ -101,6 +101,22 @@ describe('the skill payload', () => {
   });
 });
 
+describe('the tier on every task', () => {
+  it('is written by the breakdown, with the rubric and the standard default', () => {
+    const text = skillText('msg-roadmap-task-breakdown');
+    expect(text).toContain('**Tier:** standard — ');
+    for (const tier of ['`light`', '`standard`', '`heavy`']) expect(text).toContain(tier);
+    expect(text).toContain('A task file with no tier line\nis `standard`');
+    expect(text).toContain('The\nsync engine reads nothing from this line.');
+  });
+
+  it('is checked by the review, as it checks the test level', () => {
+    const text = skillText('msg-roadmap-task-review');
+    expect(text).toContain('### 3. Criteria and tier quality');
+    expect(text).toContain('`**Tier:**` line');
+  });
+});
+
 describe('parsePortableSkills', () => {
   it('accepts msg-brainstorm rather than throwing', () => {
     expect(parsePortableSkills('msg-brainstorm')).toEqual(['msg-brainstorm']);
