@@ -82,6 +82,34 @@ Read only what the grill actually touches. `grep` the metadata headers to learn
 the number space and dependency graph; open full docs on demand. Open an area's
 rule doc only when the item is shaped like that area.
 
+## When run unattended
+
+This section applies only when the caller says in so many words that the run is
+unattended, as `/msg-autopilot` does. Never infer it from anything else: a skill
+that guessed it would stop asking a person who is sitting right there.
+
+Unattended, nothing above changes except how questions are answered:
+
+- **Answer each of your own questions** from the brief the caller names, then
+  from the repository, then with the simplest option. Never wait for an answer;
+  nobody is there to give one.
+- **Write each answer to the run log** — the `## Run log` section of that brief —
+  as a decision taken in the user's place: the question, the answer, and where
+  it came from (brief, repository, or simplest option). The user reads it after
+  the run, so it is the only place they can overrule you.
+- **Requirements gate** — still a hard gate. With no matching row, stop and
+  report it to the caller; do not run `/msg-pre-roadmap` yourself.
+- **Ditched check** — the brief listing the feature is the user's decision to
+  proceed. Proceed, and log which ditched record it overrides.
+- **Grill and user-experience grill** — answer them from the brief's scope
+  entry for this feature, then from the repository and the rule docs.
+- **Outcome** — `roadmap`. The brief put the feature in scope.
+- **Front-end reference** — use the reference the brief gives; with none, take
+  "no reference" and build from the design and front-end docs, as declining
+  does above.
+- **Ready to break down** — check the bar as always. An item that fails it is
+  not handed on: fix it from the brief, or stop and report what is missing.
+
 ## Numbering
 
 Roadmap, exploration and ditched each have their own number sequence. A new item
@@ -304,8 +332,9 @@ Differences by folder:
 
 Only when the user gave a front-end reference in flow step 7.
 
-Spawn an **inline subagent** with the Task tool — created on the fly, **not** a
-file under `templates/agents/`. Model it on the optional research subagent in
+Spawn an **inline subagent** with the Task tool — created on the fly, and kept
+inline: `templates/agents/` holds only the three role agents `/msg-autopilot`
+spawns, and this is not one of them. Model it on the optional research subagent in
 `templates/skills/msg-pre-roadmap/SKILL.md` step 4:
 
 - Scoped to one pass. No back-and-forth with the user.
@@ -319,8 +348,8 @@ piece.
 Back in the main thread, hold the report against the project's `design.md`
 guidelines with a critical eye on user experience — what to copy, what to reject,
 and why. The report feeds the Front-end prose and the interaction diagrams. It is
-not a reusable agent; do not build it as one, and do not add it to
-`templates/agents/`.
+not a reusable agent; do not build it as one, and do not make it a fourth role
+in `templates/agents/`.
 
 ## Artifact generation
 

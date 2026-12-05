@@ -117,6 +117,37 @@ describe('the tier on every task', () => {
   });
 });
 
+describe('the unattended mode', () => {
+  const UNATTENDED = [
+    'msg-pre-roadmap',
+    'msg-roadmap-plan-item',
+    'msg-roadmap-task-breakdown',
+    'msg-commit',
+  ];
+
+  it.each(UNATTENDED)('%s has one section, entered only on the caller saying so', (skill) => {
+    const text = skillText(skill);
+    expect(text.match(/^## When run unattended$/gm), skill).toHaveLength(1);
+    expect(text).toContain('only when the caller says in so many words');
+    expect(text).toContain('Never infer it from anything else');
+    expect(text).toContain('then with the simplest option');
+    expect(text).toContain('Write each answer to the run log');
+  });
+
+  it('counts the slice list and the commit plan as approved, and logs them', () => {
+    expect(skillText('msg-roadmap-task-breakdown')).toContain(
+      '**The slice list counts as approved.**',
+    );
+    expect(skillText('msg-commit')).toContain('**The plan counts as approved.**');
+  });
+
+  it('keeps the plan-item research agent inline and the agents folder to the three roles', () => {
+    const text = skillText('msg-roadmap-plan-item');
+    expect(text).not.toContain('**not** a\nfile under `templates/agents/`');
+    expect(text).toContain('holds only the three role agents');
+  });
+});
+
 describe('parsePortableSkills', () => {
   it('accepts msg-brainstorm rather than throwing', () => {
     expect(parsePortableSkills('msg-brainstorm')).toEqual(['msg-brainstorm']);

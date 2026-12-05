@@ -116,6 +116,33 @@ the artifact links below expect. Do not read the old file and slice it anyway.
    and moves the roadmap item to `in-progress` once a box is ticked. Never write
    a status or a table row by hand.
 
+## When run unattended
+
+This section applies only when the caller says in so many words that the run is
+unattended, as `/msg-autopilot` does. Never infer it from anything else: a skill
+that guessed it would stop asking a person who is sitting right there.
+
+Unattended, nothing above changes except how questions are answered:
+
+- **Answer each of your own questions** from the brief the caller names, then
+  from the repository, then with the simplest option. Never wait for an answer;
+  nobody is there to give one.
+- **Write each answer to the run log** — the `## Run log` section of that brief —
+  as a decision taken in the user's place: the question, the answer, and where
+  it came from (brief, repository, or simplest option). The user reads it after
+  the run, so it is the only place they can overrule you.
+- **The slice list counts as approved.** Write the proposed table, waves and
+  tiers included, to the run log, then write the task files without stopping.
+  The user reviews the dependency map there, after the run.
+- **Backfilling a User Experience section** — answer from the brief's scope
+  entry for this item, then from the design doc.
+- **An item that is not ready, or a task folder that already exists** — stop and
+  report it to the caller, as above. Never invent the missing detail.
+- **Checks that need a person** go where the caller says. When it says they go
+  to the report, write no `(manual)` criterion at all: put each such check in the
+  run log instead, so every box in the task files is one a terminal can prove.
+  When it says they stay in the task files, write `(manual)` as above.
+
 ## Slicing rules
 
 Slice **vertically**, never by architectural layer. "All the schemas" is not a

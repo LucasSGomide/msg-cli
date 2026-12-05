@@ -142,6 +142,28 @@ Commit oldest-first, in the confirmed order.
 - When all commits are made, show the result (`but status` or
   `git log --oneline`) and stop. Do not push or open a pull request.
 
+## When run unattended
+
+This section applies only when the caller says in so many words that the run is
+unattended, as `/msg-autopilot` does. Never infer it from anything else: a skill
+that guessed it would stop asking a person who is sitting right there.
+
+Unattended, nothing above changes except how questions are answered:
+
+- **Answer each of your own questions** from the brief the caller names, then
+  from the repository, then with the simplest option. Never wait for an answer;
+  nobody is there to give one.
+- **Write each answer to the run log** — the `## Run log` section of that brief —
+  as a decision taken in the user's place: the question, the answer, and where
+  it came from (brief, repository, or simplest option). The user reads it after
+  the run, so it is the only place they can overrule you.
+- **The commit tool** — the one the repository's own instructions name; when
+  they name none, plain `git`.
+- **Which files** — only the ones the caller says belong to this run. Leave any
+  other uncommitted file alone and log it; it may be someone else's work.
+- **The plan counts as approved.** Write it to the run log, then commit without
+  stopping. If a commit fails, stop and report, as above.
+
 ## Rules
 
 - Change type is read from the diff, never guessed from the filename or branch.

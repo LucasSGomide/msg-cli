@@ -85,6 +85,31 @@ modules never share a number sequence.
    they land in that skill's `### Technical References` section. Do not invoke
    `msg-roadmap-plan-item` — the user decides when to move on.
 
+## When run unattended
+
+This section applies only when the caller says in so many words that the run is
+unattended, as `/msg-autopilot` does. Never infer it from anything else: a skill
+that guessed it would stop asking a person who is sitting right there.
+
+Unattended, nothing above changes except how questions are answered:
+
+- **Answer each of your own questions** from the brief the caller names, then
+  from the repository, then with the simplest option. Never wait for an answer;
+  nobody is there to give one.
+- **Write each answer to the run log** — the `## Run log` section of that brief —
+  as a decision taken in the user's place: the question, the answer, and where
+  it came from (brief, repository, or simplest option). The user reads it after
+  the run, so it is the only place they can overrule you.
+- **Module** — the module the brief names for this feature; else an existing
+  module that plainly fits; else a new module named after the feature.
+- **Brainstorm and grill** — do not run them as interviews. The brief's scope
+  entry for this feature is the settled project view, filled out from the
+  repository. Where it leaves a gap, take the simplest option and log it.
+- **Research** — run it only when the brief asks for it for this feature.
+  Otherwise skip it, and log that it was skipped.
+- **Hand off** — return to the caller instead of stopping. The caller runs
+  `msg-roadmap-plan-item` next.
+
 ## How to talk
 
 Short sentences, plain words. Lead with the point. No recap of what the user
