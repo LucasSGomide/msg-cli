@@ -239,6 +239,33 @@ docs/explorations/
 docs/ditched/
 ```
 
+## Installing from this checkout
+
+`npx @lucas-gomide/msg-cli` only works once a version is published to npm.
+Until `0.2.0` is (it is tagged `v0.2.0` but was not published when this was
+written), `npx` finds nothing, and the unattended-run features — the
+`msg-autopilot` skill and the three role agents — come only from a local build.
+
+On the maintainer's machine `msg` is a symlink to this checkout's `dist/cli.js`,
+so it runs whatever was last built:
+
+```sh
+readlink -f "$(which msg)"   # → …/msg-cli/dist/cli.js
+npm run build                # rebuild after pulling or changing anything
+msg init -y --root <project> # then init the project
+```
+
+Before initialising a project, check the build is current: after `init`,
+`msg check --root <project>` lists `agents.msg-implementer`,
+`agents.msg-verifier` and `agents.msg-breakdown-reviewer` as `ok`. A stale build
+installs no agents and no `msg-autopilot` skill.
+
+Running `init` again is safe: it overwrites only the paths msg owns, leaves the
+project's docs, roadmap, tasks and `project.yml` alone, and a second run with
+nothing to change says so. A project that already has the agents and the
+`msg-autopilot` skill (`financial-tracker` was initialised this way) needs no
+second `init`.
+
 ## Development
 
 ```sh
