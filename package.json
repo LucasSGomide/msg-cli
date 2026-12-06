@@ -1,6 +1,6 @@
 {
   "name": "@lucas-gomide/msg-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Scaffold the msg planning workflow — skills, standards docs and the roadmap sync engine — into any project.",
   "keywords": [
     "claude",
