@@ -239,6 +239,35 @@ describe('msg-autopilot', () => {
   });
 });
 
+describe('a documentation task', () => {
+  const flat = (skill: string) => skillText(skill).replace(/\s+/g, ' ');
+
+  it('is defined by the breakdown, with few criteria and no test per sentence', () => {
+    const text = flat('msg-roadmap-task-breakdown');
+    expect(text).toContain('### Documentation tasks');
+    expect(text).toContain('**Kind:** documentation — README.md');
+    expect(text).toContain('**Write few criteria — three to five.**');
+    expect(text).toContain('**Never ask for a test per sentence**');
+    expect(text).toContain('failure paths of things the project does not own');
+    expect(text).toContain('A task that changes code is not one');
+  });
+
+  it('is never sent back for a note, and its notes reach the run log and the report', () => {
+    const text = flat('msg-autopilot');
+    expect(text).toContain('Write each `note` line of the verdict to the run log');
+    expect(text).toContain('never sends the task back and never counts as a failure');
+    expect(text).toContain('A verdict that accepts with notes is a pass.');
+    expect(text).toContain('- note · 04/03 · ');
+    expect(text).toContain('every verifier note, as the run log holds it');
+  });
+
+  it('gets no stricter demand from the orchestrator than its task file makes', () => {
+    expect(flat('msg-autopilot')).toContain(
+      'Add no demand of your own, above all to a documentation task',
+    );
+  });
+});
+
 describe('parsePortableSkills', () => {
   it('accepts msg-brainstorm rather than throwing', () => {
     expect(parsePortableSkills('msg-brainstorm')).toEqual(['msg-brainstorm']);

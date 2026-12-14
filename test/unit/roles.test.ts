@@ -158,3 +158,37 @@ describe('the adapter, for role agents', () => {
     expect(() => getHarness('codex').renderAgent(broken)).toThrow(/'''/);
   });
 });
+
+describe('a documentation task, in the role briefs', () => {
+  const flat = (role: string) => roleText(role).replace(/\s+/g, ' ');
+
+  it('has the implementer write short and test only what a criterion names', () => {
+    const text = flat('msg-implementer');
+    expect(text).toContain('## A documentation task');
+    expect(text).toContain('`**Kind:** documentation`');
+    expect(text).toContain('Write the test each criterion names, and no other.');
+    expect(text).toContain('No test per sentence');
+  });
+
+  it('has the verifier note what is false only in a rare case, without deciding the verdict', () => {
+    const text = flat('msg-verifier');
+    expect(text).toContain('## A documentation task');
+    expect(text).toContain('`**Kind:** documentation`');
+    expect(roleText('msg-verifier')).toMatch(/^note {9}README\.md:\d+/m);
+    expect(text).toContain('A `note` is not a finding: it never decides the verdict.');
+  });
+
+  it('still rejects on a failed criterion, a finding, a broken guardrail or a plainly wrong sentence', () => {
+    const text = flat('msg-verifier');
+    expect(text).toContain('Reject when any criterion fails or any finding stands.');
+    expect(text).toContain('a broken guardrail, quoted from the run');
+    expect(text).toContain('`outside`, `rule` or `guardrail` line');
+    expect(text).toContain('on a documentation task a `wrong` line');
+  });
+
+  it('judges a task that changes code as a code task, whatever its kind line says', () => {
+    expect(flat('msg-verifier')).toContain(
+      'it is not a documentation task, whatever its kind line says',
+    );
+  });
+});

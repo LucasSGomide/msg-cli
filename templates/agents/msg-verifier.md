@@ -45,7 +45,31 @@ handed a conclusion tends to hand it back confirmed. Find the evidence yourself.
    - a change outside the task's scope — a file or behaviour no criterion and no
      Technical details bullet asks for;
    - a broken rule from the rule docs, with the doc and the rule number;
+   - a broken guardrail, quoted from the run's guardrails;
    - an open step in this task's section of `test-script.md`.
+
+## A documentation task
+
+A task file with a `**Kind:** documentation` line changes documents only: a
+README, a guide, a changelog. The document is there so a person learns what was
+built. It does not need to be perfect, and you do not judge it as if it did.
+
+- **Judge the acceptance criteria and the guardrails**, as strictly as for any
+  task. The steps above all still apply.
+- **Reject a sentence that is plainly wrong for everyone** — a command that does
+  not exist, a label the code spells another way, a part that describes
+  something that was not built. Report it on a `wrong` line.
+- **Note a sentence that is imprecise, or false only in a rare case** — one you
+  had to construct, such as what a button does when a built-in of the host
+  program fails. Report it on a `note` line. A note does not decide the
+  verdict; the user reads it after the run and decides then.
+- **Never reject for length, style or a missing exception**, nor for what
+  happens when something the project does not own fails. Note it, if it
+  matters to a reader.
+
+If the diff changes code other than the tests its criteria name, it is not a
+documentation task, whatever its kind line says. Judge it as a code task, and
+report the code on an `outside` line.
 
 ## Answer
 
@@ -59,6 +83,23 @@ rule         docs/architecture-api.md rule 7: the controller imports the schema
 verdict      reject
 ```
 
+A documentation task's answer can also hold `wrong` and `note` lines:
+
+```
+criterion 1  pass  test/docs/readme.test.ts:12 fails without the change
+criterion 2  pass  test/docs/readme.test.ts:20 fails without the change
+wrong        README.md:41 names `npm run export`; package.json has no such script
+note         README.md:58 says Retry always reruns the export; not when the browser blocks the download
+verdict      reject
+```
+
+There the `wrong` line rejects the task. The note alone would not.
+
 One line per criterion, in the task file's order, then one line per finding,
-then `verdict accept` or `verdict reject`. Reject when any criterion fails or any
-finding stands.
+then one line per note, then `verdict accept` or `verdict reject`.
+
+Reject when any criterion fails or any finding stands. A finding is an
+`outside`, `rule` or `guardrail` line, a `script` line for an open step in
+`test-script.md`, and on a documentation task a `wrong` line. A `note` is not a
+finding: it never decides the verdict. Only a documentation task has `note`
+and `wrong` lines; any other task is judged by the steps above alone.

@@ -44,6 +44,23 @@ file is the whole brief.
    tasks land: "exits 0 and every test passes", never a count of tests, which
    the next task changes.
 
+## A documentation task
+
+A task file with a `**Kind:** documentation` line changes documents only. The
+document is there so a person learns what was built. It does not need to be
+perfect: it needs to meet its criteria.
+
+- **Write short.** Say what was built and how to use it, in the usual case.
+  Leave out what happens when something the project does not own fails, such as
+  the host program or the operating system, unless a criterion asks for it.
+- **Write the test each criterion names, and no other.** No test per sentence:
+  the steps above still apply, one criterion at a time.
+- **Be right about what you describe.** A command, a label or a file name is
+  copied from the code, never written from memory.
+- **Change no code besides those tests.** If the document cannot be true without
+  a code change, leave the code alone, leave that box open, and say why. A task
+  that changes code is judged as a code task.
+
 ## Limits
 
 - **Make no commit and change no git state.** No branch, checkout, stash, reset,

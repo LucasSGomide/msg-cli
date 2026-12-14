@@ -269,6 +269,20 @@ only costs money. When torn, take the higher one. A task file with no tier line
 is `standard`, so a breakdown written before tiers existed keeps working. The
 sync engine reads nothing from this line.
 
+**The kind line**
+
+A documentation task carries `**Kind:** documentation` on its own line, below
+the tier line, followed by the documents it changes:
+
+```markdown
+**Kind:** documentation — README.md
+```
+
+Every other task has no kind line. The line tells the implementer, the verifier
+and `/msg-autopilot` to hold the task to its criteria and not to a perfect
+document (see "Documentation tasks" below). The sync engine reads nothing from
+it.
+
 **Sections**
 
 - **Context** — plain-language prose explaining this slice (not the whole
@@ -319,6 +333,29 @@ state is the usual miss, and it is what makes a working screen look broken.
 
 Derive the rest from the parent's bullets and from whatever the project's rule
 docs make non-negotiable for the areas the slice touches.
+
+### Documentation tasks
+
+A **documentation task** is a task whose change is documents only: a README, a
+guide, a changelog. A task that changes code is not one, even when it also
+touches a document: it gets code criteria, plus a criterion for the document if
+the document matters. A documentation task is there so a reader learns what was
+built and how to use it. It does not need to be perfect, and its criteria say
+so:
+
+- **Write few criteria — three to five.** Each is one thing a reader must be
+  able to find in the document: a part that exists, a command, a label quoted
+  as the code spells it. `- [ ] (unit) README.md has an "Exports" part that
+  names the npm run export command` is a criterion.
+- **Give each one a test level, as usual.** A short test that reads the document
+  and finds the thing backs it.
+- **Never ask for a test per sentence**, in a criterion or in a Technical
+  details bullet, and never ask for every exception to be spelled out. A
+  document held to every sentence grows to match: hundreds of lines of prose,
+  and more lines of tests that pin each one to the code.
+- **Leave out by default the failure paths of things the project does not
+  own** — what happens when the host program, the operating system or another
+  company's service fails. Name one only when the item asks for it.
 
 ---
 

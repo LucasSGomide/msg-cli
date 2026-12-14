@@ -110,7 +110,10 @@ One at a time, in dependency order, never in parallel: every agent shares one
 working tree, so two implementers would write the same files. The waves the
 breakdown plans stay a plan.
 
-1. **Read the task's `**Tier:**` line.** No line means `standard`.
+1. **Read the task's `**Tier:**` and `**Kind:**` lines.** No tier line means
+   `standard`. A `**Kind:** documentation` line makes it a documentation task:
+   a change to documents only, held to its criteria and not to a perfect
+   document.
 2. **Spawn `msg-implementer`** on the model of that tier, with the task file's
    path and the brief's Guardrails section word for word — never summarised, a
    sub-agent knows only what its brief says. On a retry, add the failing output.
@@ -127,15 +130,23 @@ breakdown plans stay a plan.
 4. **Spawn `msg-verifier`** one tier above the implementer and never below
    `standard`, with the task file's path, the uncommitted diff and the
    guardrails — not the implementer's report. An agent handed a conclusion
-   tends to hand it back confirmed. Afterwards the working tree must be
-   unchanged; if it is not, discard nothing, log it and treat it as a failure.
-5. **Commit the task**, only after all three passed: its files and the tables
+   tends to hand it back confirmed. Add no demand of your own, above all to a
+   documentation task: no test per sentence, no exception to spell out. The
+   task file is the bar; a stricter one turns a short README into hours of
+   retries. Afterwards the working tree must be unchanged; if it is not,
+   discard nothing, log it and treat it as a failure.
+5. **Write each `note` line of the verdict to the run log**, whatever the
+   verdict. A note is a sentence of a documentation task that is imprecise or
+   false only in a rare case. It is for the user to decide after the run, so it
+   never sends the task back and never counts as a failure.
+6. **Commit the task**, only after all three passed: its files and the tables
    the sync rewrote, one commit, in the repository's own commit convention. The
    implementer never commits.
-6. **Log one line**: the task, its tier, each attempt's tier, the commit.
+7. **Log one line**: the task, its tier, each attempt's tier, the commit.
 
-**When a task fails** a check or its verification, spawn a new implementer with
-the failing output at the same tier. A second failure moves one tier up. A third
+**When a task fails** a check or its verification — a `verdict reject` — spawn
+a new implementer with the failing output at the same tier. A verdict that
+accepts with notes is a pass. A second failure moves one tier up. A third
 stops the run: later items build on this one.
 
 ## Tiers and models
@@ -167,6 +178,8 @@ Started 2026-12-05 on `main`.
 - task · 04/01 · light · light · 3f2c1ab
 - task · 04/02 · standard · standard, standard, heavy · 9e1d0c4
 - person · 04/02 · open the menu on a phone and check it folds
+- note · 04/03 · README.md:58 says Retry always reruns the export; not when the browser blocks the download
+- task · 04/03 · light · light · 7a4e2b0
 
 Run ended 2026-12-05: leave-branches, last branch `feat/05-exports`.
 ```
@@ -174,6 +187,10 @@ Run ended 2026-12-05: leave-branches, last branch `feat/05-exports`.
 A blocker is settled from a terminal or from published documentation where that
 is possible. Otherwise take the fallback the blocker names, or the simplest
 option, and log which.
+
+A `note` line carries a verifier's note word for word, with the task it came
+from. It is the only record of a sentence the user may want to fix, so write it
+even when the task is then sent back for another reason.
 
 ## Resuming
 
@@ -211,9 +228,10 @@ No ending pushes, opens a pull request, deletes a branch or retires a breakdown.
 
 Short: what each item became and its branch; each task with its tier, attempts
 and commit; every decision taken in the user's place; every blocker; every
-skipped check. Then **checks that need a person**, as one list — with
-`autopilot` → `manualChecks` at `report`, the default, none of them is in a task
-file, so this list is the only place they are.
+skipped check; every verifier note, as the run log holds it. Then **checks
+that need a person**, as one list — with `autopilot` → `manualChecks` at
+`report`, the default, none of them is in a task file, so this list is the only
+place they are.
 
 The last line of the run is the brief's Status update and the rating question,
 as `/msg-write-prompt` describes them.
