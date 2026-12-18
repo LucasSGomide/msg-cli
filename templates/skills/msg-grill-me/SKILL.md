@@ -9,6 +9,53 @@ Interview the user about every part of their plan until you both understand it
 the same way. Walk each branch of the decision tree one at a time, and follow a
 branch's forks before moving to the next branch.
 
+## MVP focus
+
+An MVP is the smallest version of the plan that still does its job. Building
+it first keeps the work small enough to review. The rest can be added in a
+later session.
+
+**Ask first, once.** The first question you ask, before the levels question, is
+"Do you want to focus on MVP?", with two options: yes, marked recommended, and
+no. Do not ask it when the caller told you the answer in so many words, or when
+the user already answered it earlier in this conversation. It is asked once for
+each conversation: a user asked the same thing by three skills in a row stops
+reading it.
+
+**With no**, nothing in this section applies. Grill the full plan, as always.
+
+**With yes:**
+
+- **Sort before you ask.** Read the plan and the repository, then split what
+  the plan holds in two. A must is something without which the plan does not do
+  its job for the person it is for. Everything else is nice to have.
+- **Recommend the MVP option, and say so.** In every question, the recommended
+  option is the one that keeps the scope smallest and still does the job. Label
+  it `(Recommended — MVP option)`, so the user never has to guess which answer
+  keeps the scope small. The levels question is not about the scope, so it
+  keeps `med`/`med`.
+- **Never drop a must to make the scope smaller.** A plan that no longer does
+  its job is not a smaller version of it.
+- **Grill the musts only.** Walk their branches at the effort level in force.
+  A nice-to-have gets one line that says what it is, and no question: deciding
+  it now is the work an MVP is meant to save.
+- **Collect what is set aside**: each nice-to-have from the sort, and each
+  thing the user turns down by taking an MVP option. Offer none of them back in
+  the middle of the grill.
+- **End with a `Nice to haves` list**: one line for each thing that was set
+  aside, saying what it is. Nothing set aside is left out.
+  - **Called by another skill**, stop there. Offering the list back is the
+    caller's job.
+  - **Run by hand**, offer it yourself, once, now that the scope is set. Give
+    each entry an **Effort** line — `small`, `medium` or `large`, and what it
+    takes to add — and a **Value** line — `high`, `medium` or `low`, and what
+    the application and its users gain. Order the list: least effort first,
+    and at the same effort, most value first. Add suggestions of your own in
+    the same form. Then ask once whether the scope is enough or the user wants
+    to add to it. "The scope is enough" is the recommended option, and the MVP
+    option. The user picks any of them, or none. Grill what is picked, as a
+    must. What is not picked stays in your closing summary, with its lines.
+
 ## Effort and verbosity
 
 Two independent settings, each `min` / `med` / `high` / `max`:
@@ -41,9 +88,10 @@ inferable, ask once, up front, before the first real question.
 
 ## Asking
 
-Use the `AskUserQuestion` tool for every question, including the levels
-question. Always three options plus one clearly marked recommended, and always
-allow free text — the tool provides this by default.
+Use the `AskUserQuestion` tool for every question, including the MVP question
+and the levels question. Always three options plus one clearly marked
+recommended, and always allow free text — the tool provides this by default.
+The MVP question is the one with two options.
 
 **Levels question**, only for what wasn't inferred: four symmetric presets, one
 per level (`min`/`min`, `med`/`med`, `high`/`high`, `max`/`max`), with

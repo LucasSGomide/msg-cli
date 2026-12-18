@@ -146,7 +146,8 @@ skill ships beside its `SKILL.md`: the goal; the scope, as an ordered list of
 features with each one's behaviour already decided; **Where things stand**,
 facts with the date they were checked; **Guardrails**, your project's own limits
 in prose, which every agent receives word for word; **Fixed answers**, what the
-interview skills are answered with; **Ending**; and **Not in this run**.
+interview skills are answered with; **Ending**; **Nice to haves**, in a run
+that focuses on MVP; and **Not in this run**.
 
 You do not have to write it yourself. Run the skill with no argument and start
 from an idea: it brainstorms it with you, then grills you on what kind of
@@ -156,6 +157,18 @@ the only conversation of the run. In a repository with no application code yet,
 the first item is a foundation: the framework scaffold, the test runner and the
 check commands. If your rule docs are still stubs or name another stack, the
 intake says so — run `msg-docs-adapt` before you start the run.
+
+Its first question is "Do you want to focus on MVP?", and yes is the
+recommended answer. With yes, the interview sorts the idea into must-haves and
+nice-to-haves, and every question recommends the option that keeps the scope
+small, and says so. Once the scope is set you are offered the extras once,
+ordered by least effort and most value. What you do not pick stays in the brief
+under **Nice to haves**, and running the skill on that brief after its run has
+ended offers the list again and builds your picks from a new brief. With no,
+the full scope is built. The same question opens `msg-brainstorm`,
+`msg-grill-me`, `msg-pre-roadmap`, `msg-roadmap-plan-item`,
+`msg-roadmap-task-breakdown` and `msg-roadmap-task-review` when you run one by
+hand; a skill called by another is told the answer and does not ask again.
 
 ### Starting a run
 

@@ -45,6 +45,35 @@ folder around it — cannot be broken down here. Stop and tell the user to run
 `msg migrate-roadmap`, which turns the old file into the folder this skill and
 the artifact links below expect. Do not read the old file and slice it anyway.
 
+## MVP focus
+
+An MVP is the smallest version of the item that still does its job. Building it
+first keeps the work small enough to review. The rest can be added in a later
+session.
+
+**Ask first, once.** The first question you ask is "Do you want to focus on
+MVP?", with one `AskUserQuestion` call: yes, marked recommended, or no. Do not
+ask it when the caller told you the answer in so many words, or when the user
+already answered it earlier in this conversation.
+
+**With no**, nothing in this section applies. Break the item down as always.
+
+**With yes:**
+
+- **Write no task and no criterion for a nice-to-have.** A nice-to-have is
+  anything under a `## Nice to haves` heading, in the item's `README.md` or in
+  the brief the caller names. It was set aside on purpose, so a task for it
+  builds what the user did not pick.
+- **Write no criterion for a case that neither the item nor a rule doc names**:
+  an edge, a state or a failure path nobody decided. Each one is more to build
+  and more to review.
+- **Slice every must-have.** Whatever the item's User Experience and Technical
+  Details commit to is a must. Never leave one out to make the breakdown
+  smaller.
+- **Recommend the MVP option, and say so**, in each question you ask: the one
+  that keeps the scope smallest and still does the job, labelled
+  `(Recommended — MVP option)`.
+
 ## Flow
 
 1. **Guard.** If the item's task folder already exists, **stop**. Print the
@@ -131,6 +160,10 @@ Unattended, nothing above changes except how questions are answered:
   as a decision taken in the user's place: the question, the answer, and where
   it came from (brief, repository, or simplest option). The user reads it after
   the run, so it is the only place they can overrule you.
+- **Focus** — read it from the brief's `**Focus:**` line, and never ask. A
+  brief with no such line is full scope. With `MVP`, the rules under "MVP
+  focus" apply, and "the simplest option" is the smallest option that still
+  meets the must-haves.
 - **The slice list counts as approved.** Write the proposed table, waves and
   tiers included, to the run log, then write the task files without stopping.
   The user reviews the dependency map there, after the run.

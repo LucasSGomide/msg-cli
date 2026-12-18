@@ -40,6 +40,36 @@ criteria; rewriting them invalidates finished work.
 
 Ticked checkboxes are sacred — no path through this skill removes or rewrites one.
 
+## MVP focus
+
+An MVP is the smallest version of the item that still does its job. Building it
+first keeps the work small enough to review. The rest can be added in a later
+session.
+
+**Ask first, once.** Run by hand, the first thing you do is ask "Do you want to
+focus on MVP?", with one `AskUserQuestion` call: yes, marked recommended, or
+no. Do not ask it when the caller told you the answer in so many words, or when
+the user already answered it earlier in this conversation. Given a brief, as
+`msg-breakdown-reviewer` is, read the answer from its `**Focus:**` line; a
+brief with no such line is full scope.
+
+**With no**, nothing in this section applies. Review as always.
+
+**With yes**, a nice-to-have is never a gap. A nice-to-have is anything under a
+`## Nice to haves` heading, in the item's `README.md` or in the brief. It was
+set aside on purpose, so a review that pulls one back in builds what the user
+did not pick:
+
+- **Missing slices** — write no task for a nice-to-have, and fold none into a
+  task.
+- **User experience coverage** — a screen, a state or a flow step that only a
+  nice-to-have needs is not a missing bullet, and gets no wireframe.
+- **Criteria** — add no criterion for a nice-to-have, and none for a case that
+  neither the item nor a rule doc names.
+
+Everything the item's User Experience and Technical Details commit to is a
+must, and is checked as always. Never drop one to make the breakdown smaller.
+
 ---
 
 ## Gap classes
@@ -188,8 +218,9 @@ If nothing is found, say so in one line.
 ## Rules
 
 - Apply first, report after. Never present findings for approval.
-- Only stop to ask when a rule above says so: criteria over cap, folder over 8
-  tasks, a missing parent UX section, or a bare invocation with several folders.
+- Only stop to ask when a rule above says so: the MVP question, criteria over
+  cap, folder over 8 tasks, a missing parent UX section, or a bare invocation
+  with several folders.
 - Never edit a task file that has a ticked box — that includes adding a missing
   `## References` link to the item folder's `openapi.json`, `sequence-diagrams.md`
   or `wireframes/`. Report the gap under **Not applied** and leave the file

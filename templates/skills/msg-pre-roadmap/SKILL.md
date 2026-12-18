@@ -28,6 +28,64 @@ recorded under a module starts at `UN.1`, and every later feature added under
 that same module continues the count instead of restarting. Two different
 modules never share a number sequence.
 
+## MVP focus
+
+An MVP is the smallest version of the feature that still does its job. Building
+it first keeps the work small enough to review. The rest can be added in a
+later session.
+
+**Ask first, once.** Before step 1, ask "Do you want to focus on MVP?" with one
+`AskUserQuestion` call: yes, marked recommended, or no. Do not ask it when the
+caller told you the answer in so many words, or when the user already answered
+it earlier in this conversation. Then tell `/msg-brainstorm` and
+`/msg-grill-me` the answer in so many words, so neither asks again. The user
+must not be asked three times.
+
+**With no**, nothing in this section applies. Record the full feature, as
+always.
+
+**With yes:**
+
+- **The interview sorts before it asks.** Both skills split the feature in two.
+  A must is something without which the feature does not do its job for the
+  person it is for. Everything else is nice to have. Every question they ask
+  recommends the MVP option, and each hands back what was set aside. Your own
+  questions follow the same rule: the recommended option is the one that keeps
+  the scope smallest and still does the job, and its label says
+  `(Recommended — MVP option)`.
+- **Offer the extras once**, after step 3 and before step 4. Never earlier: an
+  extra offered in the middle of the interview reopens a scope that is not
+  settled yet.
+  - List what the two skills set aside, and add suggestions of your own. If the
+    requirements file already lists nice-to-haves for this feature, they come
+    first, in the order the file holds them.
+  - Give each one a line that says what it is, an **Effort** line — `small`,
+    `medium` or `large`, and what it takes to add — and a **Value** line —
+    `high`, `medium` or `low`, and what the application and its users gain.
+  - Order the list: least effort first, and at the same effort, most value
+    first.
+  - Show the whole list, numbered, and ask once whether the scope is enough or
+    the user wants to add to it. "The scope is enough" is the recommended
+    option, and the MVP option. The user picks any of them, or none. Grill
+    what is picked, as a must.
+- **Record only the must-haves** in step 5, and the extras the user picked. A
+  nice-to-have gets no row, and no must-have is left out to keep the table
+  short.
+- **Keep what was not picked**, under a `## Nice to haves` heading at the end
+  of the requirements file, below the table. Add the heading if the file has
+  none, and write the entries in the order they were offered:
+
+  ```markdown
+  ## Nice to haves
+
+  - **<Feature> — <name>** — <what it is, in one line>.
+    - **Effort:** small — <what it takes to add>.
+    - **Value:** high — <what the application and its users gain>.
+  ```
+
+  Never drop one: this list is what a later session on the feature is offered.
+  An entry leaves the list only when the user picks it and it becomes rows.
+
 ## Flow
 
 1. **Determine the module.** Read the requirements file (if it exists) and
@@ -100,6 +158,12 @@ Unattended, nothing above changes except how questions are answered:
   as a decision taken in the user's place: the question, the answer, and where
   it came from (brief, repository, or simplest option). The user reads it after
   the run, so it is the only place they can overrule you.
+- **Focus** — read it from the brief's `**Focus:**` line, and never ask. A
+  brief with no such line is full scope. With `MVP`, three things change. Rows
+  go only to what the brief's scope entry holds, never to anything under the
+  brief's `## Nice to haves`. No extras are offered and no `## Nice to haves`
+  is written here, because the brief already keeps that list. And "the simplest
+  option" is the smallest option that still meets the must-haves.
 - **Module** — the module the brief names for this feature; else an existing
   module that plainly fits; else a new module named after the feature.
 - **Brainstorm and grill** — do not run them as interviews. The brief's scope

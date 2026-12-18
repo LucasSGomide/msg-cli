@@ -39,9 +39,67 @@ Short and plain. The user reads every word, so every extra word costs them.
 This is about how you talk to the user during the grill. It is **not** how you
 write the item — the item is prose, and it is long on purpose. See the template.
 
+## MVP focus
+
+An MVP is the smallest version of the feature that still does its job. Building
+it first keeps the work small enough to review. The rest can be added in a
+later session.
+
+**Ask first, once.** The first question you ask is "Do you want to focus on
+MVP?", with one `AskUserQuestion` call: yes, marked recommended, or no. Do not
+ask it when the caller told you the answer in so many words, or when the user
+already answered it earlier in this conversation. Then tell `/msg-grill-me` the
+answer in so many words, so it does not ask again.
+
+**With no**, nothing in this section applies. Plan the full feature, as always.
+
+**With yes:**
+
+- **The grill sorts before it asks.** It splits the feature in two. A must is
+  something without which the feature does not do its job for the person it is
+  for. Everything else is nice to have. Every question it asks recommends the
+  MVP option, and it hands back what was set aside. The user experience grill
+  and your own questions follow the same rule: the recommended option is the
+  one that keeps the scope smallest and still does the job, and its label says
+  `(Recommended — MVP option)`.
+- **Offer the extras once**, when the outcome in step 6 is `roadmap` or
+  `exploration`, before the document is written. Never earlier: an extra
+  offered in the middle of the grill reopens a scope that is not settled yet.
+  - List what the grills set aside, and add suggestions of your own. What the
+    requirements file already lists under `## Nice to haves` for this feature
+    was offered when it was written: leave it there, and do not offer it again.
+  - Give each one a line that says what it is, an **Effort** line — `small`,
+    `medium` or `large`, and what it takes to add — and a **Value** line —
+    `high`, `medium` or `low`, and what the application and its users gain.
+  - Order the list: least effort first, and at the same effort, most value
+    first.
+  - Show the whole list, numbered, and ask once whether the scope is enough or
+    the user wants to add to it. "The scope is enough" is the recommended
+    option, and the MVP option. The user picks any of them, or none. Grill
+    what is picked, as a must. A picked extra that no requirement row covers
+    gets its rows first, written the way `/msg-pre-roadmap` writes them.
+- **The item covers the must-haves only**, and the extras the user picked. No
+  section describes a nice-to-have: the breakdown slices whatever Technical
+  Details says, so a nice-to-have described there gets built. No must-have is
+  left out to make the item shorter.
+- **Keep what was not picked**, in a `## Nice to haves` section of the
+  document, after `## Blockers`, in the order it was offered:
+
+  ```markdown
+  ## Nice to haves
+
+  - **<Name>** — <what it is, in one line>.
+    - **Effort:** small — <what it takes to add>.
+    - **Value:** high — <what the application and its users gain>.
+  ```
+
+  Never drop one. The section is no part of the "Ready to break down" bar, and
+  `/msg-roadmap-task-breakdown` writes no task for it.
+
 ## Flow
 
-1. **No argument?** Ask what the idea is. Nothing else happens first.
+1. **No argument?** Ask what the idea is. Only the MVP question comes before
+   it.
 2. **Requirements gate.** Read `docs/requirements.md` (or whatever
    `requirementsFile` names in `project.yml`) and look for a row whose `Feature`
    column matches the idea/feature name — case-insensitive, trimmed, exact
@@ -97,6 +155,13 @@ Unattended, nothing above changes except how questions are answered:
   as a decision taken in the user's place: the question, the answer, and where
   it came from (brief, repository, or simplest option). The user reads it after
   the run, so it is the only place they can overrule you.
+- **Focus** — read it from the brief's `**Focus:**` line, and never ask. A
+  brief with no such line is full scope. With `MVP`, three things change. The
+  item covers what the brief's scope entry holds, and nothing under the brief's
+  `## Nice to haves`. No extras are offered and the item gets no
+  `## Nice to haves` section, because the brief already keeps that list. And
+  "the simplest option" is the smallest option that still meets the
+  must-haves.
 - **Requirements gate** — still a hard gate. With no matching row, stop and
   report it to the caller; do not run `/msg-pre-roadmap` yourself.
 - **Ditched check** — the brief listing the feature is the user's decision to

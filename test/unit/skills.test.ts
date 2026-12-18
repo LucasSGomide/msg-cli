@@ -210,10 +210,14 @@ describe('msg-autopilot', () => {
       '## Guardrails',
       '## Fixed answers',
       '## Ending',
+      '## Nice to haves',
       '## Not in this run',
     ]) {
       expect(template).toContain(section);
     }
+    expect(template).toContain('**Focus:** <MVP | full scope>');
+    expect(template).toContain('**Effort:** <small | medium | large>');
+    expect(template).toContain('**Value:** <high | medium | low>');
   });
 
   it.each(['claude', 'codex'] as const)(
@@ -305,6 +309,113 @@ describe('lean building', () => {
     expect(text).toContain('- clean-up · 04 · removed 1, kept 1 · ');
     expect(text).toContain('has not been cleaned up yet');
     expect(text).toContain('every `extra` line with what the clean-up did about it');
+  });
+});
+
+describe('the MVP focus', () => {
+  const flat = (skill: string) => skillText(skill).replace(/\s+/g, ' ');
+  const BY_HAND = [
+    'msg-brainstorm',
+    'msg-grill-me',
+    'msg-pre-roadmap',
+    'msg-roadmap-plan-item',
+    'msg-roadmap-task-breakdown',
+    'msg-roadmap-task-review',
+  ];
+
+  it.each(BY_HAND)('%s asks the MVP question first, once, with yes recommended', (skill) => {
+    const text = flat(skill);
+    expect(skillText(skill).match(/^## MVP focus$/gm), skill).toHaveLength(1);
+    expect(text).toContain('**Ask first, once.**');
+    expect(text).toContain('"Do you want to focus on MVP?"');
+    expect(text).toContain('yes, marked recommended');
+    expect(text).toContain('when the caller told you the answer in so many words');
+    expect(text).toContain('already answered it earlier in this conversation');
+    expect(text).toContain('**With no**, nothing in this section applies.');
+  });
+
+  it.each(['msg-brainstorm', 'msg-grill-me'])(
+    '%s sorts before it asks, labels the MVP option and hands back what was set aside',
+    (skill) => {
+      const text = flat(skill);
+      expect(text).toContain('**Sort before you ask.**');
+      expect(text).toContain('Everything else is nice to have.');
+      expect(text).toContain('Label it `(Recommended — MVP option)`');
+      expect(text).toContain('**Never drop a must to make the scope smaller.**');
+      expect(text).toContain('`Nice to haves` list');
+    },
+  );
+
+  it('is asked first by the intake, and the answer is told to brainstorm and grill', () => {
+    const text = flat('msg-autopilot');
+    expect(text).toContain('2. **Ask "Do you want to focus on MVP?"**');
+    expect(text).toContain('so it does not ask the MVP question again');
+    expect(text).toContain('Ask the MVP question first here too');
+    expect(text).toContain('decide all of this for the must-haves only');
+  });
+
+  it('offers the extras once, by least effort then most value, and drops none', () => {
+    const text = flat('msg-autopilot');
+    expect(text).toContain(
+      '**Extras are offered once**, after the grill and before the brief is written',
+    );
+    expect(text).toContain('Never in the middle of the interview');
+    expect(text).toContain('least effort first, and at the same effort, most value first');
+    expect(text).toContain('"The scope is enough" is the recommended option, and the MVP option');
+    expect(text).toContain('What is not picked goes under `## Nice to haves` in the brief');
+    expect(text).toContain('builds no nice-to-have the user did not pick');
+    expect(text).toContain('never drops a must-have to make the scope smaller');
+  });
+
+  it('builds on a finished brief in a later session, under a new number', () => {
+    const text = flat('msg-autopilot');
+    expect(text).toContain('## A later session');
+    expect(text).toContain(
+      "**Offer the brief's nice-to-haves again**, in the order the brief holds them",
+    );
+    expect(text).toContain(
+      '**What is picked becomes the scope of a new brief**, with its own number',
+    );
+    expect(text).toContain("carried into the new brief's `## Nice to haves`");
+  });
+
+  it('leaves a full-scope run as it was', () => {
+    const text = flat('msg-autopilot');
+    expect(text).toContain('**With `full scope`**, nothing is sorted and no extras are offered.');
+    expect(text).toContain('A brief with no `**Focus:**` line is full scope.');
+  });
+
+  it.each(['msg-pre-roadmap', 'msg-roadmap-plan-item', 'msg-roadmap-task-breakdown'])(
+    '%s reads the focus from the brief when unattended, and never asks',
+    (skill) => {
+      const text = flat(skill);
+      const unattended = text.slice(text.indexOf('## When run unattended'));
+      expect(unattended).toContain("read it from the brief's `**Focus:**` line, and never ask");
+      expect(unattended).toContain('A brief with no such line is full scope.');
+      expect(unattended).toContain('the smallest option that still meets the must-haves');
+    },
+  );
+
+  it.each(['msg-pre-roadmap', 'msg-roadmap-plan-item'])(
+    '%s records the must-haves only and keeps the rest under Nice to haves',
+    (skill) => {
+      const text = flat(skill);
+      expect(text).toContain('**Offer the extras once**');
+      expect(text).toContain('least effort first, and at the same effort, most value first');
+      expect(text).toContain('**Keep what was not picked**');
+      expect(text).toContain('## Nice to haves');
+      expect(text).toContain('Never drop one');
+    },
+  );
+
+  it('writes no task for a nice-to-have, and the review pulls none back in', () => {
+    expect(flat('msg-roadmap-task-breakdown')).toContain(
+      '**Write no task and no criterion for a nice-to-have.**',
+    );
+    const review = flat('msg-roadmap-task-review');
+    expect(review).toContain('a nice-to-have is never a gap');
+    expect(review).toContain('**Missing slices** — write no task for a nice-to-have');
+    expect(review).toContain('**User experience coverage** — a screen, a state or a flow step');
   });
 });
 

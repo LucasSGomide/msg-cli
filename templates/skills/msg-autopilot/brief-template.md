@@ -2,6 +2,7 @@
 
 **Status:** not executed
 **Rating:** —
+**Focus:** <MVP | full scope>
 
 ## Context
 
@@ -16,7 +17,8 @@ Run with `/msg-autopilot docs/prompts/NN-slug.md`.
 <An ordered list. The run takes the items in this order, one roadmap item each.
 Every behaviour the interview skills would ask about is decided here, so the
 run never has to guess. In a repository with no application code yet, item 1
-is the foundation.>
+is the foundation. With an MVP focus the list holds the must-haves and the
+extras the user picked, and nothing else.>
 
 1. **Foundation** — <the framework scaffold, the test runner, and the commands
    that become `autopilot` → `checks` in `project.yml`>.
@@ -55,6 +57,19 @@ What the interview skills are answered with, in the user's place.
 empty to use `autopilot` → `ending` in `project.yml`.> Checks that need a person
 go <to the report | into the task files>.
 
+## Nice to haves
+
+<Only with an MVP focus; a full-scope brief leaves this section out. What was
+offered and not picked, in the order it was offered: least effort first, and at
+the same effort, most value first. This run builds none of it. Once the run has
+ended, `/msg-autopilot` on this brief offers the list again.>
+
+1. **<Name>** — <what it is, in one line>.
+   - **Effort:** <small | medium | large> — <what it takes to add>.
+   - **Value:** <high | medium | low> — <what the application and its users
+     gain>.
+
 ## Not in this run
 
-- <Something a reader might expect here that is deliberately left out.>
+- <Something a reader might expect here that is deliberately left out, and is
+  not on offer as a nice-to-have.>
