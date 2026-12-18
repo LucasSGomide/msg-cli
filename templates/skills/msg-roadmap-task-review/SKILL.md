@@ -110,17 +110,28 @@ Criteria are the deliverable and the TDD red phase. The tier picks the model
 that builds them.
 
 - Every criterion carries a level: `(unit)` · `(integration)` · `(e2e)` ·
-  `(manual)`. Missing level is a gap — infer the right one from what it asserts.
+  `(manual)` · `(read)`. Missing level is a gap — infer the right one from what
+  it asserts.
+- A criterion that is not about behaviour but carries a test level is a gap:
+  one about what a document says, text in a config file, code that was removed,
+  or fixtures. Rewrite its level to `(read)`. Left alone, it becomes a test
+  file that reads text.
+- `(read)` on something the running code does is a gap the other way. Rewrite
+  it at the test level that proves it.
 - `(manual)` on anything testable is a gap. Rewrite it at the level that can prove
   it. `(manual)` is legitimate only where the container or harness genuinely
   cannot reach — say why in one line beside it.
-- A criterion that is not a single observable behavior is a gap.
-- 3–10 criteria per task. Under 3 usually means behaviors are missing — add them.
+- A behaviour criterion that is not a single observable behavior is a gap.
+- 3–10 criteria per task. Under 3, look for a behaviour the parent commits to
+  that no criterion states, and add it. **Never add a criterion only to reach
+  the count**: each one is work to build and to review, so a task with two true
+  criteria beats one with a third made up.
   **Over 10 means the slice is really two tasks: stop and ask**, since splitting
   is out of scope here.
 - Every **States** bullet in a task's UX section needs a criterion proving it.
 - Whatever the project's rule docs make non-negotiable for the areas a slice
-  touches must be asserted by a criterion.
+  touches must be asserted by a criterion, where the rule is about what the
+  running code does. A rule about how the code is written needs no criterion.
 - Every task carries a `**Tier:**` line with one line of why. A missing line is
   a gap — infer the tier from the rubric in `/msg-roadmap-task-breakdown` and
   write it. A tier the rubric contradicts is a gap too: work that crosses areas,
@@ -153,7 +164,7 @@ One table, newest gap class first. No prose walkthrough, no restating what the
 tasks now say.
 
 ```
-Reviewed 04-capture-ingestion — 6 tasks, 8 gaps applied, 1 not applied.
+Reviewed 04-capture-ingestion — 6 tasks, 9 gaps applied, 1 not applied.
 
   fidelity   03  "fx events keyed by effect id" was dropped from the parent
   ux         05  front-end task had no User experience section
@@ -162,6 +173,7 @@ Reviewed 04-capture-ingestion — 6 tasks, 8 gaps applied, 1 not applied.
   fidelity   04  POST /captures had no path in the item's openapi.json
   fidelity   02  PATCH /captures endpoint had no path in the item's openapi.json
   criteria   05  two criteria had no test level → (e2e)
+  criteria   06  "README.md names the export command" carried (unit) → (read)
   tier       03  sets the error-mapping pattern every route copies → heavy
   missing    07  new task: capture deletion — parent commits to it, no task covered it
 

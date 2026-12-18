@@ -5,7 +5,13 @@ import { describe, expect, it } from 'vitest';
 
 import { describeSkills } from '../../src/core/description';
 import { getHarness } from '../../src/core/harness';
-import { parsePortableSkills, PORTABLE_SKILLS, SKILLS, SKILLS_DIR } from '../../src/core/templates';
+import {
+  parsePortableSkills,
+  PORTABLE_SKILLS,
+  ROLES,
+  SKILLS,
+  SKILLS_DIR,
+} from '../../src/core/templates';
 import { DEFAULT_TIER_MODELS, TIERS } from '../../src/core/tiers';
 
 const skillText = (skill: string) => readFileSync(join(SKILLS_DIR, skill, 'SKILL.md'), 'utf8');
@@ -144,10 +150,10 @@ describe('the unattended mode', () => {
     expect(skillText('msg-commit')).toContain('**The plan counts as approved.**');
   });
 
-  it('keeps the plan-item research agent inline and the agents folder to the three roles', () => {
+  it('keeps the plan-item research agent inline and the agents folder to the four roles', () => {
     const text = skillText('msg-roadmap-plan-item');
     expect(text).not.toContain('**not** a\nfile under `templates/agents/`');
-    expect(text).toContain('holds only the three role agents');
+    expect(text).toContain('holds only the four role agents');
   });
 });
 
@@ -169,10 +175,8 @@ describe('msg-autopilot', () => {
     expect(PORTABLE_SKILLS as readonly string[]).not.toContain('msg-autopilot');
   });
 
-  it('names the three roles and leaves their briefs to the agents', () => {
-    for (const role of ['msg-implementer', 'msg-verifier', 'msg-breakdown-reviewer']) {
-      expect(body).toContain(`\`${role}\``);
-    }
+  it('names every role and leaves their briefs to the agents', () => {
+    for (const role of ROLES) expect(body).toContain(`\`${role}\``);
   });
 
   it('keeps the loop, the stop rules and the endings', () => {
@@ -186,7 +190,7 @@ describe('msg-autopilot', () => {
       expect(body).toContain(heading);
     }
     expect(body).toContain('git checkout -b <type>/<NN>-<slug>');
-    expect(body).toContain('A third\nstops the run');
+    expect(body).toContain('A third stops the run');
     expect(body).toContain(
       'No ending pushes, opens a pull request, deletes a branch or retires a breakdown',
     );
@@ -242,12 +246,13 @@ describe('msg-autopilot', () => {
 describe('a documentation task', () => {
   const flat = (skill: string) => skillText(skill).replace(/\s+/g, ' ');
 
-  it('is defined by the breakdown, with few criteria and no test per sentence', () => {
+  it('is defined by the breakdown, with few read-checked criteria and no test', () => {
     const text = flat('msg-roadmap-task-breakdown');
     expect(text).toContain('### Documentation tasks');
     expect(text).toContain('**Kind:** documentation — README.md');
     expect(text).toContain('**Write few criteria — three to five.**');
-    expect(text).toContain('**Never ask for a test per sentence**');
+    expect(text).toContain('**Give each one the `(read)` level.**');
+    expect(text).toContain('**Never ask for a test of the document**');
     expect(text).toContain('failure paths of things the project does not own');
     expect(text).toContain('A task that changes code is not one');
   });
@@ -265,6 +270,41 @@ describe('a documentation task', () => {
     expect(flat('msg-autopilot')).toContain(
       'Add no demand of your own, above all to a documentation task',
     );
+  });
+});
+
+describe('lean building', () => {
+  const flat = (skill: string) => skillText(skill).replace(/\s+/g, ' ');
+
+  it('keeps test levels for behaviour and gives everything else the read level', () => {
+    const breakdown = flat('msg-roadmap-task-breakdown');
+    expect(breakdown).toContain('Its level is `(read)`');
+    expect(breakdown).toContain('No test is written for it.');
+    expect(breakdown).toContain('**Plan no new document unless the item names who reads it.**');
+
+    const review = flat('msg-roadmap-task-review');
+    expect(review).toContain('Rewrite its level to `(read)`');
+    expect(review).toContain('`(read)` on something the running code does is a gap');
+    expect(review).toContain('**Never add a criterion only to reach the count**');
+  });
+
+  it('logs over-building for every task and never sends a task back for it', () => {
+    const text = flat('msg-autopilot');
+    expect(text).toContain('Write each `extra` line of the verdict to the run log too');
+    expect(text).toContain('So is one that accepts with `extra` lines.');
+    expect(text).toContain('- extra · 04/02 · ');
+  });
+
+  it('cleans each item up once, and a failed clean-up never stops the run', () => {
+    const text = flat('msg-autopilot');
+    expect(text).toContain('## The clean-up');
+    expect(text).toContain('**Spawn `msg-cleaner` at `heavy`**');
+    expect(text).toContain('spawn `msg-cleaner` again, once, with the failing output');
+    expect(text).toContain('A failed clean-up never stops the run');
+    expect(text).toContain('never counts toward the three failures of a task');
+    expect(text).toContain('- clean-up · 04 · removed 1, kept 1 · ');
+    expect(text).toContain('has not been cleaned up yet');
+    expect(text).toContain('every `extra` line with what the clean-up did about it');
   });
 });
 

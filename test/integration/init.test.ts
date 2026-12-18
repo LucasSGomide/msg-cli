@@ -70,6 +70,7 @@ describe('init', () => {
     expect(result.code).toBe(0);
     expect(listFiles(root)).toEqual([
       '.claude/agents/msg-breakdown-reviewer.md',
+      '.claude/agents/msg-cleaner.md',
       '.claude/agents/msg-implementer.md',
       '.claude/agents/msg-verifier.md',
       '.claude/hooks/acceptance-criteria-gate.sh',

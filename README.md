@@ -13,7 +13,7 @@ npx @lucas-gomide/msg-cli init --harness codex
 | Path                                                               | What it is                                                                  |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | `.claude/skills/` and/or `.agents/skills/`                         | The `msg-*` planning skills, `msg-autopilot` among them                     |
-| `.claude/agents/` and/or `.codex/agents/`                          | The three role agents `msg-autopilot` spawns                                |
+| `.claude/agents/` and/or `.codex/agents/`                          | The four role agents `msg-autopilot` spawns                                 |
 | `CLAUDE.md` and/or `AGENTS.md`                                     | The marked planning-workflow instructions                                   |
 | `.claude/hooks/` and/or `.codex/hooks/`                            | Branch, acceptance, and retirement guards                                   |
 | `.claude/settings.json` and/or `.codex/hooks.json`                 | Structurally merged lifecycle hook configuration                            |
@@ -123,9 +123,12 @@ agent check the breakdown, then builds the tasks one by one: an implementer
 agent writes each one test first, the orchestrator runs the checks itself, a
 verifier agent judges the change against the task file, and the orchestrator
 commits it. One task at a time, because every agent shares one working tree.
+After an item's last task, a clean-up agent removes what the item did not need
+— a test that proves no behaviour, a comment that repeats the code, a document
+nobody asked for — as one more commit.
 
 It is a skill, run by your main session — never inside a sub-agent — so you can
-watch the run and stop it. The three role agents it spawns are installed beside
+watch the run and stop it. The four role agents it spawns are installed beside
 the skills:
 
 | Agent                    | What it does                                                     | May edit             |
@@ -133,6 +136,7 @@ the skills:
 | `msg-implementer`        | Builds one task test first; makes no commit                      | Code inside its task |
 | `msg-verifier`           | Gives a verdict per acceptance criterion, never a fix            | Nothing              |
 | `msg-breakdown-reviewer` | Runs `msg-roadmap-task-review` on one item and applies its fixes | Documents            |
+| `msg-cleaner`            | Removes what a finished item did not need; adds nothing          | Code inside its item |
 
 ### Writing a brief
 
@@ -244,7 +248,7 @@ docs/ditched/
 `npx @lucas-gomide/msg-cli` only works once a version is published to npm.
 Until `0.2.0` is (it is tagged `v0.2.0` but was not published when this was
 written), `npx` finds nothing, and the unattended-run features — the
-`msg-autopilot` skill and the three role agents — come only from a local build.
+`msg-autopilot` skill and the four role agents — come only from a local build.
 
 On the maintainer's machine `msg` is a symlink to this checkout's `dist/cli.js`,
 so it runs whatever was last built:

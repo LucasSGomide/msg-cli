@@ -71,7 +71,12 @@ export const SKILLS = [
  * `templates/agents/`. Same contract as SKILLS: set-equal to the files on disk,
  * which `test/unit/roles.test.ts` asserts both ways.
  */
-export const ROLES = ['msg-implementer', 'msg-verifier', 'msg-breakdown-reviewer'] as const;
+export const ROLES = [
+  'msg-implementer',
+  'msg-verifier',
+  'msg-breakdown-reviewer',
+  'msg-cleaner',
+] as const;
 
 export function roleSource(role: string): string {
   return join(AGENTS_DIR, `${role}.md`);

@@ -66,8 +66,9 @@ one only when you specifically want to.
 Accepting a task is two acts, done together as the last step of implementing it:
 
 1. **Tick every box** beneath the task's `## Acceptance criteria` heading, once a
-   passing automated test backs each one. The engine derives item status from
-   those boxes.
+   passing automated test backs each behaviour criterion and each `(read)`
+   criterion was checked by reading the change. The engine derives item status
+   from those boxes.
 2. **Write the task's own section into `docs/tasks/<item>/test-script.md`** — a
    hand-run runbook, one file per roadmap item beside `README.md` and
    `openapi.json`, that proves the feature works end to end. It never replaces

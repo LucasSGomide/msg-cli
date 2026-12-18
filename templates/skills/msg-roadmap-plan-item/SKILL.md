@@ -333,7 +333,7 @@ Differences by folder:
 Only when the user gave a front-end reference in flow step 7.
 
 Spawn an **inline subagent** with the Task tool — created on the fly, and kept
-inline: `templates/agents/` holds only the three role agents `/msg-autopilot`
+inline: `templates/agents/` holds only the four role agents `/msg-autopilot`
 spawns, and this is not one of them. Model it on the optional research subagent in
 `templates/skills/msg-pre-roadmap/SKILL.md` step 4:
 

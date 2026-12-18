@@ -13,9 +13,9 @@ and answer the one question it asks at the end.
 takes hours, and your context will have been summarised by then. What is on
 disk is what is true; what you remember may not be.
 
-The work is done by three role agents, each with a fixed brief: `msg-implementer`,
-`msg-verifier` and `msg-breakdown-reviewer`. Their briefs live in the agents, not
-here. You plan, check, commit and decide.
+The work is done by four role agents, each with a fixed brief: `msg-implementer`,
+`msg-verifier`, `msg-breakdown-reviewer` and `msg-cleaner`. Their briefs live in
+the agents, not here. You plan, check, commit and decide.
 
 ## Invocation
 
@@ -100,7 +100,9 @@ For each roadmap item in the brief's scope, in order:
    guardrails — not your reasoning for the slices. Check its diff holds
    documents only. Run `make roadmap-sync` and commit the breakdown.
 7. **Build each task, in dependency order**, as "One task" says.
-8. **Run `make roadmap-sync` and `make roadmap-check`**, then the next item.
+8. **Clean the item up**, once its last task is committed, as "The clean-up"
+   says.
+9. **Run `make roadmap-sync` and `make roadmap-check`**, then the next item.
 
 Then end the run as "Ending" says, and report.
 
@@ -121,8 +123,8 @@ breakdown plans stay a plan.
    - every command under `autopilot` → `checks` exits 0. A command whose tool or
      script does not exist yet is skipped and logged, until the task that
      creates it is committed; from then on it must pass. With no checks
-     configured, rerun the tests the task's criteria name, and log that the
-     project names none;
+     configured, rerun the tests behind the task's behaviour criteria, and log
+     that the project names none;
    - `make roadmap-sync`, then `make roadmap-check` passes;
    - every box under the task's `## Acceptance criteria` is ticked;
    - no step of the item's `test-script.md` is open;
@@ -139,22 +141,70 @@ breakdown plans stay a plan.
    verdict. A note is a sentence of a documentation task that is imprecise or
    false only in a rare case. It is for the user to decide after the run, so it
    never sends the task back and never counts as a failure.
-6. **Commit the task**, only after all three passed: its files and the tables
+6. **Write each `extra` line of the verdict to the run log too**, for every
+   kind of task and whatever the verdict. An `extra` line is over-building:
+   something the task did not need, such as a test that proves no behaviour, a
+   comment that repeats the code, or a document nobody asked for. It never
+   sends the task back and never counts as a failure; the clean-up judges it
+   after the item's last task. Write no line the log already holds for this
+   task.
+7. **Commit the task**, only after all three passed: its files and the tables
    the sync rewrote, one commit, in the repository's own commit convention. The
    implementer never commits.
-7. **Log one line**: the task, its tier, each attempt's tier, the commit.
+8. **Log one line**: the task, its tier, each attempt's tier, the commit.
 
 **When a task fails** a check or its verification — a `verdict reject` — spawn
 a new implementer with the failing output at the same tier. A verdict that
-accepts with notes is a pass. A second failure moves one tier up. A third
-stops the run: later items build on this one.
+accepts with notes is a pass. So is one that accepts with `extra` lines. A
+second failure moves one tier up. A third stops the run: later items build on
+this one.
+
+## The clean-up
+
+Once for each item, after its last task is committed and before the next item
+starts. Each task was built alone, so each one added what it thought it needed.
+The clean-up looks at the item as a whole and removes what it does not need, so
+the user has less to review.
+
+1. **List what is uncommitted before it starts**: the brief, and any file you
+   logged under "Before anything". None of it is the clean-up's.
+2. **Spawn `msg-cleaner` at `heavy`** with the item number, the item's `extra`
+   lines from the run log word for word, the range of the item's task commits,
+   and the guardrails. Add no opinion of your own on the notes: the agent
+   judges each one, because a note can be wrong.
+3. **Check it yourself:**
+   - every command under `autopilot` → `checks` that passed before the clean-up
+     still exits 0;
+   - its diff changes no task file and no `test-script.md`;
+   - its diff only removes: deleted lines, a comment cut shorter, or old text
+     put back. Anything else it adds is a failure;
+   - `make roadmap-sync`, then `make roadmap-check` passes.
+4. **Commit once**: the files it changed and the tables the sync rewrote, one
+   clean-up commit on the item's branch, in the repository's own commit
+   convention. The agent never commits. With nothing removed there is no
+   commit.
+5. **Log one `clean-up` line** for the item, then each `removed` and `kept`
+   line of the agent's report, word for word. Every `extra` line of the item
+   then has a line that says what became of it.
+
+**When a clean-up fails** one of those checks, spawn `msg-cleaner` again, once,
+with the failing output. After a second failure, put the item back as its last
+task left it: restore each file the clean-up changed to its committed state,
+and no other file — never the brief, never a file that was uncommitted before
+the clean-up started. Log it and go on to the next item. The `extra` lines stay
+in the log for the user.
+
+A failed clean-up never stops the run, whatever made it fail, and never counts
+toward the three failures of a task. The item was complete before the clean-up
+started.
 
 ## Tiers and models
 
 The orchestrator runs on the session's own model. The implementer runs on its
 task's tier, the verifier one tier above it and never below `standard`, and the
-breakdown reviewer on `heavy`. The model for each tier comes from `autopilot` →
-`<harness>.<tier>` in `project.yml`; a tier it leaves out takes the default:
+breakdown reviewer and the clean-up agent on `heavy`. The model for each tier
+comes from `autopilot` → `<harness>.<tier>` in `project.yml`; a tier it leaves
+out takes the default:
 
 {{tier-models}}
 
@@ -175,11 +225,16 @@ Started 2026-12-05 on `main`.
 - decision · 04 rule doc · docs/architecture-api.md rule 9 allows a queue (simplest)
 - blocker · 04 · the queue library's retry limit → 5, from its published docs <url>
 - skipped · `npm run e2e` · no script yet, until 01 lands
+- extra · 04/01 · src/queue.ts:14 comment repeats the code
 - task · 04/01 · light · light · 3f2c1ab
+- extra · 04/02 · test/fixtures/captures.test.ts tests the fixtures; no criterion needs it
 - task · 04/02 · standard · standard, standard, heavy · 9e1d0c4
 - person · 04/02 · open the menu on a phone and check it folds
 - note · 04/03 · README.md:58 says Retry always reruns the export; not when the browser blocks the download
 - task · 04/03 · light · light · 7a4e2b0
+- clean-up · 04 · removed 1, kept 1 · 5b8d3f6
+- removed · 04/02 · test/fixtures/captures.test.ts — it tests fake data
+- kept · 04/01 · src/queue.ts:14 comment — it says why the retry limit is 5
 
 Run ended 2026-12-05: leave-branches, last branch `feat/05-exports`.
 ```
@@ -192,12 +247,24 @@ A `note` line carries a verifier's note word for word, with the task it came
 from. It is the only record of a sentence the user may want to fix, so write it
 even when the task is then sent back for another reason.
 
+An `extra` line carries a verifier's over-building line the same way. The
+`clean-up` line of an item says how many things were removed and kept, and the
+clean-up commit. With nothing to remove it says `nothing to remove` and names
+no commit. A clean-up that failed twice says so, with the check that failed:
+`- clean-up · 05 · failed twice on npm test, item left as its tasks built it`.
+The `removed` and `kept` lines below it are the agent's report, so no `extra`
+line is left without an answer.
+
 ## Resuming
 
 Invoked on a brief whose log has no `Run ended` line, read the log and
 `git log`, and carry on at the first task with no commit. Never redo a committed
 task. Uncommitted work left by a stopped task stays: the next implementer starts
 from it, with the last failing output.
+
+An item whose last task is committed and whose log has no `clean-up` line has
+not been cleaned up yet. Run its clean-up before the next item. Removals left
+by a stopped clean-up stay too: the next `msg-cleaner` starts from them.
 
 ## When the run stops early
 
@@ -206,6 +273,8 @@ Only for these:
 - the third failure of one task;
 - a tool the work cannot go on without;
 - a hook that refuses an action, where the honest fix is not obvious.
+
+A failed clean-up is not one of them.
 
 Log the reason as `Run stopped <date>: …`, leave the working tree as it is, and
 report. Never work around a hook. Never tick a box for work that does not exist.
@@ -228,10 +297,11 @@ No ending pushes, opens a pull request, deletes a branch or retires a breakdown.
 
 Short: what each item became and its branch; each task with its tier, attempts
 and commit; every decision taken in the user's place; every blocker; every
-skipped check; every verifier note, as the run log holds it. Then **checks
-that need a person**, as one list — with `autopilot` → `manualChecks` at
-`report`, the default, none of them is in a task file, so this list is the only
-place they are.
+skipped check; every verifier note, as the run log holds it; each item's
+clean-up with its commit, and every `extra` line with what the clean-up did
+about it — removed, kept, or left because the clean-up failed. Then **checks that need a person**, as one list —
+with `autopilot` → `manualChecks` at `report`, the default, none of them is in
+a task file, so this list is the only place they are.
 
 The last line of the run is the brief's Status update and the rating question,
 as `/msg-write-prompt` describes them.

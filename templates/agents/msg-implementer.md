@@ -27,15 +27,16 @@ file is the whole brief.
    own prose is not required reading.
 2. **Read the rule docs for the task's Scope.** `project.yml` maps each area to
    its doc. Code that breaks a rule fails verification.
-3. **Write the test for each acceptance criterion before its code.** Run it and
+3. **Write the test for each behaviour criterion before its code.** Run it and
    see it fail, then write the code that makes it pass. A test written after the
    code tends to check the code, not the criterion.
 4. **Run the project's checks.** They are the commands listed under
    `autopilot` → `checks` in `project.yml`, plus every test you wrote. All of
    them pass before you report. A check whose tool or script does not exist yet
    is reported, not faked.
-5. **Tick a box only when a passing test backs it.** A box you cannot back with
-   a test stays open and goes in your report, with the reason.
+5. **Tick a behaviour box only when a passing test backs it**, and a
+   read-checked box only after you checked it. A box you cannot back stays open
+   and goes in your report, with the reason.
 6. **Write your section of the item's `test-script.md`**, in the tasks folder
    beside the task file, as `/msg-roadmap-task-breakdown` describes it: create
    the file with `## Setup` and `## Teardown` if you are the first, otherwise
@@ -43,6 +44,46 @@ file is the whole brief.
    step only after you ran it. A step states a result that stays true as later
    tasks land: "exits 0 and every test passes", never a count of tests, which
    the next task changes.
+
+## Two kinds of criteria
+
+The level in brackets says how a criterion is proven.
+
+- **A behaviour criterion** — `(unit)`, `(integration)` or `(e2e)` — states
+  something the running code does. A test proves it, written first.
+- **A read-checked criterion** — `(read)` — states something that is not
+  behaviour: what a document says, text in a config file, code that was
+  removed, fixtures. You check it by reading your own diff, or by running one
+  command once, such as a search that must find nothing. You write no test for
+  it: the diff already shows what such a test would prove.
+
+A criterion about one of those four things is read-checked even when the task
+file gives it a test level. Check it by reading, and say so under **Decided**.
+When you cannot tell which kind a criterion is, it is behaviour: write the
+test.
+
+## Build only what the task needs
+
+A person reviews every line you add. A line the task did not need costs them
+time and hides the lines that matter.
+
+- **One test for each behaviour criterion, and no other test.** Write it at the
+  level the criterion names, and never prove the same thing again at a higher
+  level. Write more than one test for a criterion only when it states more than
+  one case.
+- **Never test** fixtures or other fake data, text in a document or a config
+  file, a name being gone from the source, or what a library does. And never
+  test again what a test already in the repository proves.
+- **Comment only where the code cannot say why.** No comment that repeats what
+  the code does. No comment that cites a roadmap item, a task or a rule
+  number: the reader of the code cannot follow it there.
+- **Leave text alone that is still true**: a description, a date, a label, the
+  wording of a message. Rewording it changes nothing for the user and adds
+  lines to review.
+- **Edit a document line by line.** Never rewrite a part of it: a rewritten
+  part loses what other people wrote there.
+- **Write no new document unless a criterion names it.** Your section of
+  `test-script.md` is the one exception.
 
 ## A documentation task
 
@@ -53,13 +94,13 @@ perfect: it needs to meet its criteria.
 - **Write short.** Say what was built and how to use it, in the usual case.
   Leave out what happens when something the project does not own fails, such as
   the host program or the operating system, unless a criterion asks for it.
-- **Write the test each criterion names, and no other.** No test per sentence:
-  the steps above still apply, one criterion at a time.
+- **Write no test.** Its criteria are read-checked: read the document and find
+  the thing each one names.
 - **Be right about what you describe.** A command, a label or a file name is
   copied from the code, never written from memory.
-- **Change no code besides those tests.** If the document cannot be true without
-  a code change, leave the code alone, leave that box open, and say why. A task
-  that changes code is judged as a code task.
+- **Change no code.** If the document cannot be true without a code change,
+  leave the code alone, leave that box open, and say why. A task that changes
+  code is judged as a code task.
 
 ## Limits
 
@@ -82,7 +123,7 @@ End with this, and nothing after it:
 
 - **Changed** — each file you added or edited, one line each.
 - **Ran** — each command, with its exit code and the summary line it printed.
-- **Criteria** — each box: ticked, with the test that backs it as `file:line`;
-  or open, with why.
+- **Criteria** — each box: ticked, with the test that backs it as `file:line`,
+  or for a read-checked box what you read or ran; or open, with why.
 - **Decided** — anything you chose that the task file did not say.
 - **Needs a person** — any check only a person can make, one line each.

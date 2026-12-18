@@ -140,7 +140,7 @@ Unattended, nothing above changes except how questions are answered:
   report it to the caller, as above. Never invent the missing detail.
 - **Checks that need a person** go where the caller says. When it says they go
   to the report, write no `(manual)` criterion at all: put each such check in the
-  run log instead, so every box in the task files is one a terminal can prove.
+  run log instead, so every box in the task files is one an agent can prove.
   When it says they stay in the task files, write `(manual)` as above.
 
 ## Slicing rules
@@ -299,7 +299,9 @@ it.
 - **Technical details** — narrowed from the parent's `### Back-end` and
   `### Front-end` prose, which is written as paragraphs now, not a bullet list.
   Pull out what this slice needs and write it as bullets with `**Area**`
-  prefixes. The legal set is the keys under `areas` in `project.yml`.
+  prefixes. The legal set is the keys under `areas` in `project.yml`. No bullet
+  asks for text to be reworded — a description, a label, a comment — when the
+  text is still true.
 - **References** — links, never copies. Spell out a relative link to each
   artifact the roadmap item folder holds, using paths that resolve from the task
   file's own location (`docs/tasks/NN-slug/MM-slice.md` →
@@ -315,8 +317,12 @@ it.
 
 ### Acceptance criteria
 
-Criteria are the deliverable. They double as the TDD red phase, so each one is a
-**single observable behavior** with the test level that proves it:
+Criteria are the deliverable. There are two kinds, and the level in brackets
+says which.
+
+**A behaviour criterion** states something the running code does. It doubles as
+the TDD red phase, so each one is a **single observable behavior** with the
+test level that proves it:
 
 - `(unit)` — colocated spec
 - `(integration)` — against real dependencies
@@ -328,31 +334,50 @@ Write them so a passing test can be pointed at each one. `- [ ] (integration)
 upserting the same natural key twice leaves one row` is a criterion. `- [ ] the
 DAO works` is not.
 
+**A read-checked criterion** states something that is not behaviour: what a
+document says, text in a config file, code that was removed, fixtures. Its
+level is `(read)`. Whoever checks it reads the diff, or runs one command once,
+such as a search that must find nothing. No test is written for it.
+
+`- [ ] (read) no file under src/ names legacyLookup` is a criterion. The same
+line with `(integration)` asks for a test file that searches the source. That
+test proves nothing the diff does not already show, and it is one more file a
+person has to review.
+
+Never give a test level to a criterion that is not about behaviour, and never
+give `(read)` to something the running code does.
+
 A `front-end` slice gets at least one criterion per **States** bullet. The empty
 state is the usual miss, and it is what makes a working screen look broken.
 
 Derive the rest from the parent's bullets and from whatever the project's rule
-docs make non-negotiable for the areas the slice touches.
+docs make non-negotiable for the areas the slice touches, where the rule is
+about what the running code does. A rule about how the code is written — a
+layout, a name, an import — gets no criterion: whoever implements the task
+reads the rule docs anyway.
 
 ### Documentation tasks
 
 A **documentation task** is a task whose change is documents only: a README, a
 guide, a changelog. A task that changes code is not one, even when it also
-touches a document: it gets code criteria, plus a criterion for the document if
-the document matters. A documentation task is there so a reader learns what was
+touches a document: it gets code criteria, plus a `(read)` criterion for the
+document if the document matters. A documentation task is there so a reader learns what was
 built and how to use it. It does not need to be perfect, and its criteria say
 so:
 
 - **Write few criteria — three to five.** Each is one thing a reader must be
   able to find in the document: a part that exists, a command, a label quoted
-  as the code spells it. `- [ ] (unit) README.md has an "Exports" part that
+  as the code spells it. `- [ ] (read) README.md has an "Exports" part that
   names the npm run export command` is a criterion.
-- **Give each one a test level, as usual.** A short test that reads the document
-  and finds the thing backs it.
-- **Never ask for a test per sentence**, in a criterion or in a Technical
+- **Give each one the `(read)` level.** Whoever checks it reads the document
+  and finds the thing. No test reads the document.
+- **Never ask for a test of the document**, in a criterion or in a Technical
   details bullet, and never ask for every exception to be spelled out. A
   document held to every sentence grows to match: hundreds of lines of prose,
   and more lines of tests that pin each one to the code.
+- **Plan no new document unless the item names who reads it.** A document with
+  no reader is written and reviewed for nobody. A change to a document that
+  exists is planned as what to add or correct, never as "rewrite the part".
 - **Leave out by default the failure paths of things the project does not
   own** — what happens when the host program, the operating system or another
   company's service fails. Name one only when the item asks for it.
@@ -364,7 +389,9 @@ so:
 Not this skill. A task is accepted by whoever implements it, in two acts done
 together as the last step before the task is called done:
 
-1. **Tick its acceptance criteria** once a passing automated test backs each one.
+1. **Tick its acceptance criteria** once a passing automated test backs each
+   behaviour criterion, and each `(read)` criterion was checked by reading the
+   change.
 2. **Write this task's section into `docs/tasks/<item>/test-script.md`** — a
    hand-run runbook that proves the feature works end to end, beside the
    automated `(unit)` / `(integration)` / `(e2e)` criteria and never replacing
@@ -443,7 +470,11 @@ the docs tree that cannot be reconstructed.
     is no longer a quick read.
 - Never duplicate a roadmap dependency into a task's `Depends on`.
 - Never write a task that spans two roadmap items.
-- A criterion with no test level is not a criterion.
+- A criterion with no level is not a criterion.
+- A test level is for behaviour only. A criterion about a document, text in a
+  config file, removed code or fixtures is `(read)`.
+- Never plan a new document unless the item names who reads it, and never a
+  bullet that rewords text that is still true.
 - Ticked checkboxes are sacred, in acceptance criteria and in `test-script.md`.
   No path through this skill removes one, and an implementer never rewrites,
   reorders, unticks, or deletes another task's `test-script.md` section.
