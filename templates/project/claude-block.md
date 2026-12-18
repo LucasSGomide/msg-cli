@@ -38,7 +38,7 @@ a doc. Only the engine writes tables; prose and checkboxes are written by hand.
 
 `/msg-autopilot` builds roadmap items with nobody watching, from a run brief
 under `docs/prompts/`, or from an idea it refines with you first. It runs in the
-main session, never inside a sub-agent: it spawns the three `msg-*` role agents
+main session, never inside a sub-agent: it spawns the four `msg-*` role agents
 msg installed, runs the checks itself, and commits each task. Its choices — a
 model per task tier, the check commands, how a run ends — live in the optional
 `autopilot` block of `project.yml`.

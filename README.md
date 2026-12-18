@@ -274,7 +274,8 @@ msg init -y --root <project> # then init the project
 
 Before initialising a project, check the build is current: after `init`,
 `msg check --root <project>` lists `agents.msg-implementer`,
-`agents.msg-verifier` and `agents.msg-breakdown-reviewer` as `ok`. A stale build
+`agents.msg-verifier`, `agents.msg-breakdown-reviewer` and `agents.msg-cleaner`
+as `ok`. A stale build
 installs no agents and no `msg-autopilot` skill.
 
 Running `init` again is safe: it overwrites only the paths msg owns, leaves the
