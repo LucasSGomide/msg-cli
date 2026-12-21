@@ -64,6 +64,7 @@ export const SKILLS = [
   'msg-write-prompt',
   'msg-write-prompt-slides',
   'msg-commit',
+  'msg-code-review',
 ] as const;
 
 /**
@@ -83,10 +84,11 @@ export function roleSource(role: string): string {
 }
 
 /**
- * The subset of SKILLS that doesn't read or write msg-cli's project structure
+ * The subset of SKILLS that doesn't need msg-cli's project structure
  * (project.yml, docs/roadmap, docs/tasks, …) and so can be scaffolded on its
  * own, without the rest of the planning workflow — see `msg init --shape
- * skills-only`.
+ * skills-only`. msg-code-review reads that structure when it is there and
+ * works without it.
  */
 export const PORTABLE_SKILLS = [
   'msg-brainstorm',
@@ -94,6 +96,7 @@ export const PORTABLE_SKILLS = [
   'msg-write-prompt',
   'msg-write-prompt-slides',
   'msg-commit',
+  'msg-code-review',
 ] as const;
 
 export type PortableSkill = (typeof PORTABLE_SKILLS)[number];
