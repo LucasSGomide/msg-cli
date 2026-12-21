@@ -243,6 +243,25 @@ breakdown. Checks that need a person stay out of the task files by default and
 come as one list in the final report; `manualChecks: task-files` keeps them as
 `(manual)` criteria instead.
 
+## Code review
+
+`/msg-code-review` (Claude) or `$msg-code-review` (Codex) reviews a pull
+request, a branch, or the current branch against its target. The session that
+runs it reviews nothing itself, because it may have written the change. It
+spawns two fresh agents, one after the other:
+
+1. A **reviewer** tries to break the change, then judges its tests both ways —
+   crucial behaviour with no test, and tests that prove no behaviour — and its
+   scope, its security and the project's rules.
+2. A **validator** gets each finding without the reviewer's proof and tries to
+   refute it. It answers `confirmed`, `refuted` or `unproven`, with its own
+   proof.
+
+You get one report, after both rounds. Given a pull request, the skill posts
+the must-fixes and removals both agents agree on as one comment review; the
+rest waits for your call. It edits no code. The skill is portable:
+`msg init --shape skills-only --skills msg-code-review` installs it alone.
+
 ## If your project uses a formatter
 
 The engine writes the tables under `docs/` and then checks them for drift. A
