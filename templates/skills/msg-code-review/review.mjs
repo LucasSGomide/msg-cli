@@ -1577,8 +1577,11 @@ function spawnPrompt(state, role, missing = []) {
     ...new Set(missing.filter(({ type }) => type === 'format').map(({ text }) => text)),
   ];
   return [
-    'Print these files in one turn, with one `cat` command for each, all sent together.',
-    'The first starts with your brief: follow it.',
+    'Do the task in your brief, which is at the top of the first file below. You are done',
+    'only when the report file named below is written.',
+    '',
+    'Start by reading these files in one turn, with one `cat` command for each, all sent',
+    'together. Never repeat what they say: nobody reads your messages, only the report file.',
     '',
     ...state.packs[role],
     '',
