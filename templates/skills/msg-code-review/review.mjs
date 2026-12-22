@@ -1788,16 +1788,17 @@ export function checkValidate(record) {
   });
   state.answers = answers;
   Object.assign(state, sortFindings(state.findings, answers));
-  if (state.divergence.length === 0) {
+  const ids = toSettle(state);
+  if (ids.length === 0) {
     state.settle.status = 'skipped';
     return listNearby(record, state);
   }
-  const open = state.findings.filter(({ id }) => state.divergence.includes(id));
+  const open = state.findings.filter(({ id }) => ids.includes(id));
   findingsPack(state, 'settle', open);
   freshCopy(record, state.folder);
   save(record, state);
   return [
-    `Round two passed its check. The two agents disagree on ${open.length} must-fix finding(s).`,
+    `Round two passed its check. The validator refuted ${open.length} must-fix finding(s).`,
     '',
     'Spawn a second validator, on the `heavy` tier, with this prompt:',
     '',
@@ -1806,15 +1807,28 @@ export function checkValidate(record) {
 }
 
 /**
- * The strongest model answers again, from nothing, what the first validator and
- * the reviewer disagree on. Its answer takes the place of the first one.
+ * The must-fixes the validator refuted: a wrong one there would hide a bug. Any
+ * other disagreement goes to the user as it is, because a second opinion on a
+ * finding nobody can prove costs a lot and seldom ends it.
+ *
+ * @param {RunRecord} state
+ */
+const toSettle = ({ findings, answers }) =>
+  findings
+    .filter(({ group }) => group === 'must-fix')
+    .map(({ id }) => id)
+    .filter((id) => answers.find((one) => one.id === id)?.answer === 'refuted');
+
+/**
+ * The strongest model answers again, from nothing, the must-fixes the first
+ * validator refuted. Its answer takes the place of the first one.
  *
  * @param {string} record
  */
 export function checkSettle(record) {
   const state = load(record);
   if (state.validate.status !== 'passed') throw new ReviewError('round two has not passed its check');
-  const ids = state.divergence;
+  const ids = toSettle(state);
   try {
     const { answers } = takeReport(record, state, 'settle', (text) => {
       const value = parseAnswers(text, ids);

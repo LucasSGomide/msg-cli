@@ -183,7 +183,7 @@ evidence  searched
 const ANSWERS = `F1  confirmed  must-fix
 proof  Called it with 49 and it said yes.
 
-F2  unproven
+F2  refuted
 proof  A caller may live elsewhere.
 
 F3  confirmed  remove
@@ -192,7 +192,7 @@ proof  No match for flag.
 Ran  nothing
 `;
 
-/** What the second validator says about the one finding the two disagree on. */
+/** What the second validator says about the must-fix the first one refuted. */
 const SETTLED = `F2  unproven
 proof  Still no caller found.
 
@@ -644,7 +644,7 @@ describe('the settling round', () => {
     return { run, two: review(['check-validate', run.record]) };
   };
 
-  it('asks the strongest model only what the two disagree on, and takes its answer', () => {
+  it('asks the strongest model only about a refuted must-fix, and takes its answer', () => {
     const { run, two } = upToSettling();
     expect(two.out).toContain('on the `heavy` tier');
     const pack = packOf(two.out);
@@ -675,10 +675,25 @@ describe('the settling round', () => {
     expect(text).toContain('**Confirmed:** 1 must-fix, 1 remove');
   });
 
+  it('leaves a must-fix that is only unproven, or in another group, to the user', () => {
+    change();
+    for (const answer of ['unproven', 'confirmed  optional']) {
+      const run = prepare(['feat/04-retry']);
+      writeFileSync(reportFile(roundOne(run).out), ANSWERS.replace('F2  refuted', `F2  ${answer}`));
+      const { out } = review(['check-validate', run.record]);
+      expect(out).toContain('2 confirmed, 1 divergence');
+      expect(out).not.toContain('Spawn');
+      const { out: text } = review(['report', run.record]);
+      expect(text).toContain('**Divergence:** 1');
+      expect(text).toContain('A caller may live elsewhere.');
+      expect(text).not.toContain('Not settled');
+    }
+  });
+
   it('is skipped when the two agree', () => {
     change();
     const run = prepare(['feat/04-retry']);
-    const agreed = ANSWERS.replace('F2  unproven', 'F2  confirmed  must-fix');
+    const agreed = ANSWERS.replace('F2  refuted', 'F2  confirmed  must-fix');
     writeFileSync(reportFile(roundOne(run).out), agreed);
     expect(review(['check-validate', run.record]).out).toContain('3 confirmed, 0 divergence');
     expect(review(['report', run.record]).code).toBe(0);

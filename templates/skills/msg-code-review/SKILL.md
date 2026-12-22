@@ -59,9 +59,10 @@ repository.
 5. **`check-review <record>`**, once the reviewer has finished. It prints the
    validator's prompt, or says to skip round two: then go to step 9.
 6. **Spawn the validator** at the `standard` tier, with that prompt.
-7. **`check-validate <record>`**, once the validator has finished. When the two
-   disagree on a must-fix, it prints one more prompt: spawn a second validator
-   with it at the `heavy` tier, then run **`check-settle <record>`**.
+7. **`check-validate <record>`**, once the validator has finished. When it
+   refuted a must-fix, this prints one more prompt: spawn a second validator
+   with it at the `heavy` tier, then run **`check-settle <record>`**. Any other
+   disagreement goes to the user in the report, unsettled.
 8. **`post <record>`**, only when the user named a pull request. When step 7
    listed existing comments, first answer for each finding: does one of them
    already say the same thing, about the same code? `--said F4=C1` when it
@@ -78,7 +79,8 @@ one. Pass each prompt word for word.
 
 Each runs on the tier its step names. The reviewer is on `heavy` because nothing
 after it looks for a bug it missed. The validator can be on `standard` because
-a must-fix it does not confirm goes to `heavy` before it is dropped.
+a must-fix it refutes goes to `heavy`, and one it cannot prove goes to the user:
+none is dropped on its word alone.
 
 {{tier-models}}
 
