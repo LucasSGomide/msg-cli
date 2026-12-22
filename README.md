@@ -259,8 +259,9 @@ spawns fresh agents, one after the other:
 3. A **validator** (`standard`) gets each finding without the reviewer's proof and tries to
    refute it. It answers `confirmed`, `refuted` or `unproven`, with its own
    proof.
-4. When those two disagree on a must-fix, a **second validator** (`heavy`)
-   answers it again without knowing that anyone did, and its answer counts.
+4. When the validator refutes a must-fix, a **second validator** (`heavy`)
+   answers it again without knowing that anyone did, and its answer counts. A
+   must-fix that is only `unproven` goes to you in the report instead.
 
 [Tiers and models](#tiers-and-models) says which model each tier is. The models
 set in `project.yml` change nothing here. Every one of them is spawned as

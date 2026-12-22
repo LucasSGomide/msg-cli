@@ -49,15 +49,20 @@ not run them again on the unchanged code.
 
 Every turn reads this whole conversation again, so ten small commands cost far
 more than one large one. Send commands that do not depend on each other
-together, in one turn.
+together, in one turn. **Aim for five turns in all:** one for each step, and one
+to repair an experiment that did not run.
 
 1. **Read what came with this brief** before you open anything else.
 2. **Read what is missing, in one go**: a caller, a guard further up, a test, or
    the rule a finding cites. Do not open again what you already have.
-3. **Try to prove each finding wrong**, in the way its kind calls for. Put the
-   experiments for several findings in one script that makes each change, runs
-   the tests that cover it, prints the result and resets the copy. Then answer
-   with one of three words.
+3. **Try to prove each finding wrong**, in the way its kind calls for. Decide
+   first, for every finding, which one experiment would settle it. Then put them
+   all in one script that makes each change, runs only the test files that cover
+   it, prints the names of the failed tests and the totals, and resets the copy.
+   Print no more than that: output over 30,000 characters is cut.
+4. **Answer** with one of three words. One experiment that settles a claim is
+   enough: do not try other ways to show the same thing. When it leaves a claim
+   open and no single further one would close it, the answer is `unproven`.
 
 ## How to test each kind
 
