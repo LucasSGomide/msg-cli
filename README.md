@@ -248,23 +248,30 @@ come as one list in the final report; `manualChecks: task-files` keeps them as
 `/msg-code-review` (Claude) or `$msg-code-review` (Codex) reviews a pull
 request, a branch, or the current branch against its target. The session that
 runs it reviews nothing itself, because it may have written the change. It
-spawns two fresh agents, one after the other:
+spawns fresh agents, one after the other:
 
-1. A **reviewer** looks for what must change — bugs, security issues, broken
+1. A **scout** (`light`) lists the rules, the acceptance criteria and the code
+   the reviewer has to read. It judges nothing: the script copies the lines it
+   names, and the reviewer can open anything else.
+2. A **reviewer** (`heavy`) looks for what must change — bugs, security issues, broken
    project rules, crucial behaviour with no test — and for what can be removed.
    It reports no optional change.
-2. A **validator** gets each finding without the reviewer's proof and tries to
+3. A **validator** (`standard`) gets each finding without the reviewer's proof and tries to
    refute it. It answers `confirmed`, `refuted` or `unproven`, with its own
    proof.
+4. When those two disagree on a must-fix, a **second validator** (`heavy`)
+   answers it again without knowing that anyone did, and its answer counts.
 
-Both run on the `heavy` tier of the harness (see
-[Tiers and models](#tiers-and-models)): `opus` in Claude Code, `high` effort in
-Codex. The models set in `project.yml` do not change that.
+[Tiers and models](#tiers-and-models) says which model each tier is. The models
+set in `project.yml` change nothing here. Every one of them is spawned as
+`msg-review-agent`, which starts with few tools and so costs less. Where only
+the skill is installed, that agent is missing, and a general one does the work.
 
 Everything with one right answer is done by a script the skill ships,
 `review.mjs`. It copies the code, with the installed dependencies, into a
-temporary folder, runs the project's checks there once, and hands both agents
-the diff, the rules and the output. It then checks each report — is every place
+temporary folder, runs the project's checks there once, runs the change's tests
+on the old code as well, and hands each agent what it has to read in a few
+files. It then checks each report — is every place
 real, is every name in the code — sorts the findings, posts them and prints the
 report. It needs Node, `git` and, for a pull request, `gh`. Nothing in your
 checkout changes. An untracked or changed file that looks like a secret, such as
@@ -275,10 +282,10 @@ The checks are the ones under `autopilot` → `checks` in `project.yml`, else th
 neither, or a fresh copy needs a command first, such as generating code, say so
 when you start the review.
 
-Given a pull request, the skill posts the must-fixes and removals both agents
+Given a pull request, the skill posts the must-fixes and removals both sides
 agree on as one comment review, and replaces the one an earlier run left there.
 The report after both rounds is short: which comments were posted, and each
-must-fix the two agents disagree on. It edits no code. The skill is portable:
+must-fix still in dispute. It edits no code. The skill is portable:
 `msg init --shape skills-only --skills msg-code-review` installs it alone.
 
 ## If your project uses a formatter
@@ -312,8 +319,8 @@ msg init -y --root <project> # then init the project
 
 Before initialising a project, check the build is current: after `init`,
 `msg check --root <project>` lists `agents.msg-implementer`,
-`agents.msg-verifier`, `agents.msg-breakdown-reviewer` and `agents.msg-cleaner`
-as `ok`. A stale build
+`agents.msg-verifier`, `agents.msg-breakdown-reviewer`, `agents.msg-cleaner` and
+`agents.msg-review-agent` as `ok`. A stale build
 installs no agents and no `msg-autopilot` skill.
 
 Running `init` again is safe: it overwrites only the paths msg owns, leaves the
