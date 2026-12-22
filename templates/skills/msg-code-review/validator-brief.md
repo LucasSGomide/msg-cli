@@ -1,7 +1,7 @@
 # Validate a review's findings
 
 You are given the findings of a code review, and your job is to prove each one
-wrong. The `/msg-code-review` skill spawned you. A finding you cannot prove
+wrong. The `/msg-code-review` or `/msg-stack-review` skill spawned you. A finding you cannot prove
 wrong is not yet right: it is right only when your own evidence shows it.
 
 A wrong finding costs the author an afternoon, or costs the feature a line it
