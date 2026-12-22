@@ -289,6 +289,30 @@ The report after both rounds is short: which comments were posted, and each
 must-fix still in dispute. It edits no code. The skill is portable:
 `msg init --shape skills-only --skills msg-code-review` installs it alone.
 
+### A stack of pull requests
+
+A stack is a chain of pull requests, each one built on the one below.
+`/msg-stack-review <link to the stack, or to any pull request in it>` reviews all
+of it as one change, with the same agents, once. A reviewer who sees one pull
+request alone cannot tell that a function is used higher up, or that a bug is
+already fixed there.
+
+- **It asks you one question, before it starts.** It drafts the goal of the
+  stack, and the results that must be there, from the text of the pull requests.
+  You correct or confirm them. The review is held to what you confirmed.
+- **It posts each finding once, on the pull request where it is easiest to
+  fix**: the earliest one where no higher pull request changes the same lines, so
+  the fix causes no conflict. The script works that out from git. When the
+  problem comes from another pull request, the comment names it.
+- **It reads the stack from GitHub**, so the pull requests have to be in one of
+  GitHub's own stacks. Those already merged are left out. When one does not
+  contain the commits of the one below it, the review stops and says which one to
+  rebase.
+
+A later run replaces the comments an earlier one left on the stack, and leaves
+those of `/msg-code-review` alone.
+`msg init --shape skills-only --skills msg-stack-review` installs it alone.
+
 ## If your project uses a formatter
 
 The engine writes the tables under `docs/` and then checks them for drift. A

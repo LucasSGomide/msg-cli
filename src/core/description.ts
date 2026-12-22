@@ -7,6 +7,7 @@ import { MANIFEST, REQUIREMENTS_FILE, renderManifest } from './manifest';
 import {
   ENGINE_SRC,
   ROLES,
+  SHARES_FILES_OF,
   SKILLS,
   SKILLS_DIR,
   readDocTemplate,
@@ -178,14 +179,19 @@ export function describeSkills(
  *
  * Every file in the skill's folder ships, `SKILL.md` first: a skill may keep a
  * template or a reference beside it (`msg-autopilot` keeps its brief template).
+ * One listed in `SHARES_FILES_OF` ships the other skill's files as well.
  */
 function skillEntries(skill: string, adapter: HarnessAdapter): CopiedEntry[] {
-  const folder = join(SKILLS_DIR, skill);
-  const files = readdirSync(folder)
-    .filter((name) => name !== 'SKILL.md')
-    .sort();
-  return ['SKILL.md', ...files].map((name) => {
-    const source = join(folder, name);
+  const beside = [skill, SHARES_FILES_OF[skill]]
+    .filter((from) => from !== undefined)
+    .flatMap((from) =>
+      readdirSync(join(SKILLS_DIR, from)).map((name) => ({ name, folder: join(SKILLS_DIR, from) })),
+    )
+    .filter(({ name }) => name !== 'SKILL.md')
+    .sort((a, b) => (a.name < b.name ? -1 : 1));
+  return [{ name: 'SKILL.md', folder: join(SKILLS_DIR, skill) }, ...beside].map((file) => {
+    const { name } = file;
+    const source = join(file.folder, name);
     return {
       path: `${adapter.skillDirectory}/${skill}/${name}`,
       kind: 'copied',

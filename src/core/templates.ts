@@ -65,12 +65,23 @@ export const SKILLS = [
   'msg-write-prompt-slides',
   'msg-commit',
   'msg-code-review',
+  'msg-stack-review',
 ] as const;
 
 /**
- * The role agents `msg-autopilot` spawns, and the one `msg-code-review` spawns,
- * one canonical file each under `templates/agents/`. Same contract as SKILLS: set-equal to the files on disk,
- * which `test/unit/roles.test.ts` asserts both ways.
+ * A skill that also ships the files another one keeps beside its `SKILL.md`,
+ * by the name of that other one. Each installed skill has to work alone, and
+ * two copies under `templates/` would drift apart.
+ */
+export const SHARES_FILES_OF: Readonly<Record<string, string>> = {
+  'msg-stack-review': 'msg-code-review',
+};
+
+/**
+ * The role agents `msg-autopilot` spawns, and the one the two review skills
+ * spawn, one canonical file each under `templates/agents/`. Same contract as
+ * SKILLS: set-equal to the files on disk, which `test/unit/roles.test.ts`
+ * asserts both ways.
  */
 export const ROLES = [
   'msg-implementer',
@@ -88,8 +99,8 @@ export function roleSource(role: string): string {
  * The subset of SKILLS that doesn't need msg-cli's project structure
  * (project.yml, docs/roadmap, docs/tasks, …) and so can be scaffolded on its
  * own, without the rest of the planning workflow — see `msg init --shape
- * skills-only`. msg-code-review reads that structure when it is there and
- * works without it.
+ * skills-only`. The two review skills read that structure when it is there and
+ * work without it.
  */
 export const PORTABLE_SKILLS = [
   'msg-brainstorm',
@@ -98,6 +109,7 @@ export const PORTABLE_SKILLS = [
   'msg-write-prompt-slides',
   'msg-commit',
   'msg-code-review',
+  'msg-stack-review',
 ] as const;
 
 export type PortableSkill = (typeof PORTABLE_SKILLS)[number];
