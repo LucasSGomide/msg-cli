@@ -1,0 +1,667 @@
+import { spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+const SCRIPT = fileURLToPath(
+  new URL('../../templates/skills/msg-code-review/review.mjs', import.meta.url),
+);
+
+/** No settings and no ignore file of whoever runs the tests. */
+const GIT_ENV = {
+  GIT_CONFIG_GLOBAL: '/dev/null',
+  GIT_CONFIG_SYSTEM: '/dev/null',
+  XDG_CONFIG_HOME: '/dev/null',
+};
+
+/** One scratch folder a test: the repository, the run folders and the `gh` stub. */
+let root: string;
+let repo: string;
+let bin: string;
+let out: string;
+
+beforeEach(() => {
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'msg-review-test-')));
+  repo = join(root, 'work');
+  bin = join(root, 'bin');
+  out = join(root, 'out');
+  for (const dir of [repo, bin, out]) mkdirSync(dir);
+  // Any call to `gh` a test did not expect fails, so none reaches the network.
+  stubGh({});
+  git('init', '-q', '-b', 'main');
+  write('src/queue.js', 'export function retry(n) {\n  return n < 5;\n}\n');
+  write('src/old.js', 'export const legacy = 1;\nexport const unused = 2;\n');
+  commit('first');
+});
+
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+function git(...args: string[]): string {
+  const env = { ...process.env, ...GIT_ENV };
+  const who = ['-c', 'user.name=t', '-c', 'user.email=t@localhost'];
+  const result = spawnSync('git', [...who, ...args], { cwd: repo, encoding: 'utf8', env });
+  if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
+  return result.stdout.trim();
+}
+
+function write(path: string, text: string, base = repo): void {
+  mkdirSync(dirname(join(base, path)), { recursive: true });
+  writeFileSync(join(base, path), text);
+}
+
+function commit(message: string): string {
+  git('add', '-A');
+  git('commit', '-q', '-m', message);
+  return git('rev-parse', 'HEAD');
+}
+
+interface Stub {
+  login?: string;
+  pr?: Record<string, unknown>;
+  inline?: unknown[];
+  conversation?: unknown[];
+  reviews?: unknown[];
+  failPost?: boolean;
+}
+
+/** A `gh` that answers from a file and logs each call that would write. */
+function stubGh(stub: Stub): void {
+  writeFileSync(join(root, 'gh.json'), JSON.stringify(stub));
+  writeFileSync(
+    join(bin, 'gh'),
+    `#!${process.execPath}
+const fs = require('node:fs');
+const stub = JSON.parse(fs.readFileSync(${JSON.stringify(join(root, 'gh.json'))}, 'utf8'));
+const args = process.argv.slice(2);
+const lines = (items) => (items ?? []).map((item) => JSON.stringify(item) + '\\n').join('');
+const fail = (why) => { process.stderr.write(why); process.exit(1); };
+const method = args.includes('-X') ? args[args.indexOf('-X') + 1] : 'GET';
+if (args[0] === 'pr' && stub.pr) process.stdout.write(JSON.stringify(stub.pr));
+else if (args[0] !== 'api' || !stub.pr) fail('unexpected gh ' + args.join(' '));
+else if (method !== 'GET') {
+  const input = args[args.indexOf('--input') + 1];
+  const body = args.includes('--input') ? fs.readFileSync(input === '-' ? 0 : input, 'utf8') : '';
+  if (method === 'POST' && stub.failPost) fail('HTTP 422');
+  const path = args.find((arg) => arg.startsWith('repos/'));
+  fs.appendFileSync(${JSON.stringify(join(root, 'calls.log'))}, JSON.stringify({ method, path, body }) + '\\n');
+  process.stdout.write(JSON.stringify({ html_url: 'https://github.com/acme/shop/pull/7#new' }));
+} else if (args[1] === 'user') process.stdout.write(stub.login + '\\n');
+else if (/pulls\\/7\\/comments/.test(args[1])) process.stdout.write(lines(stub.inline));
+else if (/issues\\/7\\/comments/.test(args[1])) process.stdout.write(lines(stub.conversation));
+else if (/pulls\\/7\\/reviews/.test(args[1])) process.stdout.write(lines(stub.reviews));
+else fail('unexpected gh ' + args.join(' '));
+`,
+  );
+  chmodSync(join(bin, 'gh'), 0o755);
+}
+
+function calls(): Array<{ method: string; path: string; body: string }> {
+  const log = join(root, 'calls.log');
+  if (!existsSync(log)) return [];
+  return readFileSync(log, 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line));
+}
+
+function review(args: string[], options: { env?: Record<string, string>; input?: string } = {}) {
+  const result = spawnSync(process.execPath, [SCRIPT, ...args], {
+    cwd: repo,
+    encoding: 'utf8',
+    input: options.input ?? '',
+    env: {
+      ...process.env,
+      ...GIT_ENV,
+      PATH: `${bin}:${process.env.PATH}`,
+      ...options.env,
+    },
+  });
+  return { code: result.status, out: result.stdout, err: result.stderr };
+}
+
+interface Run {
+  record: string;
+  folder: string;
+  text: string;
+}
+
+function prepare(args: string[] = [], options = {}): Run {
+  const result = review(['prepare', '--out', out, '--target', 'main', ...args], options);
+  expect(result.err).toBe('');
+  return {
+    record: /^Record\s+(\S+)$/m.exec(result.out)![1]!,
+    folder: /^Run folder\s+(\S+)$/m.exec(result.out)![1]!,
+    text: result.out,
+  };
+}
+
+const reportFile = (text: string) => /^Report file\s+(\S+)$/m.exec(text)![1]!;
+
+/** The change most tests review: a broken line, a removed line and a new file. */
+function change(): string {
+  git('switch', '-q', '-c', 'feat/04-retry');
+  write('src/queue.js', 'export function retry(n) {\n  return n < 50;\n}\n');
+  write('src/old.js', 'export const legacy = 1;\n');
+  write('src/extra.js', 'export const flag = true;\n');
+  return commit('feat: retry more');
+}
+
+const FINDINGS = `Feature  Retries fifty times.
+Ran      nothing
+
+F1  must-fix  bug  src/queue.js:2
+problem   When the API is down, \`retry\` goes on fifty times, so the worker hangs.
+affects   \`src/queue.js:1-3\`. A fix has to lower the limit.
+evidence  THE-EVIDENCE
+
+F2  must-fix  bug  base:src/old.js:2
+problem   A caller of \`unused\` stops working.
+affects   \`src/old.js\`.
+evidence  read it
+
+F3  remove  mvp  src/extra.js:1
+problem   Nothing reads \`flag\`.
+affects   \`src/extra.js:1\`. −1 lines
+evidence  searched
+`;
+
+const ANSWERS = `F1  confirmed  must-fix
+proof  Called it with 49 and it said yes.
+
+F2  unproven
+proof  A caller may live elsewhere.
+
+F3  confirmed  remove
+proof  No match for flag.
+
+Ran  nothing
+`;
+
+function roundOne(run: Run, text = FINDINGS) {
+  writeFileSync(reportFile(run.text), text);
+  return review(['check-review', run.record]);
+}
+
+function bothRounds(run: Run) {
+  const one = roundOne(run);
+  expect(one.err).toBe('');
+  writeFileSync(reportFile(one.out), ANSWERS);
+  const two = review(['check-validate', run.record]);
+  expect(two.err).toBe('');
+  return two;
+}
+
+/** A pull request on a remote of its own, the way GitHub serves one. */
+function pullRequest(stub: Stub = {}): string {
+  const remote = join(root, 'acme', 'shop.git');
+  mkdirSync(remote, { recursive: true });
+  spawnSync('git', ['init', '-q', '--bare', remote]);
+  git('remote', 'add', 'origin', remote);
+  git('push', '-q', 'origin', 'main');
+  const base = git('rev-parse', 'HEAD');
+  const head = change();
+  git('push', '-q', 'origin', 'HEAD:refs/pull/7/head');
+  git('switch', '-q', 'main');
+  git('branch', '-q', '-D', 'feat/04-retry');
+  stubGh({
+    login: 'me',
+    pr: {
+      number: 7,
+      url: 'https://github.com/acme/shop/pull/7',
+      title: 'Retry more',
+      body: 'Retries for longer.',
+      state: 'OPEN',
+      baseRefName: 'main',
+      baseRefOid: base,
+      headRefName: 'feat/04-retry',
+      headRefOid: head,
+    },
+    ...stub,
+  });
+  return head;
+}
+
+describe('prepare', () => {
+  it('gathers the change, the rules and a runnable copy, and leaves the repository alone', () => {
+    write('CLAUDE.md', 'Be kind.\n');
+    write(
+      'project.yml',
+      'areas:\n  Naming: docs/naming.md\n\nautopilot:\n  checks: [node check.js]\n',
+    );
+    write('docs/naming.md', '# Naming\n');
+    write('docs/tasks/04-retry/01-limit.md', '# 1 — Limit\n');
+    write('docs/tasks/05-other/01-other.md', '# 1 — Other\n');
+    write('docs/prompts/09-run.md', '- task · 04/01 · light · light · abc\n');
+    write('docs/prompts/08-run.md', '- task · 05/01 · light · light · abc\n');
+    write('check.js', "require('dep');\nconsole.log('checked');\n");
+    write('.gitignore', 'node_modules/\n');
+    commit('project');
+    write('node_modules/dep/index.js', '');
+    change();
+    const before = [git('status', '--porcelain'), git('for-each-ref'), git('count-objects')];
+
+    const run = prepare(['feat/04-retry']);
+    expect([git('status', '--porcelain'), git('for-each-ref'), git('count-objects')]).toEqual(
+      before,
+    );
+    expect(run.text).toContain('node check.js: exit 0');
+    expect(readFileSync(join(run.folder, 'checks.txt'), 'utf8')).toContain('checked');
+    expect(readFileSync(join(run.folder, 'change.diff'), 'utf8')).toContain('+  return n < 50;');
+    expect(readFileSync(join(run.folder, 'commits.txt'), 'utf8')).toContain('feat: retry more');
+
+    const context = readFileSync(join(run.folder, 'context.md'), 'utf8');
+    for (const path of [
+      'code/CLAUDE.md',
+      'code/docs/naming.md',
+      'code/docs/tasks/04-retry/01-limit.md',
+      'code/docs/prompts/09-run.md',
+    ]) {
+      expect(context).toContain(`\`${path}\``);
+    }
+    expect(context).not.toContain('05-other');
+    expect(context).not.toContain('08-run');
+  });
+
+  it('reviews the working tree, new files included and secrets left out', () => {
+    write('src/queue.js', 'export function retry(n) {\n  return n < 9;\n}\n');
+    write('src/new.js', 'export const fresh = 1;\n');
+    write('.env.local', 'KEY=hunter2hunter2\n');
+    write('.env.example', 'KEY=\n');
+    const index = readFileSync(join(repo, '.git/index'));
+
+    const run = prepare();
+    const diff = readFileSync(join(run.folder, 'change.diff'), 'utf8');
+    expect(diff).toContain('return n < 9');
+    expect(diff).toContain('export const fresh');
+    expect(diff).toContain('.env.example');
+    expect(diff).not.toContain('hunter2');
+    expect(existsSync(join(run.folder, 'code/.env.local'))).toBe(false);
+    expect(run.text).toContain('Left out    .env.local');
+    expect(readFileSync(join(repo, '.git/index')).equals(index)).toBe(true);
+  });
+
+  it('leaves out a secret that is already staged', () => {
+    write('.env', 'KEY=hunter2hunter2\n');
+    write('src/new.js', 'export const fresh = 1;\n');
+    git('add', '-A');
+    const run = prepare();
+    expect(readFileSync(join(run.folder, 'change.diff'), 'utf8')).not.toContain('hunter2');
+    expect(git('status', '--porcelain')).toContain('A  .env');
+  });
+
+  it('gives a copy that cannot write into the installed dependencies', () => {
+    const elsewhere = join(root, 'linked');
+    write('index.js', 'original', elsewhere);
+    write('.gitignore', 'node_modules\n');
+    write('packages/a/index.js', 'package a\n');
+    commit('workspace');
+    write('node_modules/dep/index.js', 'original');
+    write('node_modules/.state.json', JSON.stringify({ project: repo }));
+    symlinkSync('../packages/a', join(repo, 'node_modules/a'));
+    symlinkSync(elsewhere, join(repo, 'node_modules/linked'));
+    change();
+
+    const link = `ln ${join(elsewhere, 'index.js')} node_modules/hard.js`;
+    const { folder } = prepare(['feat/04-retry', '--setup', link, '--check', 'true']);
+    const copy = join(folder, 'code/node_modules');
+    writeFileSync(join(copy, 'hard.js'), 'broken');
+    expect(readFileSync(join(copy, '.state.json'), 'utf8')).toContain(join(folder, 'code'));
+    for (const name of ['dep', 'linked']) writeFileSync(join(copy, name, 'index.js'), 'broken');
+    expect(realpathSync(join(copy, 'a'))).toBe(join(folder, 'code/packages/a'));
+    expect(readFileSync(join(repo, 'node_modules/dep/index.js'), 'utf8')).toBe('original');
+    expect(readFileSync(join(elsewhere, 'index.js'), 'utf8')).toBe('original');
+  });
+
+  it('says why the copy cannot run, and tells a broken check from one that never worked', () => {
+    write('package.json', '{"scripts":{"test":"x"},"devDependencies":{"x":"1"}}');
+    commit('needs a package');
+    change();
+    expect(prepare(['feat/04-retry']).text).toContain('no installed dependencies');
+
+    const { text } = prepare([
+      'feat/04-retry',
+      ...['--setup', 'true'],
+      ...['--check', 'grep -q "n < 5;" src/queue.js'],
+      ...['--check', 'exit 3'],
+    ]);
+    expect(text).toContain('exit 1; it passes on the base');
+    expect(text).toContain('exit 3; it fails on the base too');
+  });
+
+  it('finds the checks of each package the change touches when the root has none', () => {
+    for (const name of ['a', 'b']) {
+      write(`packages/${name}/package.json`, '{"scripts":{"test":"node test.js"}}');
+      write(`packages/${name}/test.js`, `console.log('tested ${name}');\n`);
+    }
+    write('project.yml', 'areas:\n  Naming: docs/naming.md\n');
+    write('docs/tasks/12-pay/01-one.md', '# 1 — One\n');
+    const base = commit('workspace');
+    write('packages/b/index.js', 'x\n');
+    write('docs/tasks/12-pay/02-two.md', '# 2 — Two\n');
+    const { folder, text } = prepare([`${base}..${commit('change b')}`]);
+    expect(text).toContain('Checks      cd packages/b && npm run test: exit 0\n');
+    // No branch names the item here; its changed task file does.
+    const context = readFileSync(join(folder, 'context.md'), 'utf8');
+    expect(context).toContain('`code/docs/tasks/12-pay/01-one.md` — a task file of item 12');
+  });
+
+  it('keeps secrets out of the checks and their output, and stops one that hangs', () => {
+    change();
+    const env = { MY_TOKEN: 'abcdefgh12345' };
+    const { folder } = prepare(
+      ['feat/04-retry', '--check', 'echo "[$MY_TOKEN]"; echo abcdefgh12345'],
+      { env },
+    );
+    const text = readFileSync(join(folder, 'checks.txt'), 'utf8');
+    expect(text).toContain('[]');
+    expect(text).not.toContain('abcdefgh12345');
+
+    const slow = prepare([
+      'feat/04-retry',
+      '--check',
+      'sleep 60 & wait',
+      '--check-minutes',
+      '0.01',
+    ]);
+    expect(slow.text).toContain('stopped after 0.01 minutes');
+  });
+
+  it('starts from the nearer base when the local target branch is behind', () => {
+    const remote = join(root, 'acme', 'shop.git');
+    mkdirSync(remote, { recursive: true });
+    spawnSync('git', ['init', '-q', '--bare', remote]);
+    git('remote', 'add', 'origin', remote);
+    const old = git('rev-parse', 'HEAD');
+    write('theirs.js', 'x\n');
+    commit('somebody else');
+    git('push', '-q', 'origin', 'main');
+    change();
+    git('branch', '-f', 'main', old);
+    const { folder } = prepare(['feat/04-retry']);
+    expect(readFileSync(join(folder, 'files.txt'), 'utf8')).not.toContain('theirs.js');
+  });
+
+  it('stops with a message, and leaves no folder behind', () => {
+    for (const [args, message] of [
+      [[], 'nothing to review'],
+      [['nope'], '`nope` is no branch or commit'],
+      [['main', '--out', repo], 'inside the repository'],
+      [['12'], 'gh pr view failed'],
+    ] as const) {
+      const result = review(['prepare', '--target', 'main', '--out', out, ...args]);
+      expect(result.code).toBe(1);
+      expect(result.err).toContain(message);
+      expect(result.out).toBe('');
+    }
+    expect(readdirSync(out)).toEqual([]);
+  });
+
+  it('reads a pull request without moving a ref, and hides the skill’s earlier comments', () => {
+    pullRequest({
+      conversation: [
+        { id: 1, user: { login: 'ana' }, body: 'Is fifty right?', html_url: 'u1' },
+        { id: 2, user: { login: 'me' }, body: '<!-- msg-code-review -->\nEARLIER', html_url: 'u2' },
+      ],
+    });
+    const refs = git('for-each-ref');
+    const run = prepare(['7', '--goal', '-'], { input: 'it\'s `for` "$HOME"\n' });
+    expect(git('for-each-ref')).toBe(refs);
+    expect(existsSync(join(repo, '.git/FETCH_HEAD'))).toBe(false);
+    expect(run.text).toContain('Stated goal  it\'s `for` "$HOME"');
+    const said = readFileSync(join(run.folder, 'pr-7.md'), 'utf8');
+    expect(said).toContain('Is fifty right?');
+    expect(said).not.toContain('EARLIER');
+  });
+
+  it('refuses a pull request of another repository', () => {
+    pullRequest();
+    git('remote', 'set-url', 'origin', 'git@github.com:acme/other.git');
+    expect(review(['prepare', '7', '--out', out]).err).toContain('no remote points at acme/shop');
+  });
+});
+
+describe('the two rounds', () => {
+  it('hands the validator the findings without group, evidence or the report', () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    writeFileSync(join(run.folder, 'code/src/queue.js'), 'broken by the reviewer');
+    const { out: text } = roundOne(run);
+    const names = readdirSync(run.folder);
+    expect(names.filter((name) => name.startsWith('review-'))).toEqual([]);
+    const all = names
+      .filter((name) => name !== 'code')
+      .map((name) => readFileSync(join(run.folder, name), 'utf8'))
+      .join('\n');
+    expect(all).toContain('F1  bug  src/queue.js:2');
+    for (const secret of ['must-fix', 'THE-EVIDENCE', run.record]) {
+      expect(all).not.toContain(secret);
+      expect(text).not.toContain(secret);
+    }
+    expect(readFileSync(join(run.folder, 'code/src/queue.js'), 'utf8')).toContain('n < 50');
+  });
+
+  it('throws a bad report out whole, and allows one more try', () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    const first = roundOne(run, FINDINGS.replace('`flag`', '`flagg`'));
+    expect(first.code).toBe(1);
+    expect(first.err).toContain('`flagg` is neither a place nor found in the code');
+    // The next agent is not told what the first one wrote.
+    expect(first.err.slice(first.err.indexOf('Run round one again'))).not.toContain('flagg');
+    expect(reportFile(first.err)).not.toBe(reportFile(run.text));
+
+    writeFileSync(reportFile(run.text), FINDINGS); // the first agent, too late
+    const second = review(['check-review', run.record]);
+    expect(second.err).toContain('no report file was written');
+    expect(second.err).toContain('failed twice');
+    expect(review(['check-validate', run.record]).err).toContain('round one has not passed');
+    expect(review(['report', run.record]).out.trim()).toBe(
+      '**Posted:** nothing — round one failed its check twice: no report file was written',
+    );
+  });
+
+  it('takes no second report for a round that passed', () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    roundOne(run);
+    expect(roundOne(run).err).toContain('round one is over (passed)');
+  });
+
+  it('lets an agent check its own draft', () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    const draft = (path: string, text: string) => {
+      writeFileSync(path, text);
+      return review(['check-draft', path]);
+    };
+    const path = reportFile(run.text);
+    expect(draft(path, FINDINGS.replace('queue.js:2', 'queue.js:9')).err).toContain(
+      'F1: there is no',
+    );
+    expect(draft(path, FINDINGS).code).toBe(0);
+    const answer = reportFile(roundOne(run).out);
+    expect(draft(answer, ANSWERS.replace('F3', 'F4')).err).toContain('a finding has no answer');
+    expect(draft(answer, ANSWERS).code).toBe(0);
+  });
+
+  it('skips round two when there is no finding', () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    const none = roundOne(run, 'Feature  x\nRan  nothing\nfindings none\n');
+    expect(none.out).toContain('Skip round two');
+    expect(review(['report', run.record]).out).toBe(
+      '**Confirmed:** none\n\n**Divergence:** none\n',
+    );
+  });
+});
+
+describe('report', () => {
+  it('prints the findings word for word, sorted by the two answers', () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    bothRounds(run);
+    expect(review(['report', run.record]).out).toBe(`**Confirmed:** 1 must-fix, 1 remove
+
+- **F1 · must-fix · bug · \`src/queue.js:2\`** — When the API is down, \`retry\` goes on fifty times, so the worker hangs.
+- **F3 · remove · mvp · \`src/extra.js:1\`** — Nothing reads \`flag\`.
+
+**Divergence:** 1
+
+- **F2 · bug · \`base:src/old.js:2\`** — A caller of \`unused\` stops working.
+  - Reviewer \`must-fix\`, validator \`unproven\`: A caller may live elsewhere.
+`);
+    expect(existsSync(run.folder)).toBe(false);
+  });
+
+  it('names what changed in the working tree, and an unnamed model', () => {
+    change();
+    write('notes.txt', 'mine\n');
+    const run = prepare(['feat/04-retry']);
+    write('notes.txt', 'edited by an agent\n');
+    bothRounds(run);
+    const { out: text } = review(['report', run.record, '--model-not-chosen']);
+    expect(text).toMatch(/^\*\*Working tree changed during the review:\*\* `notes\.txt`/);
+    expect(text).toContain('**Model:** this harness could not choose one');
+  });
+
+  it('stops while a round is still open', () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    expect(review(['report', run.record]).err).toContain('round one has not passed its check yet');
+    expect(existsSync(run.folder)).toBe(true);
+  });
+});
+
+describe('post', () => {
+  const mine = '<!-- msg-code-review -->\n\n## Problem\n\nold';
+  const inline = (id: number, login: string, body: string, more = {}) => ({
+    id,
+    user: { login },
+    body,
+    html_url: `https://github.com/acme/shop/pull/7#r${id}`,
+    path: 'src/far.js',
+    line: 400,
+    ...more,
+  });
+
+  it('sends one review, then removes the earlier comments nobody answered', () => {
+    const head = pullRequest({
+      inline: [
+        inline(1, 'me', mine),
+        inline(2, 'me', mine),
+        inline(3, 'ana', 'No, on purpose.', { in_reply_to_id: 2 }),
+        inline(4, 'ana', mine),
+      ],
+      reviews: [{ id: 9, user: { login: 'me' }, body: mine, html_url: 'r9' }],
+    });
+    const run = prepare(['7']);
+    bothRounds(run);
+
+    const dry = review(['post', run.record, '--dry-run']);
+    expect(dry.out).toContain('It would replace 2 earlier comment(s).');
+    expect(calls()).toEqual([]);
+
+    expect(review(['post', run.record]).err).toBe('');
+    expect(calls().map(({ method, path }) => `${method} ${path}`)).toEqual([
+      'POST repos/acme/shop/pulls/7/reviews',
+      'DELETE repos/acme/shop/pulls/comments/1',
+      'PUT repos/acme/shop/pulls/7/reviews/9',
+    ]);
+    const sent = JSON.parse(calls()[0]!.body);
+    expect(sent).toMatchObject({ event: 'COMMENT', commit_id: head });
+    expect(sent.body).toBeUndefined();
+    expect(sent.comments.map(({ path, line, side }: never) => [path, line, side])).toEqual([
+      ['src/queue.js', 2, 'RIGHT'],
+      ['src/extra.js', 1, 'RIGHT'],
+    ]);
+    expect(sent.comments[0].body).toBe(`<!-- msg-code-review -->
+
+## Problem
+
+**must-fix:** When the API is down, \`retry\` goes on fifty times, so the worker hangs.
+
+<details>
+<summary><strong>Extra Context</strong></summary>
+
+### Affects
+
+\`src/queue.js:1-3\`. A fix has to lower the limit.
+
+### Proof
+
+Called it with 49 and it said yes.
+
+</details>`);
+
+    expect(review(['post', run.record]).err).toContain('sent once');
+    expect(review(['report', run.record]).out).toContain(
+      '**Posted:** 1 must-fix, 1 remove — https://github.com/acme/shop/pull/7#new',
+    );
+  });
+
+  it('asks about each comment near a finding, and leaves out what was said', () => {
+    pullRequest({
+      inline: [inline(5, 'ana', 'Fifty is too many.', { path: 'src/queue.js', line: 2 })],
+    });
+    const run = prepare(['7']);
+    const { out: listed } = bothRounds(run);
+    expect(listed).toContain('C1  ana on src/queue.js:2');
+    expect(review(['post', run.record]).err).toContain('F1: say whether an existing comment');
+    expect(review(['post', run.record, '--said', 'F1=C1']).code).toBe(0);
+    expect(JSON.parse(calls()[0]!.body).comments).toHaveLength(1);
+    const { out: text } = review(['report', run.record]);
+    expect(text).toContain('**Posted:** 1 remove');
+    expect(text).toContain('Already said: F1 — https://github.com/acme/shop/pull/7#r5');
+  });
+
+  it('deletes nothing when sending fails, and the report says so', () => {
+    pullRequest({ inline: [inline(1, 'me', mine)], failPost: true });
+    const run = prepare(['7']);
+    bothRounds(run);
+    expect(review(['post', run.record]).code).toBe(1);
+    expect(calls()).toEqual([]);
+    const { out: text } = review(['report', run.record]);
+    expect(text).toMatch(/^\*\*Posted:\*\* nothing — sending to .* failed/);
+    expect(text).toContain('**Confirmed:** 1 must-fix, 1 remove');
+  });
+
+  it('posts nothing when the pull request moved, the tree changed or a round is open', () => {
+    pullRequest();
+    const open = prepare(['7']);
+    expect(review(['post', open.record]).err).toContain('round one has not passed');
+
+    const moved = prepare(['7']);
+    bothRounds(moved);
+    const stub = JSON.parse(readFileSync(join(root, 'gh.json'), 'utf8'));
+    stubGh({ ...stub, pr: { ...stub.pr, headRefOid: 'f'.repeat(40) } });
+    expect(review(['post', moved.record]).err).toContain('has new commits');
+    stubGh(stub);
+
+    const touched = prepare(['7']);
+    write('stray.txt', 'x');
+    bothRounds(touched);
+    expect(review(['post', touched.record]).err).toContain('the working tree changed: stray.txt');
+    expect(calls()).toEqual([]);
+  });
+
+  it('never posts without a named pull request', () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    bothRounds(run);
+    expect(review(['post', run.record]).err).toContain('no pull request was named');
+  });
+});
