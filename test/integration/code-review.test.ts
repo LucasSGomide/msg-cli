@@ -10,6 +10,7 @@ import {
   rmSync,
   symlinkSync,
   writeFileSync,
+  utimesSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -316,6 +317,18 @@ describe('prepare', () => {
     expect(existsSync(join(run.folder, 'code/.env.local'))).toBe(false);
     expect(run.text).toContain('Left out    .env.local');
     expect(readFileSync(join(repo, '.git/index')).equals(index)).toBe(true);
+  });
+
+  it('sees an edit made in the same instant as the last git command', () => {
+    const file = join(repo, 'src/queue.js');
+    const index = join(repo, '.git/index');
+    git('config', 'core.trustctime', 'false');
+    utimesSync(file, 1e9, 1e9);
+    git('update-index', '--refresh');
+    utimesSync(index, 1e9, 1e9);
+    write('src/queue.js', readFileSync(file, 'utf8').replace('5', '9'));
+    utimesSync(file, 1e9, 1e9);
+    expect(readFileSync(join(prepare().folder, 'change.diff'), 'utf8')).toContain('n < 9');
   });
 
   it('leaves out a secret that is already staged', () => {

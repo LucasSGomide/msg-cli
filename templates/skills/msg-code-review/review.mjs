@@ -41,7 +41,9 @@ import {
   realpathSync,
   renameSync,
   rmSync,
+  statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -389,7 +391,13 @@ function snapshot(repo, objects, scratch) {
   mkdirSync(objects, { recursive: true });
   const index = join(scratch, 'index');
   const real = resolve(repo, git(repo, ['rev-parse', '--git-path', 'index']).trim());
-  if (existsSync(real)) copyFileSync(real, index);
+  if (existsSync(real)) {
+    copyFileSync(real, index);
+    // Git reads a file again when it is as new as the index. A newer index would
+    // hide an edit made right after the last git command.
+    const seconds = Math.floor(statSync(real).mtimeMs / 1000);
+    utimesSync(index, seconds, seconds);
+  }
   const env = { ...objectEnv(repo, objects), GIT_INDEX_FILE: index };
 
   /** @type {Set<string>} */
