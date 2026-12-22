@@ -257,6 +257,24 @@ spawns two fresh agents, one after the other:
    refute it. It answers `confirmed`, `refuted` or `unproven`, with its own
    proof.
 
+Both run on the `heavy` tier of the harness (see
+[Tiers and models](#tiers-and-models)): `opus` in Claude Code, `high` effort in
+Codex. The models set in `project.yml` do not change that.
+
+Everything with one right answer is done by a script the skill ships,
+`review.mjs`. It copies the code, with the installed dependencies, into a
+temporary folder, runs the project's checks there once, and hands both agents
+the diff, the rules and the output. It then checks each report — is every place
+real, is every name in the code — sorts the findings, posts them and prints the
+report. It needs Node, `git` and, for a pull request, `gh`. Nothing in your
+checkout changes. An untracked or changed file that looks like a secret, such as
+`.env`, is left out of the review and named.
+
+The checks are the ones under `autopilot` → `checks` in `project.yml`, else the
+`typecheck`, `lint` and `test` scripts in `package.json`. When the project has
+neither, or a fresh copy needs a command first, such as generating code, say so
+when you start the review.
+
 Given a pull request, the skill posts the must-fixes and removals both agents
 agree on as one comment review, and replaces the one an earlier run left there.
 The report after both rounds is short: which comments were posted, and each
