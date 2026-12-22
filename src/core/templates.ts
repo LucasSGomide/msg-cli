@@ -68,8 +68,8 @@ export const SKILLS = [
 ] as const;
 
 /**
- * The role agents `msg-autopilot` spawns, one canonical file each under
- * `templates/agents/`. Same contract as SKILLS: set-equal to the files on disk,
+ * The role agents `msg-autopilot` spawns, and the one `msg-code-review` spawns,
+ * one canonical file each under `templates/agents/`. Same contract as SKILLS: set-equal to the files on disk,
  * which `test/unit/roles.test.ts` asserts both ways.
  */
 export const ROLES = [
@@ -77,6 +77,7 @@ export const ROLES = [
   'msg-verifier',
   'msg-breakdown-reviewer',
   'msg-cleaner',
+  'msg-review-agent',
 ] as const;
 
 export function roleSource(role: string): string {

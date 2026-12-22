@@ -16,13 +16,16 @@ import {
   commandList,
   countSentences,
   diffAnchor,
+  isTest,
   looksSecret,
   parseAnswers,
+  parsePicks,
   parsePlace,
   parseReview,
   parseTarget,
   readManifest,
   sortFindings,
+  splitText,
 } from '../../templates/skills/msg-code-review/review.mjs';
 
 const folder = join(SKILLS_DIR, 'msg-code-review');
@@ -46,21 +49,29 @@ describe('msg-code-review as installed', () => {
       'SKILL.md',
       'review.mjs',
       'reviewer-brief.md',
+      'scout-brief.md',
       'validator-brief.md',
     ]);
     expect(entries[1]!.candidates[0]).toBe(file('review.mjs'));
   });
 
-  it.each(HARNESSES)('names the heavy tier and its %s model', (harness) => {
+  it.each(HARNESSES)('names the tier of each agent and its %s model', (harness) => {
     const text = getHarness(harness).renderSkill(file('SKILL.md'));
-    expect(text).toContain(`| \`heavy\` | \`${DEFAULT_TIER_MODELS[harness].heavy}\` |`);
-    expect(text.match(/at the `heavy` tier/g)).toHaveLength(2);
+    for (const [agent, tier] of [
+      ['scout', 'light'],
+      ['reviewer', 'heavy'],
+      ['validator', 'standard'],
+    ] as const) {
+      expect(text).toContain(`**Spawn the ${agent}** at the \`${tier}\` tier`);
+      expect(text).toContain(`| \`${tier}\` | \`${DEFAULT_TIER_MODELS[harness][tier]}\` |`);
+    }
   });
 
-  it('accepts the example report and answer of the two briefs', () => {
+  it('accepts the example of each brief', () => {
     const example = (name: string) =>
-      /```\n(Feature[\s\S]*?|F1 {2}confirmed[\s\S]*?)```/.exec(file(name))![1]!;
+      /```\n((?:Feature|F1 {2}confirmed|rule {2})[\s\S]*?)```/.exec(file(name))![1]!;
     expect(parseReview(example('reviewer-brief.md')).errors).toEqual([]);
+    expect(parsePicks(example('scout-brief.md'))).toMatchObject({ dropped: 0 });
     expect(parseAnswers(example('validator-brief.md'), ['F1', 'F2', 'F3', 'F4']).errors).toEqual(
       [],
     );
@@ -162,6 +173,39 @@ describe('sortFindings', () => {
     expect(sorted.confirmed).toEqual(where === 'confirmed' ? ['F1'] : []);
     expect(sorted.divergence).toEqual(where === 'divergence' ? ['F1'] : []);
   });
+});
+
+describe('splitText', () => {
+  it('cuts at line ends, loses nothing and keeps every part within the limit', () => {
+    const text = `${'short line\n'.repeat(30)}${'é🎉'.repeat(100)}\nlast`;
+    const parts = splitText(text, 100);
+    expect(parts.join('')).toBe(text);
+    expect(parts[0]).toMatch(/line\n$/);
+    for (const part of parts) expect(Buffer.byteLength(part)).toBeLessThanOrEqual(100);
+  });
+});
+
+it('drops a line of the scout that is no place', () => {
+  const { picks, dropped } = parsePicks(
+    'rule  `code/a.md:3-9`\nlooks fine to me\ncode  /etc/passwd:1\n',
+  );
+  expect(picks).toEqual([{ label: 'rule', path: 'code/a.md', start: 3, end: 9, base: false }]);
+  expect(dropped).toBe(2);
+});
+
+it('tells a test from the code it tests', () => {
+  for (const path of [
+    'test/a.ts',
+    'src/a.test.tsx',
+    'pkg/__tests__/a.js',
+    'x/test_a.py',
+    'a_test.go',
+  ]) {
+    expect(isTest(path), path).toBe(true);
+  }
+  for (const path of ['src/latest.ts', 'src/contest/a.ts', 'src/testing.ts']) {
+    expect(isTest(path), path).toBe(false);
+  }
 });
 
 it('knows a file that looks like a secret', () => {

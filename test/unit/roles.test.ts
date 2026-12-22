@@ -23,10 +23,11 @@ describe('ROLES against the files on disk', () => {
     expect(parseRole(roleText(role)).name).toBe(role);
   });
 
-  it('gives the verifier read access and the reviewer docs access', () => {
+  it('gives each role the access its work needs', () => {
     expect(parseRole(roleText('msg-implementer')).access).toBe('edit');
     expect(parseRole(roleText('msg-cleaner')).access).toBe('edit');
     expect(parseRole(roleText('msg-verifier')).access).toBe('read');
+    expect(parseRole(roleText('msg-review-agent')).access).toBe('read');
     expect(parseRole(roleText('msg-breakdown-reviewer')).access).toBe('docs');
   });
 
