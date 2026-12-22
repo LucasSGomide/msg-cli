@@ -1,6 +1,6 @@
 ---
 name: msg-code-review
-description: Review a change with two fresh sub-agents, so the verdict is never the author's own — a reviewer that looks for bugs, security issues, broken project rules and what can be removed, then a validator that tries to refute every finding — and report only after both rounds. Reports no optional change. Posts the confirmed must-fixes and removals on a pull request when one is named, as the last step and only when the whole process ran. Use when asked to review code, a branch or a pull request, "code review", or "/msg-code-review".
+description: Review a change with fresh sub-agents, so the verdict is never the author's own — a reviewer that looks for bugs, security issues, broken project rules and what can be removed, then a validator that tries to refute every finding — and report only after both rounds. Reports no optional change. Posts the confirmed must-fixes and removals on a pull request when one is named, as the last step and only when the whole process ran. Use when asked to review code, a branch or a pull request, "code review", or "/msg-code-review".
 ---
 
 # Review a change with a reviewer and a validator
@@ -14,10 +14,11 @@ It looks for two things: what must change — a bug, a security issue, a broken
 project rule — and what can be removed. An optional change is never reported.
 
 Everything with one right answer is done by `review.mjs`, beside this file. You
-run it, spawn the two agents, and show what it prints.
+run it, spawn the agents, and show what it prints. The strongest model only
+finds and settles; cheaper ones do the searching and the checking.
 
 **This skill runs in the main session, never inside a sub-agent.** It has to
-spawn the two agents, and the user has to be able to stop it.
+spawn the agents, and the user has to be able to stop it.
 
 ## Invocation
 
@@ -41,7 +42,7 @@ repository.
    `--goal` out when there is none. It copies the code and runs the project's
    checks, which can take many minutes: run it in the background, or with the
    longest time-out you have. It prints the **record**, a path every later
-   command takes, and the reviewer's prompt. Add an option only when you know
+   command takes, and the scout's prompt. Add an option only when you know
    its value from the user or from `CLAUDE.md`:
    - `--target <branch>` — the target branch `CLAUDE.md` names. Without it, the
      repository's default branch.
@@ -50,30 +51,39 @@ repository.
      `project.yml`, else from the scripts in `package.json`.
    - `--setup "<command>"`, once for each — what a fresh copy needs before its
      tests run, such as generating code.
-2. **Spawn the reviewer** at the `heavy` tier, with the prompt `prepare`
-   printed, word for word.
-3. **`check-review <record>`**, once the reviewer has finished. It prints the
-   validator's prompt, or says to skip round two.
-4. **Spawn the validator** at the `heavy` tier, with that prompt, word for
-   word.
-5. **`check-validate <record>`**, once the validator has finished.
-6. **`post <record>`**, only when the user named a pull request. When step 5
+2. **Spawn the scout** at the `light` tier, with the prompt `prepare` printed.
+   It lists the rules and the code the reviewer should read, and judges nothing.
+3. **`check-scout <record>`**, once the scout has finished. It copies what the
+   scout picked and prints the reviewer's prompt.
+4. **Spawn the reviewer** at the `heavy` tier, with that prompt.
+5. **`check-review <record>`**, once the reviewer has finished. It prints the
+   validator's prompt, or says to skip round two: then go to step 9.
+6. **Spawn the validator** at the `standard` tier, with that prompt.
+7. **`check-validate <record>`**, once the validator has finished. When the two
+   disagree on a must-fix, it prints one more prompt: spawn a second validator
+   with it at the `heavy` tier, then run **`check-settle <record>`**.
+8. **`post <record>`**, only when the user named a pull request. When step 7
    listed existing comments, first answer for each finding: does one of them
    already say the same thing, about the same code? `--said F4=C1` when it
    does, `--new F1` when none does. `--dry-run` prints the review and sends
    nothing: use it when the user asked not to post.
-7. **`report <record>`**, always last. Show what it prints as it stands, as
+9. **`report <record>`**, always last. Show what it prints as it stands, as
    plain markdown and never inside a code block. Add nothing to it.
 
-## The model of both agents
+## The agents
 
-Both agents run on the `heavy` tier. A weaker model misses real bugs, and a
-review that misses them has saved nothing.
+Spawn each one as `msg-review-agent` when the harness offers that kind of
+sub-agent: it starts with few tools, so it costs less. Otherwise use a general
+one. Pass each prompt word for word.
+
+Each runs on the tier its step names. The reviewer is on `heavy` because nothing
+after it looks for a bug it missed. The validator can be on `standard` because
+a must-fix it does not confirm goes to `heavy` before it is dropped.
 
 {{tier-models}}
 
-Only the `heavy` row counts here. The models under `autopilot` in `project.yml`
-belong to `/msg-autopilot` and change nothing in a review.
+The models under `autopilot` in `project.yml` belong to `/msg-autopilot` and
+change nothing in a review.
 
 If the harness gives no way to choose a model for a spawn, spawn anyway and add
 `--model-not-chosen` to `report`, which then says so.
@@ -85,7 +95,8 @@ If the harness gives no way to choose a model for a spawn, spawn anyway and add
   one party this skill does not trust to judge.
 - **Spawn each agent fresh, one at a time.** If the harness offers a kind of
   sub-agent that inherits this conversation, do not use it: it would inherit
-  the author's view with it. Never spawn a third kind of agent.
+  the author's view with it. Spawn no agent that no command printed a prompt
+  for.
 - **Add nothing to a prompt.** No summary of what was built, no opinion, no
   hint of where to look. An agent told what to expect tends to find it.
 - **Wait for each agent.** It can take many minutes. Run the next command only
@@ -111,7 +122,9 @@ refused because the result would have been wrong.
   agent with it. This happens once for each round; the script counts. An agent
   that was stopped, or finished without a report, is a failed round too: run
   the same check command.
-- **A round failed twice** — go to `report`.
+- **A round failed twice** — go to `report`. The settling round is the
+  exception: go on with the next step, because its findings then stay open and
+  the others still stand.
 - **`post` stopped** — when it asks for an answer about a comment, give it and
   run it again. For any other reason, go to `report`, which says what was not
   posted.

@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 /**
- * Every step of a two-agent code review that has one right answer.
+ * Every step of a code review by agents that has one right answer.
  *
  * The agents judge the change. This script does the rest: it finds the range,
- * makes a copy the tests can run in, checks both reports, sorts the findings,
- * posts them and prints the final report. A step it cannot do stops it with a
+ * makes a copy the tests can run in, puts what each agent has to read into a few
+ * files, checks the reports, sorts the findings, posts them and prints the final
+ * report. A step it cannot do stops it with a
  * message and a non-zero exit code. It never guesses.
  *
  *     node review.mjs prepare [<pull request | branch | base..head>] [options]
+ *     node review.mjs check-scout <record>
  *     node review.mjs check-review <record>
  *     node review.mjs check-validate <record>
+ *     node review.mjs check-settle <record>
  *     node review.mjs post <record> [--dry-run] [--said F4=C1] [--new F1]
  *     node review.mjs report <record>
  *     node review.mjs check-draft <report file>      (for the agents)
@@ -53,6 +56,14 @@ const KINDS = ['bug', 'security', 'test-gap', 'test-remove', 'mvp', 'rule'];
 const MAX_ATTEMPTS = 2;
 const NEAR_LINES = 20;
 const CHECK_MINUTES = 10;
+/** A harness cuts the output of a command, at 30,000 characters in the tightest one known. */
+const PART_BYTES = 28_000;
+/** How much code and rules the scout may add to the reviewer's reading, for a small change. */
+const PICKED_CHARS = 60_000;
+/** The scout's model costs more for a long prompt, so a longer diff stays in its file. */
+const SCOUT_DIFF_CHARS = 100_000;
+const AROUND_LINES = 30;
+const WHOLE_FILE_LINES = 250;
 
 /** Text nobody reviews line by line, and which can be longer than the change. */
 const LOCKFILES = [
@@ -100,9 +111,12 @@ export class ReviewError extends Error {}
  *   replyTo: number | null }} Comment
  * @typedef {{ attempts: number, status: 'waiting' | 'passed' | 'failed' | 'skipped',
  *   report: string, found: string[] }} Round
+ * @typedef {'scout' | 'review' | 'validate' | 'settle'} Role
+ * @typedef {{ label: string, path: string, start: number, end: number, base: boolean }} Pick
  * @typedef {{ folder: string, repo: string, base: string, head: string,
  *   objects: string | null, goal: string, pulls: Pull[], tree: Record<string, string>,
- *   changed: string[], leftOut: string[], review: Round, validate: Round,
+ *   changed: string[], leftOut: string[], rules: Array<[string, string]>, picks: Pick[],
+ *   packs: Record<string, string[]>, scout: Round, review: Round, validate: Round, settle: Round,
  *   findings: Finding[], answers: Answer[], confirmed: string[], divergence: string[],
  *   nearby: Record<string, Comment[]>, said: Record<string, string>,
  *   sent: 'no' | 'sending' | 'yes', urls: string[],
@@ -933,7 +947,8 @@ export async function prepare(words, options, cwd = process.cwd()) {
 
     const locks = files.filter((file) => LOCKFILES.includes(basename(file)));
     const without = locks.map((file) => `:(exclude,literal)${file}`);
-    writeFileSync(join(folder, 'change.diff'), diff(code, ['-U10'], ['.', ...without]));
+    const whole = diff(code, ['-U10'], ['.', ...without]);
+    writeFileSync(join(folder, 'change.diff'), whole);
     writeFileSync(join(folder, 'files.txt'), diff(code, ['--stat=200', '--summary']));
     const log = ['log', '--reverse', '--format=%h %s%n%n%b', `${base}..${head}`];
     writeFileSync(join(folder, 'commits.txt'), git(repo, log, { env: code.env }));
@@ -943,6 +958,7 @@ export async function prepare(words, options, cwd = process.cwd()) {
     }
     const rules = gatherRules(repo, copy, folder, files, branch);
     writeFileSync(join(folder, 'checks.txt'), redact(checks.text));
+    if (checks.old) writeFileSync(join(folder, 'old-code.txt'), redact(checks.old));
     writeFileSync(
       join(folder, 'context.md'),
       contextText({ files, locks, leftOut, pulls, rules, checks }),
@@ -970,8 +986,13 @@ export async function prepare(words, options, cwd = process.cwd()) {
       tree,
       changed: [],
       leftOut,
+      rules,
+      picks: [],
+      packs: {},
+      scout: newRound(folder, 'scout'),
       review: newRound(folder, 'review'),
       validate: newRound(folder, 'validate'),
+      settle: newRound(folder, 'settle'),
       findings: [],
       answers: [],
       confirmed: [],
@@ -983,6 +1004,18 @@ export async function prepare(words, options, cwd = process.cwd()) {
       notPosted: '',
       notDeleted: [],
     };
+    state.packs.scout = writePack(folder, 'scout', [
+      ['Your brief', brief('scout')],
+      ['context.md', readFileSync(join(folder, 'context.md'), 'utf8')],
+      ['The outline of each rule file', outline(state)],
+      ['files.txt', readFileSync(join(folder, 'files.txt'), 'utf8')],
+      [
+        'change.diff',
+        whole.length <= SCOUT_DIFF_CHARS
+          ? whole
+          : 'Too long to hand over whole. Search it for the names you need.',
+      ],
+    ]);
     save(record, state);
     return [
       `Record      ${record}`,
@@ -991,9 +1024,9 @@ export async function prepare(words, options, cwd = process.cwd()) {
       `Checks      ${checks.summary}`,
       ...(leftOut.length ? [`Left out    ${leftOut.join(', ')} — looks like a secret`] : []),
       '',
-      'Spawn the reviewer with this prompt:',
+      'Spawn the scout, on the `light` tier, with this prompt:',
       '',
-      spawnPrompt(state, 'review'),
+      spawnPrompt(state, 'scout'),
     ].join('\n');
   } catch (error) {
     rmSync(folder, { recursive: true, force: true });
@@ -1038,6 +1071,7 @@ async function tryChecks(code, copy, record, files, options, minutes) {
     notes: [...notes, why],
     summary: why,
     text: `${why}\n`,
+    old: '',
   });
 
   const file = join(copy, 'package.json');
@@ -1084,6 +1118,8 @@ async function tryChecks(code, copy, record, files, options, minutes) {
     }
     rmSync(old, { recursive: true, force: true });
   }
+  const passed = results.filter(({ exit }) => exit === 0).map(({ command }) => command);
+  const old = await testsOnOldCode(code, record, files, passed, setup, minutes);
   const words = results.map(({ command, exit }) => {
     const word = exit === null ? `stopped after ${minutes} minutes` : `exit ${exit}`;
     if (exit === 0) return word;
@@ -1097,7 +1133,53 @@ async function tryChecks(code, copy, record, files, options, minutes) {
     notes,
     summary: results.map(({ command }, index) => `${command}: ${words[index]}`).join(' · '),
     text: text.join('\n'),
+    old: old.map((result) => section(result, `exit ${result.exit ?? 'none, timed out'}`)).join('\n'),
   };
+}
+
+/** @param {string} path */
+export function isTest(path) {
+  return (
+    /(^|\/)(tests?|specs?|__tests__|__mocks__|e2e)\//i.test(path) ||
+    /[._-](test|spec)\.\w+$|(^|\/)test_[^/]*\.py$/i.test(path)
+  );
+}
+
+/**
+ * The change's tests on the code before the change. A new test that passes there
+ * proves nothing about the change, and finding that out takes no judgement.
+ *
+ * @param {Code} code
+ * @param {string} record
+ * @param {string[]} files
+ * @param {string[]} passed The checks that pass on the change.
+ * @param {string[]} setup
+ * @param {number} minutes
+ */
+async function testsOnOldCode(code, record, files, passed, setup, minutes) {
+  const commands = passed.filter((command) => /test|spec|jest/i.test(command));
+  const sources = files.filter((file) => !isTest(file) && !/\.(md|txt)$/i.test(file));
+  if (commands.length === 0 || sources.length === 0 || !files.some(isTest)) return [];
+  const folder = join(record, 'old');
+  checkOut(code, folder, code.head);
+  borrowDependencies(code.dir, folder);
+  for (const file of sources) {
+    // A rename lists only its new name, so its old one comes back below.
+    rmSync(join(folder, file), { force: true });
+  }
+  const gone = nulList(diff(code, ['--no-renames', '--diff-filter=DM', '--name-only', '-z']));
+  const back = gone.filter((file) => !isTest(file) && !/\.(md|txt)$/i.test(file));
+  if (back.length) {
+    const input = back.join('\0');
+    const from = ['--pathspec-from-file=-', '--pathspec-file-nul'];
+    git(folder, ['--literal-pathspecs', 'checkout', '--quiet', code.base, ...from], { input });
+  }
+  let ready = true;
+  for (const command of setup) ready &&= (await runCheck(command, folder, minutes)).exit === 0;
+  const results = [];
+  if (ready) for (const command of commands) results.push(await runCheck(command, folder, minutes));
+  rmSync(folder, { recursive: true, force: true });
+  return results;
 }
 
 /**
@@ -1136,7 +1218,7 @@ function pullText(pull, comments) {
 
 /**
  * @param {{ files: string[], locks: string[], leftOut: string[], pulls: Pull[],
- *   rules: Array<[string, string]>, checks: { notes: string[], summary: string } }} parts
+ *   rules: Array<[string, string]>, checks: { notes: string[], summary: string, old: string } }} parts
  */
 function contextText({ files, locks, leftOut, pulls, rules, checks }) {
   return [
@@ -1149,6 +1231,13 @@ function contextText({ files, locks, leftOut, pulls, rules, checks }) {
       ({ number }) => `- \`pr-${number}.md\` — the pull request: description and comments`,
     ),
     "- `checks.txt` — the output of the project's checks, already run on this change",
+    ...(checks.old
+      ? [
+          "- `old-code.txt` — the change's tests, run on the code before the change. A new test",
+          '  that passes there proves nothing about the change. When none of them ran, because the',
+          '  old code does not load, it says nothing',
+        ]
+      : []),
     '- `code/` — a copy of the code after the change, for you alone',
     ...(locks.length
       ? ['', `Left out of \`change.diff\`, because it is generated: ${locks.join(', ')}.`]
@@ -1183,6 +1272,268 @@ function contextText({ files, locks, leftOut, pulls, rules, checks }) {
   ].join('\n');
 }
 
+// ---------------------------------------------------------------- the reading
+
+/** @param {string} role */
+function brief(role) {
+  const name = role === 'review' ? 'reviewer' : role === 'scout' ? 'scout' : 'validator';
+  return readFileSync(join(dirname(fileURLToPath(import.meta.url)), `${name}-brief.md`), 'utf8');
+}
+
+/**
+ * Cut a text into parts that a command can print whole, at the end of a line
+ * where there is one.
+ *
+ * @param {string} text
+ * @param {number} [limit] In bytes.
+ */
+export function splitText(text, limit = PART_BYTES) {
+  const parts = [];
+  let part = '';
+  let size = 0;
+  for (const line of text.split(/(?<=\n)/)) {
+    // A line too long for one part is cut between two characters.
+    const pieces =
+      Buffer.byteLength(line) <= limit
+        ? [line]
+        : (line.match(new RegExp(`[^]{1,${Math.floor(limit / 4)}}`, 'gu')) ?? []);
+    for (const piece of pieces) {
+      const bytes = Buffer.byteLength(piece);
+      if (size + bytes > limit) {
+        parts.push(part);
+        part = '';
+        size = 0;
+      }
+      part += piece;
+      size += bytes;
+    }
+  }
+  if (part) parts.push(part);
+  return parts;
+}
+
+/**
+ * Everything an agent has to read, in files it can print in one turn. Those of the
+ * agent before it go: they are no use to this one.
+ *
+ * @param {string} folder
+ * @param {Role} role
+ * @param {Array<[string, string]>} sections
+ */
+function writePack(folder, role, sections) {
+  for (const name of readdirSync(folder)) {
+    if (/^read-\w+-\d+\.md$/.test(name)) rmSync(join(folder, name));
+  }
+  const text = sections
+    .filter(([, body]) => body.trim() !== '')
+    .map(([title, body]) => `\n======== ${title} ========\n\n${body.trimEnd()}\n`)
+    .join('')
+    .trimStart();
+  return splitText(text).map((part, index) => {
+    const path = join(folder, `read-${role}-${index + 1}.md`);
+    writeFileSync(path, part);
+    return path;
+  });
+}
+
+/**
+ * The lines of a file as an agent names it: `code/…` or a path of the repository
+ * comes from git, `rules/…` only when it is one of the files put there.
+ *
+ * @param {RunRecord} state
+ * @param {string} path
+ * @param {boolean} base
+ * @returns {string[] | null}
+ */
+function linesOf(state, path, base) {
+  let text;
+  if (path.startsWith('rules/') && state.rules.some(([rule]) => rule === path)) {
+    text = readFileSync(join(state.folder, path), 'utf8');
+  } else {
+    text = blobText(codeOf(state), base ? state.base : state.head, path.replace(/^code\//, ''));
+  }
+  // A binary file has nothing to read.
+  if (text === null || text.includes('\0')) return null;
+  return text === '' ? [] : text.replace(/\n$/, '').split('\n');
+}
+
+/**
+ * Where to look in each rule file, so that nobody opens all of it to find out.
+ *
+ * @param {RunRecord} state
+ */
+function outline(state) {
+  return state.rules
+    .map(([path]) => {
+      const lines = linesOf(state, path, false) ?? [];
+      const heads = lines.flatMap((line, index) =>
+        /^#{1,4} /.test(line) ? [`  ${index + 1}  ${line.slice(0, 120)}`] : [],
+      );
+      return [`${path} — ${lines.length} lines`, ...heads.slice(0, 80)].join('\n');
+    })
+    .join('\n\n');
+}
+
+/**
+ * The scout's list. A line that is no place is dropped: the list only decides
+ * what is read first, and the reviewer can open everything else.
+ *
+ * @param {string} text
+ */
+export function parsePicks(text) {
+  /** @type {Pick[]} */
+  const picks = [];
+  let dropped = 0;
+  for (const line of reportLines(text)) {
+    const match = /^(rule|goal|code|test)\s+`?([^`]+?)`?\s*$/.exec(line);
+    const place = match && parsePlace(match[2]);
+    if (match && place) picks.push({ label: match[1], ...place });
+    else dropped += 1;
+  }
+  return { picks, dropped };
+}
+
+/**
+ * The picked lines, copied and never retold, each file once and with its line
+ * numbers. What does not fit is named.
+ *
+ * @param {RunRecord} state
+ * @param {Pick[]} picks
+ * @param {number} limit In characters.
+ */
+function excerpts(state, picks, limit) {
+  /** @type {Map<string, { path: string, base: boolean, lines: string[], wanted: Set<number> }>} */
+  const files = new Map();
+  /** @type {string[]} */
+  const missing = [];
+  let size = 0;
+  for (const { path, start, end, base } of picks) {
+    const name = path.replace(/^code\//, '');
+    const key = `${base ? 'base:' : ''}${name}`;
+    const lines = files.get(key)?.lines ?? linesOf(state, name, base);
+    if (!lines || start > lines.length) {
+      missing.push(`${key}:${start}-${end} (not there)`);
+      continue;
+    }
+    const file = files.get(key) ?? { path: name, base, lines, wanted: new Set() };
+    const fresh = [];
+    for (let at = start; at <= Math.min(end, lines.length); at += 1) {
+      if (!file.wanted.has(at)) fresh.push(at);
+    }
+    const more = fresh.reduce((sum, at) => sum + lines[at - 1].length + 6, 0);
+    if (size + more > limit) {
+      missing.push(`${key}:${start}-${end} (no room)`);
+      continue;
+    }
+    size += more;
+    for (const at of fresh) file.wanted.add(at);
+    files.set(key, file);
+  }
+  const text = [...files]
+    .map(([key, { lines, wanted }]) => {
+      const rows = [`---- ${key} (${lines.length} lines)`];
+      let last = 0;
+      for (const at of [...wanted].sort((a, b) => a - b)) {
+        if (at !== last + 1) rows.push('…');
+        rows.push(`${at}\t${lines[at - 1]}`);
+        last = at;
+      }
+      if (last < lines.length) rows.push('…');
+      return rows.join('\n');
+    })
+    .join('\n\n');
+  return { text, missing };
+}
+
+/** @param {RunRecord} state */
+const pullTexts = (state) =>
+  state.pulls.map(({ number }) => /** @type {[string, string]} */ (fileSection(state, `pr-${number}.md`)));
+
+/** @param {RunRecord} state @param {string} name @returns {[string, string]} */
+function fileSection(state, name) {
+  const path = join(state.folder, name);
+  return [name, existsSync(path) ? readFileSync(path, 'utf8') : ''];
+}
+
+/** @param {RunRecord} state */
+function reviewPack(state) {
+  const change = fileSection(state, 'change.diff');
+  const { text, missing } = excerpts(state, state.picks, Math.max(PICKED_CHARS, change[1].length));
+  const picked = new Set(state.picks.map(({ path }) => path.replace(/^code\//, '')));
+  const unread = state.rules
+    .map(([path]) => path)
+    .filter((path) => !picked.has(path.replace(/^code\//, '')));
+  const rest = [
+    ...(unread.length ? ['Rule files nothing was picked from:', ...unread.map((path) => `- ${path}`)] : []),
+    ...(missing.length ? ['Picked, and not in here:', ...missing.map((place) => `- ${place}`)] : []),
+  ];
+  return writePack(state.folder, 'review', [
+    ['Your brief', brief('review')],
+    fileSection(state, 'context.md'),
+    fileSection(state, 'commits.txt'),
+    ...pullTexts(state),
+    fileSection(state, 'checks.txt'),
+    fileSection(state, 'old-code.txt'),
+    change,
+    ['Rules, criteria and code around the change, picked by a search', text],
+    ['Not in here', rest.join('\n')],
+  ]);
+}
+
+/**
+ * What a validator needs for these findings, and nothing about what anyone
+ * thought of them.
+ *
+ * @param {RunRecord} state
+ * @param {'validate' | 'settle'} role
+ * @param {Finding[]} findings
+ */
+function findingsPack(state, role, findings) {
+  writeFileSync(join(state.folder, 'findings.md'), findingsText(findings));
+  const code = codeOf(state);
+  /** @type {Pick[]} */
+  const picks = [];
+  for (const { place, problem, affects } of findings) {
+    const names = [place, ...[...`${problem}\n${affects}`.matchAll(/`([^`]+)`/g)].map(([, name]) => name)];
+    for (const name of names) {
+      const at = parsePlace(name);
+      if (at) {
+        const version = versionOf(code, at);
+        if (!version) continue;
+        const start = Math.max(1, at.start - AROUND_LINES);
+        const end = at.end + AROUND_LINES;
+        picks.push({ label: 'code', path: at.path, start, end, base: version === 'base' });
+      } else if (!/^\.{0,2}\//.test(name)) {
+        const lines = linesOf(state, name, false);
+        if (lines?.length && lines.length <= WHOLE_FILE_LINES) {
+          picks.push({ label: 'code', path: name, start: 1, end: lines.length, base: false });
+        }
+      }
+    }
+  }
+  const paths = [...new Set(picks.map(({ path }) => path))];
+  const { text } = excerpts(state, picks, Infinity);
+  const asked = excerpts(
+    state,
+    state.picks.filter(({ label }) => label === 'goal'),
+    Infinity,
+  ).text;
+  const changed = paths.length
+    ? diff(code, ['-U3', '--no-renames'], paths.map((path) => `:(literal)${path}`))
+    : '';
+  state.packs[role] = writePack(state.folder, role, [
+    ['Your brief', brief(role)],
+    fileSection(state, 'context.md'),
+    fileSection(state, 'findings.md'),
+    ...pullTexts(state),
+    fileSection(state, 'checks.txt'),
+    fileSection(state, 'old-code.txt'),
+    ['What was asked for', asked],
+    ['change.diff, only the files the findings name', changed],
+    ['The code around each place', text],
+  ]);
+}
+
 // ----------------------------------------------------------------- the rounds
 
 /**
@@ -1190,7 +1541,7 @@ function contextText({ files, locks, leftOut, pulls, rules, checks }) {
  * that was given up on, can then never pass for the next one's.
  *
  * @param {string} folder
- * @param {'review' | 'validate'} role
+ * @param {Role} role
  * @returns {Round}
  */
 function newRound(folder, role) {
@@ -1204,25 +1555,26 @@ const quoted = (text) =>
 
 /**
  * @param {RunRecord} state
- * @param {'review' | 'validate'} role
+ * @param {Role} role
  * @param {Problem[]} [missing]
  */
 function spawnPrompt(state, role, missing = []) {
   const script = fileURLToPath(import.meta.url);
-  const brief = join(
-    dirname(script),
-    role === 'review' ? 'reviewer-brief.md' : 'validator-brief.md',
-  );
   const { report } = state[role];
   const format = [
     ...new Set(missing.filter(({ type }) => type === 'format').map(({ text }) => text)),
   ];
   return [
-    `Read ${brief} and follow it.`,
+    'Print these files in one turn, with one `cat` command for each, all sent together.',
+    'The first starts with your brief: follow it.',
+    '',
+    ...state.packs[role],
     '',
     `Run folder   ${state.folder}`,
     `Report file  ${report}`,
-    `Check it     node ${quoted(script)} check-draft ${quoted(report)}`,
+    ...(role === 'scout'
+      ? []
+      : [`Check it     node ${quoted(script)} check-draft ${quoted(report)}`]),
     `Stated goal  ${state.goal}`,
     ...(format.length
       ? ['', 'A report is refused when:', ...format.map((text) => `- ${text}`)]
@@ -1266,26 +1618,68 @@ function freshCopy(record, folder) {
   copyTree(join(record, 'code'), copy, [], null);
 }
 
+const ROUND_NAMES = { review: 'round one', validate: 'round two', settle: 'the settling round' };
+
+/** @param {RunRecord} state */
+function noteChanges(state) {
+  for (const path of differences(state.tree, treeState(state.repo))) {
+    if (!state.changed.includes(path)) state.changed.push(path);
+  }
+}
+
 /**
- * What both rounds share: take the agent's own file, check it, and on a failure
+ * The scout only saves the reviewer some searching, so nothing it does wrong
+ * stops a review: without a list, the reviewer searches for itself.
+ *
+ * @param {string} record
+ */
+export function checkScout(record) {
+  const state = load(record);
+  const round = state.scout;
+  if (round.status !== 'waiting') throw new ReviewError(`the scout is done (${round.status})`);
+  noteChanges(state);
+  const there = existsSync(round.report);
+  const text = there ? readFileSync(round.report, 'utf8') : '';
+  if (there) {
+    writeFileSync(join(record, 'scout.md'), text);
+    rmSync(round.report);
+  }
+  const { picks, dropped } = parsePicks(text);
+  state.picks = picks;
+  round.attempts = 1;
+  round.status = picks.length ? 'passed' : 'failed';
+  state.packs.review = reviewPack(state);
+  freshCopy(record, state.folder);
+  save(record, state);
+  return [
+    picks.length
+      ? `The scout picked ${picks.length} place(s)${dropped ? `, and ${dropped} line(s) were no place` : ''}.`
+      : 'The scout left no list, so the reviewer searches for itself. Do not run it again.',
+    '',
+    'Spawn the reviewer, on the `heavy` tier, with this prompt:',
+    '',
+    spawnPrompt(state, 'review'),
+  ].join('\n');
+}
+
+/**
+ * What the rounds share: take the agent's own file, check it, and on a failure
  * throw all of it out and allow one more try.
  *
  * @template T
  * @param {string} record
  * @param {RunRecord} state
- * @param {'review' | 'validate'} role
+ * @param {'review' | 'validate' | 'settle'} role
  * @param {(text: string) => { errors: Problem[], value: T }} check
  * @returns {T}
  */
 function takeReport(record, state, role, check) {
-  const name = role === 'review' ? 'round one' : 'round two';
+  const name = ROUND_NAMES[role];
   const round = state[role];
   if (round.status !== 'waiting') {
     throw new ReviewError(`${name} is over (${round.status}): a second report is not one`);
   }
-  for (const path of differences(state.tree, treeState(state.repo))) {
-    if (!state.changed.includes(path)) state.changed.push(path);
-  }
+  noteChanges(state);
   round.attempts += 1;
   const there = existsSync(round.report);
   const text = there ? readFileSync(round.report, 'utf8') : '';
@@ -1308,11 +1702,15 @@ function takeReport(record, state, role, check) {
   const lines = [`${name} failed its check:`, ...round.found.map((found) => `- ${found}`), ''];
   if (round.attempts >= MAX_ATTEMPTS) {
     round.status = 'failed';
-    lines.push('It failed twice, so the review ends here. Post nothing, and run `report`.');
+    lines.push(
+      role === 'settle'
+        ? 'It failed twice, so its findings stay a divergence.'
+        : 'It failed twice, so the review ends here. Post nothing, and run `report`.',
+    );
   } else {
     round.report = newRound(state.folder, role).report;
     freshCopy(record, state.folder);
-    lines.push(`Run ${name} again, once, with a fresh agent and this prompt:`, '');
+    lines.push(`Run ${name} again, once, with a fresh agent on the same tier and this prompt:`, '');
     lines.push(spawnPrompt(state, role, errors));
   }
   save(record, state);
@@ -1322,6 +1720,7 @@ function takeReport(record, state, role, check) {
 /** @param {string} record */
 export function checkReview(record) {
   const state = load(record);
+  if (state.scout.status === 'waiting') throw new ReviewError('run `check-scout` first');
   const code = codeOf(state);
   const { findings } = takeReport(record, state, 'review', (text) => {
     const value = parseReview(text);
@@ -1331,16 +1730,17 @@ export function checkReview(record) {
   state.findings = findings;
   if (findings.length === 0) {
     state.validate.status = 'skipped';
+    state.settle.status = 'skipped';
     save(record, state);
     return 'Round one passed its check, with no findings. Skip round two.';
   }
-  writeFileSync(join(state.folder, 'findings.md'), findingsText(findings));
+  findingsPack(state, 'validate', findings);
   freshCopy(record, state.folder);
   save(record, state);
   return [
     `Round one passed its check, with ${findings.length} finding(s).`,
     '',
-    'Spawn the validator with this prompt:',
+    'Spawn the validator, on the `standard` tier, with this prompt:',
     '',
     spawnPrompt(state, 'validate'),
   ].join('\n');
@@ -1373,10 +1773,61 @@ export function checkValidate(record) {
   });
   state.answers = answers;
   Object.assign(state, sortFindings(state.findings, answers));
+  if (state.divergence.length === 0) {
+    state.settle.status = 'skipped';
+    return listNearby(record, state);
+  }
+  const open = state.findings.filter(({ id }) => state.divergence.includes(id));
+  findingsPack(state, 'settle', open);
+  freshCopy(record, state.folder);
   save(record, state);
+  return [
+    `Round two passed its check. The two agents disagree on ${open.length} must-fix finding(s).`,
+    '',
+    'Spawn a second validator, on the `heavy` tier, with this prompt:',
+    '',
+    spawnPrompt(state, 'settle'),
+  ].join('\n');
+}
 
+/**
+ * The strongest model answers again, from nothing, what the first validator and
+ * the reviewer disagree on. Its answer takes the place of the first one.
+ *
+ * @param {string} record
+ */
+export function checkSettle(record) {
+  const state = load(record);
+  if (state.validate.status !== 'passed') throw new ReviewError('round two has not passed its check');
+  const ids = state.divergence;
+  try {
+    const { answers } = takeReport(record, state, 'settle', (text) => {
+      const value = parseAnswers(text, ids);
+      return { errors: value.errors, value };
+    });
+    state.answers = state.answers.map((one) => answers.find(({ id }) => id === one.id) ?? one);
+    Object.assign(state, sortFindings(state.findings, state.answers));
+  } catch (error) {
+    // The confirmed findings do not hang on this round.
+    const over = state.settle.status === 'failed' && state.settle.attempts === MAX_ATTEMPTS;
+    if (!(error instanceof ReviewError) || !over) throw error;
+  }
+  return listNearby(record, state);
+}
+
+/**
+ * The last word on the findings, and the comments that may already say the same.
+ *
+ * @param {string} record
+ * @param {RunRecord} state
+ */
+function listNearby(record, state) {
+  save(record, state);
   const lines = [
-    `Round two passed its check: ${state.confirmed.length} confirmed, ${state.divergence.length} divergence.`,
+    ...(state.settle.status === 'failed'
+      ? [`The settling round failed twice: ${state.settle.found.join('; ')}`]
+      : []),
+    `The rounds are over: ${state.confirmed.length} confirmed, ${state.divergence.length} divergence.`,
   ];
   if (state.pulls.length === 0 || state.confirmed.length === 0) return lines.join('\n');
   let count = 0;
@@ -1510,16 +1961,26 @@ export function parsePlace(text) {
 }
 
 /**
- * How many lines a file has in one version, or null when it is not there.
+ * A file in one version, or null when it is not there.
  *
  * @param {Code} code
  * @param {string} commit
  * @param {string} path
  */
-function lineCount({ dir, env }, commit, path) {
+function blobText({ dir, env }, commit, path) {
   const type = run('git', ['cat-file', '-t', `${commit}:${path}`], { cwd: dir, env });
   if (type.status !== 0 || type.stdout.trim() !== 'blob') return null;
-  const text = git(dir, ['cat-file', 'blob', `${commit}:${path}`], { env });
+  return git(dir, ['cat-file', 'blob', `${commit}:${path}`], { env });
+}
+
+/**
+ * @param {Code} code
+ * @param {string} commit
+ * @param {string} path
+ */
+function lineCount(code, commit, path) {
+  const text = blobText(code, commit, path);
+  if (text === null) return null;
   return text === '' ? 0 : text.replace(/\n$/, '').split('\n').length;
 }
 
@@ -1625,7 +2086,7 @@ export function checkDraft(report) {
   const folder = dirname(file);
   /** @type {Problem[]} */
   let errors;
-  if (basename(file).startsWith('validate-')) {
+  if (/^(validate|settle)-/.test(basename(file))) {
     const given = readFileSync(join(folder, 'findings.md'), 'utf8');
     errors = parseAnswers(
       text,
@@ -1889,6 +2350,7 @@ export function post(record, options) {
   if (!['passed', 'skipped'].includes(state.validate.status)) {
     throw refuse('round two has not passed its check');
   }
+  if (state.settle.status === 'waiting') throw refuse('the settling round is still open');
   if (state.changed.length) throw refuse(`the working tree changed: ${state.changed.join(', ')}`);
 
   /** @type {Record<string, string>} */
@@ -2002,7 +2464,7 @@ export function reportText(state, modelNotChosen) {
   if (state.leftOut.length)
     top.push(`**Not reviewed, looks like a secret:** ${code(state.leftOut)}`);
   if (modelNotChosen)
-    top.push('**Model:** this harness could not choose one, so both agents ran on its default.');
+    top.push('**Model:** this harness could not choose one, so every agent ran on its default.');
 
   for (const [name, round] of /** @type {const} */ ([
     ['round one', state.review],
@@ -2015,6 +2477,10 @@ export function reportText(state, modelNotChosen) {
       ].join('\n\n');
     }
     if (round.status === 'waiting') throw new ReviewError(`${name} has not passed its check yet`);
+  }
+  if (state.settle.status === 'waiting') throw new ReviewError('the settling round is still open');
+  if (state.settle.status === 'failed') {
+    top.push('**Not settled:** the agent that decides a divergence failed its check twice.');
   }
 
   const pick = (/** @type {string[]} */ ids) => state.findings.filter(({ id }) => ids.includes(id));
@@ -2082,8 +2548,10 @@ export async function main(argv) {
       out: text,
       'check-minutes': text,
     },
+    'check-scout': {},
     'check-review': {},
     'check-validate': {},
+    'check-settle': {},
     post: { 'dry-run': flag, said: many, new: many },
     report: { 'model-not-chosen': flag },
     'check-draft': {},
@@ -2106,8 +2574,10 @@ export async function main(argv) {
   }
   if (positionals.length !== 1) throw new ReviewError(`${command} takes one path`);
   const path = resolve(positionals[0]);
+  if (command === 'check-scout') return checkScout(path);
   if (command === 'check-review') return checkReview(path);
   if (command === 'check-validate') return checkValidate(path);
+  if (command === 'check-settle') return checkSettle(path);
   if (command === 'post') return post(path, values);
   if (command === 'report') return report(path, values);
   return checkDraft(path);

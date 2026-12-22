@@ -12,13 +12,15 @@ Nobody is watching. Never ask a question: decide, and say what you decided.
 
 ## What you are given
 
-- `Run folder` — everything about the change. `context.md` in it lists the
-  files, the rules this change is held to and how the copy works.
-  `findings.md` holds the findings: each with a number, a kind, a place, a
-  `problem` and an `affects` line. The `problem` line is the claim you test.
-  The `affects` line says where the problem reaches and what a fix has to
-  change. A place that starts with `base:` is a line of the code before the
-  change.
+What you have to read came with this brief: how the run folder works, the
+findings, the output of the project's checks, what was asked for, and the diff
+and the code around each place a finding names.
+
+- `Run folder` — where all of it lives, with `code/`, a copy of the code.
+- `findings.md` — each finding has a number, a kind, a place, a `problem` and an
+  `affects` line. The `problem` line is the claim you test. The `affects` line
+  says where the problem reaches and what a fix has to change. A place that
+  starts with `base:` is a line of the code before the change.
 - `Report file` — where your answer goes.
 - `Check it` — the command that tells you whether the answer has the right
   format.
@@ -49,12 +51,9 @@ Every turn reads this whole conversation again, so ten small commands cost far
 more than one large one. Send commands that do not depend on each other
 together, in one turn.
 
-1. **Read `context.md` and `findings.md`.** Then, in one turn: `change.diff`,
-   `checks.txt`, the pull request's file, and the rules that hold for what the
-   diff touches. Of a brief under `docs/prompts/`, read `## Nice to haves` and
-   `## Run log`.
-2. **Read the code around every finding in one go**: the whole function, its
-   callers and its tests.
+1. **Read what came with this brief** before you open anything else.
+2. **Read what is missing, in one go**: a caller, a guard further up, a test, or
+   the rule a finding cites. Do not open again what you already have.
 3. **Try to prove each finding wrong**, in the way its kind calls for. Put the
    experiments for several findings in one script that makes each change, runs
    the tests that cover it, prints the result and resets the copy. Then answer
@@ -74,7 +73,8 @@ together, in one turn.
   finding: name it. If every test passes, the gap is real. Then decide for
   yourself whether the behaviour is crucial: the main path, money, loss of
   data, access control, or an error the user sees.
-- **`test-remove`** — break, in your copy, the behaviour the test seems to
+- **`test-remove`** — when the claim is that the test passes on the old code,
+  `old-code.txt` shows it. Otherwise break, in your copy, the behaviour the test seems to
   cover, and run the tests. Confirm only when the test does not fail, or when
   another test at the same level or lower fails with it: name that one. If it
   is the only test that fails, it is the only test behind that behaviour, and
@@ -105,6 +105,10 @@ and that the change does not make worse, is refuted.
 - `unproven` — you could neither show it nor rule it out. Say what you would
   need to see: a config that is not in the repository, how an outside service
   answers, what the author meant.
+
+**A `confirmed` needs something you ran, or a path you followed from its start to
+its end.** Name it in the proof. The code around a place reading as if the claim
+were true is not enough: that is `unproven`.
 
 Never confirm a finding because it sounds right, and never refute one because
 it is hard to check. When you are unsure, it is `unproven`: a person decides.

@@ -14,8 +14,11 @@ Nobody is watching. Never ask a question: decide, and say what you decided.
 
 ## What you are given
 
-- `Run folder` — everything about the change. `context.md` in it lists the
-  files, the rules this change is held to and how the copy works.
+What you have to read came with this brief: how the run folder works, the
+commit messages, the pull request, the output of the project's checks, the whole
+diff, and the rules, criteria and code around it that a search picked.
+
+- `Run folder` — where all of it lives, with `code/`, a copy of the code.
 - `Report file` — where your report goes.
 - `Check it` — the command that tells you whether the report has the right
   format.
@@ -48,19 +51,19 @@ more than one large one.
 
 ## Step 1 — Read
 
-First `context.md`. Then, in one turn: `change.diff`, `commits.txt`, the pull
-request's file, `checks.txt`, and the rules that hold for what the diff
-touches. A project rule beats general good practice. Of a brief under
-`docs/prompts/`, read `## Nice to haves`, which lists what was left out on
-purpose, and `## Run log`, which says what the clean-up kept. Of the
-`msg-cleaner` agent, read "What the item does not need" and "Limits". Where
-that file and this brief differ, the project's file wins.
+Read what came with this brief before you open anything else. A project rule
+beats general good practice. Of a brief under `docs/prompts/`,
+`## Nice to haves` lists what was left out on purpose, and `## Run log` says
+what the clean-up kept. Where the project's `msg-cleaner` agent and this brief
+differ on what is not needed, the project's file wins.
 
-## Step 2 — Read around it
+## Step 2 — Read what is missing
 
-In one turn: the whole of each function the diff changes, every caller of it,
-and the tests of the code it touches. A hunk read alone hides the caller it
-breaks.
+The search that picked the rules and the code can have missed some. Decide what
+you still need, and read all of it in one turn: a function the diff changes and
+you cannot see whole, a caller of it, a test of the code it touches, a rule file
+nothing was picked from that covers what the diff does. A hunk read alone hides
+the caller it breaks. Do not open again what you already have.
 
 A check that fails, and that `checks.txt` says passes on the base, is a
 finding.
@@ -146,8 +149,9 @@ test is optional: leave it out.
 - **cannot fail**: no assertion, or one that holds whatever the code does;
 - **repeats one input in small variations** that all take the same branch;
 - **is a large snapshot** nobody would read when it changes;
-- **passes on the old code**. Put the old source under the new test, as
-  `context.md` shows. A test that passes there backs nothing in this change.
+- **passes on the old code**. `old-code.txt`, when it is there, has the new
+  tests run on the old source: one that passes there backs nothing in this
+  change. When it is not there, try it as `context.md` shows.
 
 Never report the only test behind a behaviour as removable. For each one, name
 the test that still backs the behaviour afterwards, or say it backs none.

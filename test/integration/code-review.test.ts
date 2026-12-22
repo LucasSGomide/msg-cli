@@ -191,10 +191,31 @@ proof  No match for flag.
 Ran  nothing
 `;
 
+/** What the second validator says about the one finding the two disagree on. */
+const SETTLED = `F2  unproven
+proof  Still no caller found.
+
+Ran  nothing
+`;
+
+/** The scout's list, and the reviewer's prompt that comes back. */
+function scouted(run: Run, list = 'code  code/src/queue.js:1-3\n'): string {
+  writeFileSync(reportFile(run.text), list);
+  const result = review(['check-scout', run.record]);
+  expect(result.err).toBe('');
+  return result.out;
+}
+
 function roundOne(run: Run, text = FINDINGS) {
-  writeFileSync(reportFile(run.text), text);
+  writeFileSync(reportFile(scouted(run)), text);
   return review(['check-review', run.record]);
 }
+
+/** Everything a prompt tells its agent to print. */
+const packOf = (prompt: string) =>
+  [...prompt.matchAll(/^(\/\S+\/read-\S+\.md)$/gm)]
+    .map(([, path]) => readFileSync(path!, 'utf8'))
+    .join('');
 
 function bothRounds(run: Run) {
   const one = roundOne(run);
@@ -202,7 +223,10 @@ function bothRounds(run: Run) {
   writeFileSync(reportFile(one.out), ANSWERS);
   const two = review(['check-validate', run.record]);
   expect(two.err).toBe('');
-  return two;
+  writeFileSync(reportFile(two.out), SETTLED);
+  const three = review(['check-settle', run.record]);
+  expect(three.err).toBe('');
+  return three;
 }
 
 /** A pull request on a remote of its own, the way GitHub serves one. */
@@ -447,7 +471,7 @@ describe('the two rounds', () => {
       .map((name) => readFileSync(join(run.folder, name), 'utf8'))
       .join('\n');
     expect(all).toContain('F1  bug  src/queue.js:2');
-    for (const secret of ['must-fix', 'THE-EVIDENCE', run.record]) {
+    for (const secret of ['F1  must-fix', 'THE-EVIDENCE', run.record]) {
       expect(all).not.toContain(secret);
       expect(text).not.toContain(secret);
     }
@@ -457,14 +481,16 @@ describe('the two rounds', () => {
   it('throws a bad report out whole, and allows one more try', () => {
     change();
     const run = prepare(['feat/04-retry']);
-    const first = roundOne(run, FINDINGS.replace('`flag`', '`flagg`'));
+    const prompt = scouted(run);
+    writeFileSync(reportFile(prompt), FINDINGS.replace('`flag`', '`flagg`'));
+    const first = review(['check-review', run.record]);
     expect(first.code).toBe(1);
     expect(first.err).toContain('`flagg` is neither a place nor found in the code');
     // The next agent is not told what the first one wrote.
     expect(first.err.slice(first.err.indexOf('Run round one again'))).not.toContain('flagg');
-    expect(reportFile(first.err)).not.toBe(reportFile(run.text));
+    expect(reportFile(first.err)).not.toBe(reportFile(prompt));
 
-    writeFileSync(reportFile(run.text), FINDINGS); // the first agent, too late
+    writeFileSync(reportFile(prompt), FINDINGS); // the first agent, too late
     const second = review(['check-review', run.record]);
     expect(second.err).toContain('no report file was written');
     expect(second.err).toContain('failed twice');
@@ -478,7 +504,8 @@ describe('the two rounds', () => {
     change();
     const run = prepare(['feat/04-retry']);
     roundOne(run);
-    expect(roundOne(run).err).toContain('round one is over (passed)');
+    expect(review(['check-review', run.record]).err).toContain('round one is over (passed)');
+    expect(review(['check-scout', run.record]).err).toContain('the scout is done');
   });
 
   it('lets an agent check its own draft', () => {
@@ -488,12 +515,12 @@ describe('the two rounds', () => {
       writeFileSync(path, text);
       return review(['check-draft', path]);
     };
-    const path = reportFile(run.text);
+    const path = reportFile(scouted(run));
     expect(draft(path, FINDINGS.replace('queue.js:2', 'queue.js:9')).err).toContain(
       'F1: there is no',
     );
     expect(draft(path, FINDINGS).code).toBe(0);
-    const answer = reportFile(roundOne(run).out);
+    const answer = reportFile(review(['check-review', run.record]).out);
     expect(draft(answer, ANSWERS.replace('F3', 'F4')).err).toContain('a finding has no answer');
     expect(draft(answer, ANSWERS).code).toBe(0);
   });
@@ -506,6 +533,133 @@ describe('the two rounds', () => {
     expect(review(['report', run.record]).out).toBe(
       '**Confirmed:** none\n\n**Divergence:** none\n',
     );
+  });
+});
+
+describe('what each agent reads', () => {
+  it('copies the lines the scout picked, and names what it did not give', () => {
+    write('CLAUDE.md', '# Rules\n\nBe kind.\n');
+    write('src/worker.js', Array.from({ length: 40 }, (_, at) => `// row ${at + 1}\n`).join(''));
+    commit('project');
+    change();
+    const run = prepare(['feat/04-retry', '--goal', 'retry longer']);
+    expect(run.text).toContain('on the `light` tier');
+    const first = packOf(run.text);
+    expect(first).toContain('# Pick what the reviewer has to read');
+    expect(first).toContain('code/CLAUDE.md — 3 lines\n  1  # Rules');
+    expect(first).toContain('+  return n < 50;');
+
+    const list =
+      'code  code/src/worker.js:10-12\ncode  code/src/worker.js:12-13\ntest  code/none.js:1\n';
+    const prompt = scouted(run, list);
+    expect(prompt).toContain('on the `heavy` tier');
+    expect(prompt).toContain('Stated goal  retry longer');
+    const pack = packOf(prompt);
+    expect(pack).toMatch(/^=+ Your brief =+\n\n# Review one change/);
+    expect(pack).toContain('+  return n < 50;');
+    expect(pack).toContain(
+      '---- src/worker.js (40 lines)\n…\n10\t// row 10\n11\t// row 11\n12\t// row 12\n13\t// row 13\n…',
+    );
+    expect(pack).toContain('Rule files nothing was picked from:\n- code/CLAUDE.md');
+    expect(pack).toContain('- none.js:1-1 (not there)');
+  });
+
+  it('goes on without a list when the scout leaves none, and never without the step', () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    expect(review(['check-review', run.record]).err).toContain('run `check-scout` first');
+    const { out: text } = review(['check-scout', run.record]);
+    expect(text).toContain('The scout left no list');
+    expect(packOf(text)).toContain('+  return n < 50;');
+  });
+
+  it('keeps every file short enough to be printed whole', () => {
+    git('switch', '-q', '-c', 'feat/04-retry');
+    write('src/long.js', `${'x'.repeat(70)}\n`.repeat(3000));
+    commit('long');
+    const prompt = scouted(prepare(['feat/04-retry']));
+    const files = [...prompt.matchAll(/^(\/\S+\/read-\S+\.md)$/gm)].map(([, path]) => path!);
+    expect(files.length).toBeGreaterThan(5);
+    for (const path of files) expect(readFileSync(path).length).toBeLessThanOrEqual(28_000);
+  });
+
+  it('gives the validator the code around each place, in the version it names', () => {
+    change();
+    const { out: prompt } = roundOne(prepare(['feat/04-retry']));
+    expect(prompt).toContain('on the `standard` tier');
+    const pack = packOf(prompt);
+    expect(pack).toContain('F1  bug  src/queue.js:2');
+    expect(pack).toContain('---- src/queue.js (3 lines)\n1\texport function retry(n) {');
+    expect(pack).toContain('---- base:src/old.js (2 lines)');
+    expect(pack).toContain('2\texport const unused = 2;');
+  });
+
+  it("runs the change's tests on the old code", () => {
+    write('test/run.sh', 'true\n');
+    write('src/gone.js', 'old\n');
+    commit('tests');
+    git('switch', '-q', '-c', 'feat/04-retry');
+    write('src/queue.js', 'new\n');
+    write('src/extra.js', 'new\n');
+    git('rm', '-q', 'src/gone.js');
+    write('test/run.sh', 'cat src/queue.js; ls src; echo ran\n');
+    commit('feat: more');
+    const { folder } = prepare(['feat/04-retry', '--check', 'sh test/run.sh']);
+    const old = readFileSync(join(folder, 'old-code.txt'), 'utf8');
+    expect(old).toContain('return n < 5;');
+    expect(old).toContain('gone.js');
+    expect(old).not.toContain('extra.js');
+    expect(old).toContain('ran');
+    expect(readFileSync(join(folder, 'code/src/queue.js'), 'utf8')).toBe('new\n');
+  });
+});
+
+describe('the settling round', () => {
+  const upToSettling = () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    writeFileSync(reportFile(roundOne(run).out), ANSWERS);
+    return { run, two: review(['check-validate', run.record]) };
+  };
+
+  it('asks the strongest model only what the two disagree on, and takes its answer', () => {
+    const { run, two } = upToSettling();
+    expect(two.out).toContain('on the `heavy` tier');
+    const pack = packOf(two.out);
+    expect(pack).toContain('F2  bug  base:src/old.js:2');
+    expect(pack).not.toContain('F1  bug');
+    // It is not told that somebody already answered, nor what.
+    for (const secret of ['A caller may live elsewhere', 'THE-EVIDENCE']) {
+      expect(pack + two.out).not.toContain(secret);
+    }
+    expect(review(['report', run.record]).err).toContain('the settling round is still open');
+
+    writeFileSync(
+      reportFile(two.out),
+      'F2  confirmed  must-fix\nproof  Found one.\nRan  nothing\n',
+    );
+    expect(review(['check-settle', run.record]).out).toContain('3 confirmed, 0 divergence');
+    expect(review(['report', run.record]).out).toContain('**Confirmed:** 2 must-fix, 1 remove');
+  });
+
+  it('keeps the other findings when it fails twice', () => {
+    const { run } = upToSettling();
+    expect(review(['check-settle', run.record]).err).toContain('Run the settling round again');
+    const last = review(['check-settle', run.record]);
+    expect(last.code).toBe(0);
+    expect(last.out).toContain('2 confirmed, 1 divergence');
+    const { out: text } = review(['report', run.record]);
+    expect(text).toContain('**Not settled:**');
+    expect(text).toContain('**Confirmed:** 1 must-fix, 1 remove');
+  });
+
+  it('is skipped when the two agree', () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    const agreed = ANSWERS.replace('F2  unproven', 'F2  confirmed  must-fix');
+    writeFileSync(reportFile(roundOne(run).out), agreed);
+    expect(review(['check-validate', run.record]).out).toContain('3 confirmed, 0 divergence');
+    expect(review(['report', run.record]).code).toBe(0);
   });
 });
 
@@ -522,7 +676,7 @@ describe('report', () => {
 **Divergence:** 1
 
 - **F2 · bug · \`base:src/old.js:2\`** — A caller of \`unused\` stops working.
-  - Reviewer \`must-fix\`, validator \`unproven\`: A caller may live elsewhere.
+  - Reviewer \`must-fix\`, validator \`unproven\`: Still no caller found.
 `);
     expect(existsSync(run.folder)).toBe(false);
   });
