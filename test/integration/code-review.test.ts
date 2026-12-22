@@ -383,6 +383,15 @@ describe('prepare', () => {
     expect(context).toContain('`code/docs/tasks/12-pay/01-one.md` — a task file of item 12');
   });
 
+  it('reads the checks from a project.yml that the user keeps out of git', () => {
+    write('package.json', '{"scripts":{"test":"node test.js"}}');
+    commit('project');
+    change();
+    write('project.yml', 'autopilot:\n  checks: ["echo from-manifest"]\n');
+    const { text } = prepare(['feat/04-retry']);
+    expect(text).toContain('Checks      echo from-manifest: exit 0\n');
+  });
+
   it('keeps secrets out of the checks and their output, and stops one that hangs', () => {
     change();
     const env = { MY_TOKEN: 'abcdefgh12345' };
