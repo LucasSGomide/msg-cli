@@ -83,6 +83,7 @@ describe('init', () => {
       '.claude/skills/msg-autopilot/brief-template.md',
       '.claude/skills/msg-brainstorm/SKILL.md',
       '.claude/skills/msg-code-review/SKILL.md',
+      '.claude/skills/msg-code-review/review.mjs',
       '.claude/skills/msg-code-review/reviewer-brief.md',
       '.claude/skills/msg-code-review/validator-brief.md',
       '.claude/skills/msg-commit/SKILL.md',

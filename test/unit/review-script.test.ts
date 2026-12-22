@@ -1,0 +1,249 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { DEFAULT_AUTOPILOT, readAutopilot } from '../../src/core/autopilot';
+import { describeSkills } from '../../src/core/description';
+import { HARNESSES, getHarness } from '../../src/core/harness';
+import { SKILLS_DIR } from '../../src/core/templates';
+import { DEFAULT_TIER_MODELS } from '../../src/core/tiers';
+import {
+  buildReview,
+  checkPlaces,
+  commandList,
+  countSentences,
+  diffAnchor,
+  looksSecret,
+  parseAnswers,
+  parsePlace,
+  parseReview,
+  parseTarget,
+  readManifest,
+  sortFindings,
+} from '../../templates/skills/msg-code-review/review.mjs';
+
+const folder = join(SKILLS_DIR, 'msg-code-review');
+const file = (name: string) => readFileSync(join(folder, name), 'utf8');
+
+const finding = (over = {}) => ({
+  id: 'F1',
+  group: 'must-fix',
+  kind: 'bug',
+  place: 'a.txt:1',
+  problem: 'It breaks.',
+  affects: 'All of it.',
+  evidence: 'seen',
+  ...over,
+});
+
+describe('msg-code-review as installed', () => {
+  it.each(HARNESSES)('ships its script beside SKILL.md, unchanged, for %s', (harness) => {
+    const entries = describeSkills(['msg-code-review'], harness);
+    expect(entries.map(({ path }) => path.split('/').at(-1))).toEqual([
+      'SKILL.md',
+      'review.mjs',
+      'reviewer-brief.md',
+      'validator-brief.md',
+    ]);
+    expect(entries[1]!.candidates[0]).toBe(file('review.mjs'));
+  });
+
+  it.each(HARNESSES)('names the heavy tier and its %s model', (harness) => {
+    const text = getHarness(harness).renderSkill(file('SKILL.md'));
+    expect(text).toContain(`| \`heavy\` | \`${DEFAULT_TIER_MODELS[harness].heavy}\` |`);
+    expect(text.match(/at the `heavy` tier/g)).toHaveLength(2);
+  });
+
+  it('accepts the example report and answer of the two briefs', () => {
+    const example = (name: string) =>
+      /```\n(Feature[\s\S]*?|F1 {2}confirmed[\s\S]*?)```/.exec(file(name))![1]!;
+    expect(parseReview(example('reviewer-brief.md')).errors).toEqual([]);
+    expect(parseAnswers(example('validator-brief.md'), ['F1', 'F2', 'F3', 'F4']).errors).toEqual(
+      [],
+    );
+  });
+});
+
+describe('parseTarget', () => {
+  it.each([
+    [undefined, { kind: 'worktree' }],
+    ['#12', { kind: 'pull', ask: '12', number: 12 }],
+    ['https://github.com/a/b/pull/12/files', { kind: 'pull', number: 12 }],
+    ['feat/04-x', { kind: 'branch', name: 'feat/04-x' }],
+    ['a..b', { kind: 'range', base: 'a', head: 'b', fromMergeBase: false }],
+    ['v1.2...', { kind: 'range', base: 'v1.2', head: 'HEAD', fromMergeBase: true }],
+  ])('reads %s', (text, expected) => {
+    expect(parseTarget(text)).toMatchObject(expected);
+  });
+});
+
+describe('the manifest', () => {
+  it.each([
+    'checks: [npm test, npm run typecheck] # both',
+    'checks: [npm test, "node -e \'a, b\'"]',
+    'checks: make check',
+    'ending: leave-branches',
+  ])('reads `%s` as msg check does', (line) => {
+    const text = `areas:\n  Naming: docs/naming.md\n\nautopilot:\n  ${line}\n`;
+    const read = readAutopilot(text);
+    const expected = read.ok ? read.settings.checks : DEFAULT_AUTOPILOT.checks;
+    const manifest = readManifest(text);
+    expect(commandList(manifest.autopilot!.checks ?? '')).toEqual(expected);
+    expect(manifest.areas).toEqual({ Naming: 'docs/naming.md' });
+  });
+
+  it('refuses a list it cannot read', () => {
+    expect(() => commandList('[npm test')).toThrow(/not a list/);
+  });
+});
+
+describe('parseReview', () => {
+  const report = (block: string) => `Feature  x\nRan  nothing\n${block}`;
+  const good = 'F1  remove  mvp  a.txt:1\nproblem  p\naffects  a\nevidence  e\n';
+
+  it.each([
+    ['F1  optional  mvp  a.txt:1\nproblem  p\naffects  a\nevidence  e', /group/],
+    ['F1  remove  style  a.txt:1\nproblem  p\naffects  a\nevidence  e', /kind/],
+    ['F1  remove  mvp  a.txt\nproblem  p\naffects  a\nevidence  e', /place/],
+    ['F2  remove  mvp  a.txt:1\nproblem  p\naffects  a\nevidence  e', /numbered/],
+    ['F1  remove  mvp  a.txt:1\nproblem  p\naffects  a', /no `evidence`/],
+    ['F1  remove  mvp  a.txt:1\nproblem  One. Two.\naffects  a\nevidence  e', /one sentence/],
+    ['F1  remove  mvp  a.txt:1\nproblem  p\nwrapped\naffects  a\nevidence  e', /no field/],
+    [`${good}findings none`, /both/],
+    ['', /neither/],
+  ])('refuses %j', (block, message) => {
+    const { errors } = parseReview(report(block));
+    expect(errors.map(({ text }) => text).join('\n')).toMatch(message);
+  });
+
+  it('counts sentences without tripping on names and abbreviations', () => {
+    expect(countSentences('When `a. B` fails, e.g. On retry, it stops.')).toBe(1);
+    expect(countSentences('It fails at 1.5 seconds.')).toBe(1);
+    expect(countSentences('It fails. Then it hangs.')).toBe(2);
+  });
+});
+
+describe('parseAnswers', () => {
+  it.each([
+    ['F1  confirmed\nproof  p', /no group/],
+    ['F1  refuted', /no `proof`/],
+    ['F1  refuted\nproof  p\nF1  refuted\nproof  p', /twice/],
+    ['F1  refuted\nproof  p\nF9  refuted\nproof  p', /no finding has/],
+    ['', /no answer/],
+  ])('refuses %j', (text, message) => {
+    expect(
+      parseAnswers(text, ['F1'])
+        .errors.map((error) => error.text)
+        .join('\n'),
+    ).toMatch(message);
+  });
+});
+
+describe('sortFindings', () => {
+  it.each([
+    ['must-fix', 'confirmed', 'must-fix', 'confirmed'],
+    ['remove', 'confirmed', 'remove', 'confirmed'],
+    ['must-fix', 'confirmed', 'optional', 'divergence'],
+    ['must-fix', 'confirmed', 'remove', 'divergence'],
+    ['must-fix', 'refuted', '', 'divergence'],
+    ['must-fix', 'unproven', '', 'divergence'],
+    ['remove', 'confirmed', 'must-fix', 'divergence'],
+    ['remove', 'confirmed', 'optional', 'nowhere'],
+    ['remove', 'refuted', '', 'nowhere'],
+    ['remove', 'unproven', '', 'nowhere'],
+  ])('%s, then %s %s → %s', (group, answer, second, where) => {
+    const sorted = sortFindings(
+      [finding({ group })],
+      [{ id: 'F1', answer, group: second, proof: 'p' }],
+    );
+    expect(sorted.confirmed).toEqual(where === 'confirmed' ? ['F1'] : []);
+    expect(sorted.divergence).toEqual(where === 'divergence' ? ['F1'] : []);
+  });
+});
+
+it('knows a file that looks like a secret', () => {
+  for (const path of ['.env', 'a/.env.local', 'key.pem', 'id_ed25519', 'credentials.json']) {
+    expect(looksSecret(path), path).toBe(true);
+  }
+  for (const path of ['.env.example', '.envrc.md', 'src/secrets.ts', 'monkey.ts']) {
+    expect(looksSecret(path), path).toBe(false);
+  }
+});
+
+describe('places in a real diff', () => {
+  let dir: string;
+  let code: { dir: string; env: Record<string, string>; base: string; head: string };
+  const numbered = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, index) => `line ${from + index}\n`).join('');
+
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), 'msg-review-places-'));
+    const git = (...args: string[]) => {
+      const who = [
+        '-c',
+        'user.name=t',
+        '-c',
+        'user.email=t@localhost',
+        '-c',
+        'commit.gpgsign=false',
+      ];
+      const result = spawnSync('git', [...who, ...args], { cwd: dir, encoding: 'utf8' });
+      if (result.status !== 0) throw new Error(result.stderr);
+      return result.stdout.trim();
+    };
+    const commit = () => {
+      git('add', '-A');
+      git('commit', '-q', '-m', 'x');
+      return git('rev-parse', 'HEAD');
+    };
+    git('init', '-q');
+    writeFileSync(join(dir, 'a.txt'), numbered(1, 40));
+    writeFileSync(join(dir, 'moved.txt'), numbered(1, 40));
+    writeFileSync(join(dir, 'gone.txt'), numbered(1, 3));
+    const base = commit();
+    // Line 20 changes, lines 30 and 31 go.
+    writeFileSync(
+      join(dir, 'a.txt'),
+      `${numbered(1, 19)}changed\n${numbered(21, 29)}${numbered(32, 40)}`,
+    );
+    renameSync(join(dir, 'moved.txt'), join(dir, 'new name.txt'));
+    writeFileSync(join(dir, 'new name.txt'), `${numbered(1, 40)}tail\n`);
+    rmSync(join(dir, 'gone.txt'));
+    code = { dir, env: {}, base, head: commit() };
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it.each([
+    ['a changed line', 'a.txt:20', { path: 'a.txt', line: 20, side: 'RIGHT' }],
+    ['a line beside one', 'a.txt:22', { path: 'a.txt', line: 22, side: 'RIGHT' }],
+    ['a line far from any', 'a.txt:5', null],
+    ['a range that leaves the diff', 'a.txt:1-20', { start_line: 17, line: 20, side: 'RIGHT' }],
+    ['a removed range', 'base:a.txt:30-31', { start_line: 30, line: 31, side: 'LEFT' }],
+    ['a kept line of the old version', 'base:a.txt:29', null],
+    ['a removed file', 'gone.txt:2', { path: 'gone.txt', line: 2, side: 'LEFT' }],
+    ['a renamed file', 'new name.txt:41', { path: 'new name.txt', line: 41, side: 'RIGHT' }],
+  ])('anchors %s', (_what, place, expected) => {
+    const anchor = diffAnchor(code, parsePlace(place)!);
+    if (expected) expect(anchor).toMatchObject(expected);
+    else expect(anchor).toBeNull();
+  });
+
+  it('puts a finding outside the diff in the body, with its place in front', () => {
+    const built = buildReview(code, [{ finding: finding({ place: 'a.txt:5' }), proof: 'p' }]);
+    expect(built.comments).toEqual([]);
+    expect(built.body).toMatch(/^\*\*`a\.txt:5`\*\*\n\n<!-- msg-code-review -->\n\n## Problem/);
+  });
+
+  it('looks up each place and each name', () => {
+    const wrong = (over: object) => checkPlaces(code, [finding(over)]).map(({ text }) => text);
+    expect(wrong({ place: 'a.txt:38' })).toEqual([]);
+    expect(wrong({ place: 'a.txt:41' })).toHaveLength(1);
+    expect(wrong({ place: 'none.txt:1' })).toHaveLength(1);
+    expect(wrong({ affects: '`a.txt:20-22`, `gone.txt`, `changed`, `line 30`' })).toEqual([]);
+    expect(wrong({ affects: '`a.txt:1-99`' })).toHaveLength(1);
+    expect(wrong({ problem: '`Changed` is not how it is spelled.' })).toHaveLength(1);
+  });
+});
