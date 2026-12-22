@@ -250,16 +250,17 @@ request, a branch, or the current branch against its target. The session that
 runs it reviews nothing itself, because it may have written the change. It
 spawns two fresh agents, one after the other:
 
-1. A **reviewer** tries to break the change, then judges its tests both ways —
-   crucial behaviour with no test, and tests that prove no behaviour — and its
-   scope, its security and the project's rules.
+1. A **reviewer** looks for what must change — bugs, security issues, broken
+   project rules, crucial behaviour with no test — and for what can be removed.
+   It reports no optional change.
 2. A **validator** gets each finding without the reviewer's proof and tries to
    refute it. It answers `confirmed`, `refuted` or `unproven`, with its own
    proof.
 
-You get one report, after both rounds. Given a pull request, the skill posts
-the must-fixes and removals both agents agree on as one comment review; the
-rest waits for your call. It edits no code. The skill is portable:
+Given a pull request, the skill posts the must-fixes and removals both agents
+agree on as one comment review, and replaces the one an earlier run left there.
+The report after both rounds is short: which comments were posted, and each
+must-fix the two agents disagree on. It edits no code. The skill is portable:
 `msg init --shape skills-only --skills msg-code-review` installs it alone.
 
 ## If your project uses a formatter
