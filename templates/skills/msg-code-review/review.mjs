@@ -672,11 +672,15 @@ export function commandList(value) {
  * @param {string} folder
  * @param {string[]} named
  * @param {string[]} files The changed files.
+ * @param {string} repo Where `project.yml` is read when the change has none,
+ *   because the user keeps it out of git.
  */
-export function findChecks(folder, named, files) {
+export function findChecks(folder, named, files, repo) {
   if (named.length > 0) return { commands: named, from: 'the --check options' };
-  const manifest = join(folder, 'project.yml');
-  if (existsSync(manifest)) {
+  const manifest = [folder, repo]
+    .map((dir) => join(dir, 'project.yml'))
+    .find((path) => existsSync(path));
+  if (manifest) {
     const listed = commandList(
       readManifest(readFileSync(manifest, 'utf8')).autopilot?.checks ?? '',
     );
@@ -1049,7 +1053,7 @@ export async function prepare(words, options, cwd = process.cwd()) {
  */
 async function tryChecks(code, copy, record, files, options, minutes) {
   const borrowed = borrowDependencies(code.dir, copy);
-  const { commands, from } = findChecks(copy, options.check ?? [], files);
+  const { commands, from } = findChecks(copy, options.check ?? [], files, code.dir);
   const setup = options.setup ?? [];
   /** @type {string[]} */
   const notes = [];
