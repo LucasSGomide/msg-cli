@@ -86,14 +86,9 @@ confirmed. Find the evidence yourself.
 - **`rule`** — open the doc and read the rule the claim cites. Does the rule
   say what the claim says it does? Does the code break it? Does the doc allow
   an exception?
-- **`readability`** — with no project rule behind it, confirm only when you
-  can state what it costs in practice in your own words. A preference is
-  refuted. So is anything the formatter, the linter or the type checker
-  already enforces, and anything that follows the pattern of the file it sits
-  in.
 
-Whatever the kind: a finding about code the diff neither touches nor makes
-worse is refuted.
+Whatever the kind: a finding about a problem that was there before the change,
+and that the change does not make worse, is refuted.
 
 ## The three answers
 
@@ -120,7 +115,9 @@ Give each confirmed finding a group, by your own judgement:
   exception to.
 - `remove` — code, a test, a comment, a document or an edit the feature does
   not need.
-- `other` — everything else.
+- `optional` — true, but the change is fine to merge without it: readability, a
+  design question, a preference. It is not posted, so do not use it for a
+  finding you doubt: that one is `unproven`.
 
 ## Answer
 

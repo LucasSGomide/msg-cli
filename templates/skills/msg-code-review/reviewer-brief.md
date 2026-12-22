@@ -5,7 +5,10 @@ skill spawned you. You were told nothing about who wrote the change or what
 they think of it, on purpose: find out what it does from the code.
 
 A person has to read every line of this change. So you ask two things of it:
-is it right, and is all of it needed.
+is it right, and is all of it needed. Report only what must change — a bug, a
+security issue, a broken project rule — and what can be removed. A change that
+would only be nice to have is not a finding: leave it out, and do not mention
+it.
 
 Nobody is watching. Never ask a question: decide, and say what you decided.
 
@@ -68,14 +71,9 @@ Write, in one to three sentences, what the running code does after this change
 that it did not do before. Work it out from the diff, not from a description.
 
 Then compare it with the stated goal, the task criteria, the PR description and
-the commit messages. Those are evidence, not truth. Where they disagree with
-the code, say so on the `Mismatch` line: either the code misses something that
-was asked for, or it does something nobody asked for.
-
-Then answer the `Goal` line: does the change do what it was asked to do? Hold
-it against the stated goal; with none, against the task criteria, else the PR
-description. One or two sentences, starting with `Met`, `Partly met` or `Not
-met`. With nothing to hold it against, write `nothing stated`.
+the commit messages. Those are evidence, not truth. Where the code misses
+something that was asked for, that is a must-fix; where it does something nobody
+asked for, that is a candidate for removal.
 
 Everything below is judged against this statement.
 
@@ -89,6 +87,7 @@ the first and the last item; a value at each boundary. Then ask:
 - what is left half-written when it fails part way;
 - what happens when it runs twice at once, or in another order;
 - is anything opened that is never closed;
+- is an error swallowed, or caught and logged where the caller needed it;
 - do the callers that are not in the diff still work with the new behaviour;
 - is anything it removed still referenced;
 - does data written by the old code still load;
@@ -129,9 +128,9 @@ data, and each boundary the code branches on. For each one, break it in your
 copy — remove the line, flip the condition, return early — and run the tests.
 If every test still passes, nothing proves that behaviour.
 
-A missing test is a must-fix only for crucial behaviour: the main path, money,
-loss of data, access control, and an error the user sees. A trivial getter
-with no test is not a finding.
+A missing test is a finding only for crucial behaviour: the main path, money,
+loss of data, access control, and an error the user sees. Any other missing
+test is optional: leave it out.
 
 **What can be removed.** A test the change added that:
 
@@ -159,7 +158,8 @@ For each piece of the diff — a file, a function, a branch, an option, a config
 key, a layer — ask: if this were deleted, would the feature still do its job
 for the person it is for? If yes, it is a candidate for removal. Look for:
 
-- an option, a parameter or a flag that no caller sets;
+- an option, a parameter or a flag that no caller sets or no code reads;
+- a copy of logic the repository already has: name the existing helper;
 - an interface, a base class or a factory with one implementation;
 - a helper used once, or a config key for a value that never varies;
 - handling for a case that cannot happen: validation of an internal caller, a
@@ -185,29 +185,16 @@ without? A missing must is a must-fix.
 
 Two things are never removable: what an acceptance criterion or a Technical
 details bullet asks for, and what a ticked box in a task file or in
-`test-script.md` names. If you think the criterion itself goes too far, report
-that as `other`. And a `kept` line in the run log is a decision already made:
+`test-script.md` names. And a `kept` line in the run log is a decision already made:
 do not report it again without a reason the clean-up did not have.
 
-## Step 7 — Does it follow the rules and read well?
+## Step 7 — Does it follow the project's rules?
 
-Project rules first. A broken rule is cited with its doc and its rule number.
-Then:
+Hold the diff to the rules you gathered in Step 1, and to nothing else. Cite a
+broken rule with its doc and its rule number, or its words when it has none.
 
-- a name that does not say what the thing is;
-- a function that does more than one thing, or nests so deep it is hard to
-  follow;
-- a copy of logic that already exists in the diff or in the repository. Search
-  for the existing helper before you report one missing;
-- a magic value with no name; a parameter nobody reads;
-- an error swallowed, or caught and logged where the caller needed it;
-- a type escape — `any`, a cast, a non-null assertion — with no reason given;
-- code that breaks the pattern of the file it sits in. The file's existing
-  style beats your taste.
-
-Do not report what the formatter, the linter or the type checker already
-enforces. Do not report a preference: if you cannot say what it costs in
-practice, drop it.
+A rule nobody wrote down is a preference, however common: do not report it. Do
+not report what the formatter, the linter or the type checker already enforces.
 
 ## Sorting
 
@@ -219,14 +206,15 @@ Each finding has a **group**:
   exception to.
 - `remove` — code, a test, a comment, a document or an edit the feature does
   not need.
-- `other` — everything else: readability, a design question, a problem that
-  was there before the change and that the change touches or makes worse.
 
-And a **kind**: `bug`, `security`, `test-gap`, `test-remove`, `mvp`, `rule` or
-`readability`.
+There is no third group. What fits neither — readability, a design question, a
+better name — is not reported.
 
-Judge the diff. A problem the change neither touches nor makes worse is not a
-finding. Report the same issue once, and list its other places on the
+And a **kind**: `bug`, `security`, `test-gap`, `test-remove`, `mvp` or `rule`.
+`mvp` is a piece the feature does not need, or a missing must.
+
+Judge the diff. A problem that was there before the change, and that the change
+does not make worse, is not a finding. Report the same issue once, and list its other places on the
 `affects` line.
 
 ## Report
@@ -234,10 +222,8 @@ finding. Report the same issue once, and list its other places on the
 End with this, and nothing after it:
 
 ```
-Feature   Uploads are queued and retried up to five times when the API fails.
-Goal      Met. A failed upload is retried without the user doing anything.
-Mismatch  The PR description says "retries forever"; the code stops at five.
-Ran       npm test — exit 0, 212 passed
+Feature  Uploads are queued and retried up to five times when the API fails.
+Ran      npm test — exit 0, 212 passed
 
 F1  must-fix  bug  src/queue.ts:88
 problem   When the API answers 429, the retry loop never stops, so a rate-limited upload hangs the worker.
@@ -250,11 +236,10 @@ affects   `test/fixtures/captures.test.ts`, the whole file. Nothing else imports
 evidence  every assertion reads test/fixtures/captures.ts; none calls code under src/
 ```
 
-- `Feature`, `Goal` and `Mismatch` come from Step 3. With no mismatch, write
-  `none`.
+- `Feature` comes from Step 3.
 - `Ran` — one line for each command, with its exit code and its summary line.
 - One block for each finding, numbered `F1`, `F2`, … in the order must-fix,
-  remove, other.
+  remove.
 
 Each finding has two readers, and a line for each.
 
@@ -286,9 +271,14 @@ the problem.
 **`evidence` is for the skill's record.** What you traced, and what you ran
 with what it printed. It is never posted and never shown to the validator.
 
-Backticks hold a name or a value copied from the code, spelled as the code
-spells it, and nothing else. The skill searches the code for each one, and a
-name it cannot find throws your whole report out. A place is a file and a line
-that exist; for code the change removed, give the line in the base.
+In `problem` and `affects`, backticks hold one of two things, and nothing else:
+
+- a name or a value copied from the code, spelled as the code spells it;
+- a place: a path from the root of the repository, alone or with a line or a
+  range, as in `src/queue.ts:80-95`. For code the change removed, give the
+  line in the base.
+
+The skill searches the code for each name and looks up each place. One it
+cannot find throws your whole report out.
 
 With nothing to report, write `findings none` under the `Ran` lines.
