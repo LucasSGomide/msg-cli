@@ -37,7 +37,8 @@ Addressing feedback is not new work: it belongs on the branch of the pull reques
 7. In a stack, a fix goes on the pull request of the comment, unless a higher one
    rewrites the same lines: then on that one. It reaches the pull requests above
    by merging, never by rebasing.
-8. Threads are never resolved. That is for the reviewer.
+8. The thread of an addressed comment is resolved after the reply. One that was not
+   addressed, or is not a problem, stays open for the reviewer.
 9. The branch guard lets this skill edit without creating a branch, but only on
    the branches of the pull request or stack it checked out. `main` stays guarded.
 10. The mechanical steps go in `review.mjs`. The skill is portable, for both
