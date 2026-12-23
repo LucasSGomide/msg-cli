@@ -31,16 +31,16 @@ It is its own slice because it edits text inside a file that someone else owns, 
 
 ## Acceptance criteria
 
-- [ ] `(integration)` an older released instructions section in `CLAUDE.md` and in `AGENTS.md` gets the current text before and after the areas, and the areas and the owner's text after them stay byte for byte
-- [ ] `(integration)` everything outside the markers stays byte for byte, in a file with LF and in a file with CRLF line endings, and the replaced section keeps the line endings it had, and a file that is not valid UTF-8 is kept and reported
-- [ ] `(integration)` a section with one word changed before the areas, or one after them, is kept byte for byte and reported with the way to take msg's version
-- [ ] `(unit)` a section whose first part is of one released version and whose second part is of another counts as edited
-- [ ] `(unit)` a `Makefile` section that matches an older released version is replaced as a whole, and one with a changed line counts as edited
-- [ ] `(unit)` a start marker with no end marker behind it counts as edited
-- [ ] `(integration)` a file without the markers and a missing file are not changed or created, and the report names `msg init` for each; when these are the only lines, the run exits 0 and says there is nothing to do
-- [ ] `(integration)` `--dry-run` prints the same lines and changes nothing on disk, and a second run after the real one has nothing to do
-- [ ] `(integration)` `msg uninstall` after the update removes the updated section and leaves the owner's text around it
-- [ ] `(read)` the update part of `src/usage.ts` says that the msg sections in shared files are updated too, and that an edited one stays
+- [x] `(integration)` an older released instructions section in `CLAUDE.md` and in `AGENTS.md` gets the current text before and after the areas, and the areas and the owner's text after them stay byte for byte
+- [x] `(integration)` everything outside the markers stays byte for byte, in a file with LF and in a file with CRLF line endings, and the replaced section keeps the line endings it had, and a file that is not valid UTF-8 is kept and reported
+- [x] `(integration)` a section with one word changed before the areas, or one after them, is kept byte for byte and reported with the way to take msg's version
+- [x] `(unit)` a section whose first part is of one released version and whose second part is of another counts as edited
+- [x] `(unit)` a `Makefile` section that matches an older released version is replaced as a whole, and one with a changed line counts as edited
+- [x] `(unit)` a start marker with no end marker behind it counts as edited
+- [x] `(integration)` a file without the markers and a missing file are not changed or created, and the report names `msg init` for each; when these are the only lines, the run exits 0 and says there is nothing to do
+- [x] `(integration)` `--dry-run` prints the same lines and changes nothing on disk, and a second run after the real one has nothing to do
+- [x] `(integration)` `msg uninstall` after the update removes the updated section and leaves the owner's text around it
+- [x] `(read)` the update part of `src/usage.ts` says that the msg sections in shared files are updated too, and that an edited one stays
 
 ## References
 

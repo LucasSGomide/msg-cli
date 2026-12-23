@@ -42,7 +42,8 @@ update options
   --dry-run       print the plan and write nothing
 
   Only files msg installed are replaced. A hook or sync engine you have edited is
-  named and left as it is.
+  named and left as it is. The msg sections in shared files (CLAUDE.md, AGENTS.md
+  and the Makefile) are updated too, and one you have edited stays.
 
 uninstall options
   --harness <h>   claude, codex, or claude,codex (normally read from project.yml;
