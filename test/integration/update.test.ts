@@ -17,7 +17,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { init } from '../../src/commands/init';
 import { uninstall } from '../../src/commands/uninstall';
 import { update } from '../../src/commands/update';
-import { getHarness } from '../../src/core/harness';
+import { getHarness, HARNESSES, type Harness } from '../../src/core/harness';
+import { readProjectTemplate } from '../../src/core/templates';
 
 const VERSION = '9.9.9';
 const ENGINE = 'scripts/roadmap-sync.mjs';
@@ -344,6 +345,130 @@ describe('update', () => {
       `error: this project is on msg ${recorded}, newer than the ${running} that is running — update msg first`,
     ]);
     expect(snapshot(root)).toEqual(before);
+  });
+});
+
+describe('update on the msg sections in shared files', () => {
+  const AREAS = '- **Design** — `docs/design.md`\n- **Naming** — `docs/naming.md`';
+  const EDITED =
+    "you changed the msg section — to take msg's version, delete it, markers included, and run msg init";
+  const ABSENT = 'no msg section here — run msg init to add it';
+
+  const render = (template: string, harness: Harness, areas: string): string =>
+    getHarness(harness).renderText(template).trim().replace('{{areas}}', areas);
+  const oldSection = (harness: Harness = 'claude', areas = AREAS): string =>
+    render(released('claude-block.md'), harness, areas);
+  const currentSection = (harness: Harness = 'claude', areas = AREAS): string =>
+    render(readProjectTemplate('claude-block.md'), harness, areas);
+  const crlf = (text: string): string => text.replaceAll('\n', '\r\n');
+
+  it("replaces the text around the areas and keeps the owner's text after them", async () => {
+    const root = await scaffolded();
+    const areas = '- **Billing** — `docs/billing.md`\n\n**My rules**\n\n- Ask me  \n\n\n- Twice';
+    for (const harness of HARNESSES) {
+      write(root, getHarness(harness).instructionsPath, `${oldSection(harness, areas)}\n`);
+    }
+
+    const result = update({ root }, VERSION);
+
+    expect(result.out).toEqual([
+      '  updated CLAUDE.md',
+      '  updated AGENTS.md',
+      `  ${VERSION} → ${VERSION}`,
+    ]);
+    for (const harness of HARNESSES) {
+      expect(read(root, getHarness(harness).instructionsPath)).toBe(
+        `${currentSection(harness, areas)}\n`,
+      );
+    }
+  });
+
+  it.each([
+    ['LF', (text: string) => text],
+    ['CRLF', crlf],
+  ])(
+    'keeps every byte outside the markers and %s line endings inside',
+    async (_ending, endings) => {
+      const root = await scaffolded();
+      const around = (section: string): string =>
+        `# Mine\r\n\n\n${endings(section)} same line\n\r\n## After\r\nno newline at the end`;
+      write(root, 'CLAUDE.md', around(oldSection()));
+
+      update({ root }, VERSION);
+
+      expect(read(root, 'CLAUDE.md')).toBe(around(currentSection()));
+    },
+  );
+
+  it('keeps a file that is not valid UTF-8', async () => {
+    const root = await scaffolded();
+    const bytes = Buffer.concat([Buffer.from([0xe9, 0x0a]), Buffer.from(oldSection())]);
+    writeFileSync(join(root, 'CLAUDE.md'), bytes);
+
+    const result = update({ root }, VERSION);
+
+    expect(result.out).toContain('  kept    CLAUDE.md — msg cannot read it as UTF-8 text');
+    expect(readFileSync(join(root, 'CLAUDE.md')).equals(bytes)).toBe(true);
+  });
+
+  it.each([
+    ['before', 'Read it before', 'Read it after'],
+    ['after', 'fail on a stale table', 'fail on an old table'],
+  ])('keeps a section with a word changed %s the areas', async (_part, from, to) => {
+    const root = await scaffolded();
+    const edited = oldSection().replace(from, to);
+    expect(edited).not.toBe(oldSection());
+    write(root, 'CLAUDE.md', edited);
+
+    const result = update({ root }, VERSION);
+
+    expect(result.out).toContain(`  kept    CLAUDE.md — ${EDITED}`);
+    expect(read(root, 'CLAUDE.md')).toBe(edited);
+  });
+
+  it('adds no section and creates no file, and names msg init', async () => {
+    const root = await scaffolded();
+    write(root, 'CLAUDE.md', 'mine\n');
+    rmSync(join(root, 'AGENTS.md'));
+    rmSync(join(root, 'Makefile'));
+    const before = snapshot(root);
+
+    const result = update({ root }, VERSION);
+
+    expect(result.code).toBe(0);
+    expect(result.out).toEqual([
+      ...['Makefile', 'CLAUDE.md', 'AGENTS.md'].map((path) => `  kept    ${path} — ${ABSENT}`),
+      NOTHING_TO_DO,
+    ]);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it('writes nothing on a dry run, and has nothing to do after the real one', async () => {
+    const root = await scaffolded();
+    write(root, 'CLAUDE.md', oldSection());
+    write(root, 'AGENTS.md', 'mine\n');
+    const before = snapshot(root);
+
+    const dry = update({ root, dryRun: true }, VERSION);
+    expect(snapshot(root)).toEqual(before);
+    const real = update({ root }, VERSION);
+    const after = snapshot(root);
+    const second = update({ root }, VERSION);
+
+    expect(real.out).toContain('  updated CLAUDE.md');
+    expect(dry.out).toEqual([...real.out, '  dry run — nothing was written']);
+    expect(second.out).toEqual([`  kept    AGENTS.md — ${ABSENT}`, NOTHING_TO_DO]);
+    expect(snapshot(root)).toEqual(after);
+  });
+
+  it("leaves a section that uninstall removes from between the owner's text", async () => {
+    const root = await scaffolded();
+    write(root, 'CLAUDE.md', `# Mine\n\n${oldSection()}\n\n## After\n`);
+    update({ root }, VERSION);
+
+    await uninstall({ root, yes: true }, VERSION);
+
+    expect(read(root, 'CLAUDE.md')).toBe('# Mine\n\n\n## After\n');
   });
 });
 
