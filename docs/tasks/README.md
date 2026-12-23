@@ -14,3 +14,4 @@ item's header carries `Landed:` or `Merged:`. Items 01 and 02 are `done`.
 |---|---|---|---|---|
 | [01](01-make-ci-pass/) | Make CI pass | 1 | 1/1 | done |
 | [02](02-update-the-files-msg-installed/) | Update the files msg installed | 4 | 4/4 | done |
+| [03](03-update-the-msg-sections-in-shared-files/) | Update the msg sections in shared files | 3 | 0/3 | not-started |
