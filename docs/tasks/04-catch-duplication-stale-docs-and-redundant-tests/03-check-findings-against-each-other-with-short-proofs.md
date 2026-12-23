@@ -29,12 +29,12 @@ It is its own slice because all three changes concern the validator and the form
 
 ## Acceptance criteria
 
-- [ ] `(unit)` an answer whose `proof` has three sentences is refused, and one with two is accepted
-- [ ] `(unit)` an answer with one `evidence` line is accepted, and one with two is refused
-- [ ] `(integration)` the `evidence` line of an answer is in neither the posted review nor the final report, and is still in the report file the record keeps
-- [ ] `(unit)` the example in the validator brief passes the script's own check
-- [ ] `(read)` `validator-brief.md` says how to test each of the four new kinds, a thin wrapper with its one caller, and a missing test for validation of outside input
-- [ ] `(read)` `validator-brief.md` asks to check the findings against each other, to say it in both proofs and to correct the `solution` that would break
+- [x] `(unit)` an answer whose `proof` has three sentences is refused, and one with two is accepted
+- [x] `(unit)` an answer with one `evidence` line is accepted, and one with two is refused
+- [x] `(integration)` the `evidence` line of an answer is in neither the posted review nor the final report, and is still in the report file the record keeps
+- [x] `(unit)` the example in the validator brief passes the script's own check
+- [x] `(read)` `validator-brief.md` says how to test each of the four new kinds, a thin wrapper with its one caller, and a missing test for validation of outside input
+- [x] `(read)` `validator-brief.md` asks to check the findings against each other, to say it in both proofs and to correct the `solution` that would break
 
 ## References
 

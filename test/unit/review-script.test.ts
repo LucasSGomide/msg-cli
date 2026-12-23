@@ -191,6 +191,24 @@ describe('parseAnswers', () => {
   });
 });
 
+it('takes a `proof` of two sentences and refuses one of three', () => {
+  const errors = (proof: string) =>
+    parseAnswers(`F1  refuted\nproof  ${proof}`, ['F1']).errors.map((error) => error.text);
+  expect(errors('I removed it. All 3 tests pass.')).toEqual([]);
+  expect(errors('I removed it. I ran the tests. All 3 pass.')).toEqual([
+    'a `proof` is more than two sentences',
+  ]);
+});
+
+it('takes one `evidence` line for an answer and refuses two', () => {
+  const errors = (lines: string) =>
+    parseAnswers(`F1  refuted\nproof  p\n${lines}`, ['F1']).errors.map((error) => error.text);
+  expect(errors('evidence  the trace')).toEqual([]);
+  expect(errors('evidence  the trace\nevidence  more of it')).toEqual([
+    'an answer has two `evidence` lines',
+  ]);
+});
+
 it('accepts `should-fix` as the group of an answer', () => {
   const { errors, answers } = parseAnswers('F1  confirmed  should-fix\nproof  p', ['F1']);
   expect(errors).toEqual([]);

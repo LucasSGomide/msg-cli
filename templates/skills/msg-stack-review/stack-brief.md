@@ -47,6 +47,8 @@ evidence  a throwaway test with a stub answering 429 passed 10,000 turns of the 
 
 **If you write the findings**, write this line for each one. **If you check
 them**, check it like the `affects` line: a place that a fix does not have to
-change, or one that is missing, is said in your proof.
+change, or one that is missing, is said in your proof. The proof stays at one or
+two sentences there too, and a longer trace goes on the `evidence` line of your
+answer.
 
 ## The pull requests, bottom first
