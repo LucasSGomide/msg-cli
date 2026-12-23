@@ -65,3 +65,32 @@ Run these steps in one shell. They work on a temporary project, `$D`, and the la
 - [x] Run `sed -i 's/^msg_version:.*/msg_version: 0.1.0/' "$D/project.yml"`, then `cp "$D/project.yml" "$D.yml"`, `rm -r "$D/scripts"`, `touch "$D/scripts"` and `node dist/cli.js update --root "$D"`. It fails with `EEXIST`, and `cmp "$D/project.yml" "$D.yml"` prints nothing.
 - [x] Run `rm "$D/scripts"`, then `node dist/cli.js update --root "$D"`, `echo '# mine' >> "$D/.claude/hooks/branch-guard-pre.sh"` and `node dist/cli.js uninstall --root "$D" --yes`. The last exits 0. `test -e "$D/scripts/roadmap-sync.mjs"` exits 1, and `tail -1 "$D/.claude/hooks/branch-guard-pre.sh"` prints `# mine`.
 - [x] Run `rm -r "$D" "$D.yml"`. It exits 0.
+
+## 04 — Refresh a skills-only install
+
+Run these steps in one shell. They work on temporary folders, `$D` and `$E`, and the last step removes them.
+
+- [x] Run `npm run build`. It exits 0.
+- [x] Run `npx vitest run test/integration/update.test.ts`. It exits 0 and every test passes.
+- [x] Install one skill for each assistant, then copy the folder. The commands exit 0:
+
+  ```sh
+  D=$(mktemp -d); E=$(mktemp -d)
+  node dist/cli.js init --root "$D" --shape skills-only --harness claude --skills msg-commit --no-gitignore
+  node dist/cli.js init --root "$D" --shape skills-only --harness codex --skills msg-code-review --no-gitignore
+  cp -r "$D" "$D.current"
+  ```
+
+- [x] Make the skills old, then copy the folder. The commands exit 0:
+
+  ```sh
+  echo 'old' > "$D/.claude/skills/msg-commit/SKILL.md"
+  rm "$D/.agents/skills/msg-code-review/review.mjs"
+  cp -r "$D" "$D.before"
+  ```
+
+- [x] Run `node dist/cli.js update --root "$D" --dry-run`. It exits 0, lists `.claude/skills/msg-commit/SKILL.md` as `updated` and `.agents/skills/msg-code-review/review.mjs` as `created`, has no version line, and ends with `dry run — nothing was written`. `diff -r "$D" "$D.before"` prints nothing.
+- [x] Run `node dist/cli.js update --root "$D"`. It exits 0 and prints the same two file lines. `diff -r "$D" "$D.current"` prints nothing.
+- [x] Run `node dist/cli.js update --root "$D"` again. It exits 0 and prints only `nothing to do — the project is already up to date`.
+- [x] Run `node dist/cli.js update --root "$E"`. It exits 1 and prints `error: nothing here was installed by msg — run msg init`. `ls -A "$E"` prints nothing.
+- [x] Run `rm -r "$D" "$D.current" "$D.before" "$E"`. It exits 0.

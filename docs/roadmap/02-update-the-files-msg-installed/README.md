@@ -1,6 +1,6 @@
 # 02 — Update the files msg installed
 
-**Depends on:** 01 · **Status:** in-progress · **Estimate:** 8
+**Depends on:** 01 · **Status:** done · **Estimate:** 8
 
 ## Context
 

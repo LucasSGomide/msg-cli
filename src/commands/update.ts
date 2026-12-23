@@ -26,7 +26,7 @@ export function update(flags: UpdateFlags, version: string): UpdateResult {
   const out = plan.changes.map(describeChange);
   if (plan.changes.every((change) => change.action === 'kept')) {
     out.push('  nothing to do — the project is already up to date');
-  } else {
+  } else if (plan.previousVersion !== null) {
     out.push(`  ${plan.previousVersion} → ${version}`);
   }
 

@@ -25,11 +25,11 @@ It is its own slice because it starts from what is found on disk and not from a 
 
 ## Acceptance criteria
 
-- [ ] `(integration)` with an outdated portable skill for one harness and another for the other, each is refreshed where it is, and no other skill, `project.yml`, hook, agent or document is added
-- [ ] `(integration)` a file that a present skill ships beside its `SKILL.md` is created when it is missing
-- [ ] `(integration)` the output lists the refreshed files and has no version line, and a second run says there is nothing to do
-- [ ] `(integration)` `--dry-run` prints the same file lines and changes nothing on disk
-- [ ] `(integration)` a folder with no `project.yml` and no `msg-*` skill exits 1, names `msg init`, and stays empty
+- [x] `(integration)` with an outdated portable skill for one harness and another for the other, each is refreshed where it is, and no other skill, `project.yml`, hook, agent or document is added
+- [x] `(integration)` a file that a present skill ships beside its `SKILL.md` is created when it is missing
+- [x] `(integration)` the output lists the refreshed files and has no version line, and a second run says there is nothing to do
+- [x] `(integration)` `--dry-run` prints the same file lines and changes nothing on disk
+- [x] `(integration)` a folder with no `project.yml` and no `msg-*` skill exits 1, names `msg init`, and stays empty
 
 ## References
 

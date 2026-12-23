@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { normalise } from './classify';
-import { describeScaffold, type ScaffoldEntry } from './description';
-import type { Harness } from './harness';
+import { describeScaffold, describeSkills, type ScaffoldEntry } from './description';
+import { getHarness, type Harness } from './harness';
 import {
   isNewerVersion,
   MANIFEST,
@@ -13,8 +13,10 @@ import {
   setRecordedVersion,
   versionNumbers,
 } from './manifest';
+import { detectSkillsOnlyHarnesses } from './plan';
 import { isReleased } from './released';
 import { healManifestText } from './scaffold';
+import { PORTABLE_SKILLS } from './templates';
 
 export type UpdateChange =
   | {
@@ -29,8 +31,8 @@ export type UpdatePlanResult =
   | {
       readonly ok: true;
       readonly changes: readonly UpdateChange[];
-      /** The version the manifest recorded, or `unknown`. */
-      readonly previousVersion: string;
+      /** The version the manifest recorded, or `unknown`; `null` with no manifest. */
+      readonly previousVersion: string | null;
     }
   | { readonly ok: false; readonly error: string };
 
@@ -40,7 +42,7 @@ const UNREADABLE = 'msg cannot read it — correct it and run msg update again';
 /** Every change an update makes. Reads the project and writes nothing. */
 export function buildUpdatePlan(root: string, version: string): UpdatePlanResult {
   const manifestPath = join(root, MANIFEST);
-  if (!existsSync(manifestPath)) return { ok: false, error: `error: no ${MANIFEST} in ${root}` };
+  if (!existsSync(manifestPath)) return buildSkillsOnlyUpdatePlan(root);
 
   const manifest = readFileSync(manifestPath, 'utf8');
   let harnesses: Harness[];
@@ -76,6 +78,27 @@ export function buildUpdatePlan(root: string, version: string): UpdatePlanResult
 
   const previousVersion = recorded !== null && versionNumbers(recorded) ? recorded : 'unknown';
   return { ok: true, changes, previousVersion };
+}
+
+/** With no manifest, the skills on disk are the only record of what was installed. */
+function buildSkillsOnlyUpdatePlan(root: string): UpdatePlanResult {
+  const harnesses = detectSkillsOnlyHarnesses(root);
+  if (harnesses.length === 0) {
+    return { ok: false, error: 'error: nothing here was installed by msg — run msg init' };
+  }
+
+  const changes = harnesses
+    .flatMap((harness) => {
+      const { skillDirectory } = getHarness(harness);
+      const present = PORTABLE_SKILLS.filter((skill) =>
+        existsSync(join(root, skillDirectory, skill, 'SKILL.md')),
+      );
+      return describeSkills(present, harness);
+    })
+    .map((entry) => planEntry(root, entry))
+    .filter((change) => change !== null);
+
+  return { ok: true, changes, previousVersion: null };
 }
 
 /** `null` when the file is already current, or is not one that an update handles. */
