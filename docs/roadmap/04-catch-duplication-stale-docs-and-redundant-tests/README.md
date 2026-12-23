@@ -1,6 +1,6 @@
 # 04 — Catch duplication, stale docs and redundant tests
 
-**Depends on:** — · **Status:** done · **Estimate:** 8
+**Depends on:** — · **Status:** done · **Estimate:** 8 · **Merged:** 2026-12-23
 
 ## Context
 
@@ -55,6 +55,15 @@ None. The item has no screen.
 ### Technical References
 
 - None. The brief asked for no research.
+
+## As built
+
+- The lines saved need a sign, except for the bare text `1 line`. Otherwise "lines 1-106 lines" would pass as a count.
+- A missing note that a rule doc requires, and a claim that only the description or a commit message makes, are both `docs-accuracy`, so that each finding has one group.
+- A copied test block is `duplication` only when all its tests are needed. Otherwise it is `test-remove`.
+- The validator's own tests for `mvp` and `test-gap` had to change too, or it would have refuted every thin wrapper and every missing test for outside input.
+- A proof names the other finding of a clash by its place, because a posted comment shows no finding number.
+- `countSentences` misses a break before a sentence that opens with a name in backticks, so a proof can pass with more than two sentences.
 
 ## Blockers
 
