@@ -27,10 +27,10 @@ It is its own slice because the page can only describe the command correctly onc
 
 ## Acceptance criteria
 
-- [ ] `(read)` `README.md` lists `msg update` with `--dry-run` and `--root` in the command block
-- [ ] `(read)` `README.md` says what `msg update` replaces, what it keeps, what its two options do, and what it does in a skills-only install
-- [ ] `(read)` `README.md` names `msg update` in place of the steps to delete the branch guard hooks by hand
-- [ ] `(read)` `README.md` points from the part on re-running `init` to `msg update`
+- [x] `(read)` `README.md` lists `msg update` with `--dry-run` and `--root` in the command block
+- [x] `(read)` `README.md` says what `msg update` replaces, what it keeps, what its two options do, and what it does in a skills-only install
+- [x] `(read)` `README.md` names `msg update` in place of the steps to delete the branch guard hooks by hand
+- [x] `(read)` `README.md` points from the part on re-running `init` to `msg update`
 
 ## References
 

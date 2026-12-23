@@ -25,7 +25,8 @@ npx @lucas-gomide/msg-cli init --harness codex
 | `Makefile`                                                         | `roadmap-sync` and `roadmap-check` targets                                  |
 
 Nothing you write is ever overwritten. Re-running `init` fills only the gaps,
-and reports as `kept (yours)` anything it left alone.
+and reports as `kept (yours)` anything it left alone. For newer versions of msg's
+own files, run `msg update`.
 
 The one exception is the selected harnesses' `msg-*` skill and agent paths,
 which msg owns. Those track the installed CLI: `init` replaces them when they have drifted (reported as
@@ -41,6 +42,7 @@ name; anything not called `msg-*` is yours and is never touched.
 msg init [--harness claude|codex|claude,codex] [--shape api|web|both|docs-only|skills-only] [--areas a,b] [--auth|--no-auth] [--seed|--no-seed] [--gitignore docs,skills,agents,hooks,makefile|all] [--no-gitignore] [--root .] [-y]
 msg check [--root .]
 msg add-area <slug> [--seed] [--root .]
+msg update [--dry-run] [--root .]
 msg uninstall [--harness claude|codex|claude,codex] [--dry-run] [--root .] [-y]
 ```
 
@@ -87,6 +89,18 @@ Full-scaffold uninstall reads harnesses from `project.yml`; if more than one is
 installed it offers a checklist with both selected by default. A skills-only
 install has no manifest, so uninstall infers harnesses from installed `msg-*`
 skills and offers the same checklist when both are present.
+
+`msg update` brings the files msg installed up to the version that is running.
+It replaces the `msg-*` skills and agents, and each hook, the sync engine and
+the msg sections of `CLAUDE.md`, `AGENTS.md` and the `Makefile` that nobody
+edited, and it creates any skill, agent, hook or engine file that is missing.
+The `msg-*` skills and agents are msg's own, so `update` replaces one you edited
+too. A hook, the sync engine or a msg section you changed is listed as `kept`
+with the reason and stays as it is, and so does everything you wrote around a
+msg section. A msg section you removed, or a `Makefile` you deleted, is not put
+back: run `msg init` for them. It asks nothing. `--dry-run` prints the plan and
+writes nothing, and `--root` picks the project, as it does for the other
+commands. In a skills-only install it updates only the skills that install has.
 
 ## The workflow
 
@@ -335,10 +349,7 @@ or nothing at all.
 - **It leaves alone each comment you already replied to**, also in a later round.
 
 The branch guard hook lets it edit without a new branch, on the branches it checked
-out and no other. Hooks are never overwritten, so a project set up by an earlier
-version has to get this one by hand: delete `branch-guard-pre.sh` and
-`branch-guard-post.sh` from its hooks folder, if you did not change them, and run
-`msg init` again.
+out and no other. A project set up by an earlier version gets this one from `msg update`.
 `msg init --shape skills-only --skills msg-address-review` installs it alone.
 
 ## If your project uses a formatter

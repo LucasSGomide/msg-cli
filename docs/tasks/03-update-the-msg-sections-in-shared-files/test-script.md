@@ -28,3 +28,10 @@ Run every command from the root of this repository unless a step says otherwise.
 - [x] `node dist/cli.js update --root "$PROJECT"` again — exits 0 and ends with `nothing to do — the project is already up to date`
 - [x] `sed -i 's/Numbers are permanent/Numbers are lasting/' "$PROJECT/CLAUDE.md" && node dist/cli.js update --root "$PROJECT"` — exits 0 and prints `kept    CLAUDE.md — you changed the msg section`; `grep 'Numbers are lasting' "$PROJECT/CLAUDE.md"` still finds the line
 - [x] `rm -rf "$PROJECT"` — exits 0
+
+## 03 — Describe msg update in the README
+
+- [x] `grep -n '^msg update \[--dry-run\] \[--root \.\]$' README.md` — exits 0 and prints the line, between `msg add-area` and `msg uninstall` in the command block
+- [x] `grep -n 'msg update' README.md` — exits 0 and prints the command line, the paragraph under "Commands", the branch guard sentence and the sentence after "Re-running `init`"
+- [x] `grep -n 'delete `branch-guard-pre.sh`' README.md` — exits 1 and prints nothing
+- [x] `npm run format:check` — exits 0

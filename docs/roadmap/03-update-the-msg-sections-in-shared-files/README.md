@@ -1,6 +1,6 @@
 # 03 — Update the msg sections in shared files
 
-**Depends on:** 02 · **Status:** in-progress · **Estimate:** 5
+**Depends on:** 02 · **Status:** done · **Estimate:** 5
 
 ## Context
 
