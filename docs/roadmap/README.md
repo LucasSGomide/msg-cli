@@ -19,13 +19,11 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 04.** It makes the two review skills find copied code, stale docs and redundant tests.
+**Next up: _nothing yet._**
 
 ## Ready
 
-| # | Item | Est | Depends on | Status |
-|---|---|---|---|---|
-| [04](04-catch-duplication-stale-docs-and-redundant-tests/README.md) | Catch duplication, stale docs and redundant tests | 8 | — | in-progress |
+_(none)_
 
 ## Blocked
 
@@ -42,3 +40,4 @@ _(none)_
 | [01](01-make-ci-pass/README.md) | Make CI pass | 2 | — | done |
 | [02](02-update-the-files-msg-installed/README.md) | Update the files msg installed | 8 | 01 | done |
 | [03](03-update-the-msg-sections-in-shared-files/README.md) | Update the msg sections in shared files | 5 | 02 | done |
+| [04](04-catch-duplication-stale-docs-and-redundant-tests/README.md) | Catch duplication, stale docs and redundant tests | 8 | — | done |

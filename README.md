@@ -268,11 +268,13 @@ spawns fresh agents, one after the other:
    the reviewer has to read. It judges nothing: the script copies the lines it
    names, and the reviewer can open anything else.
 2. A **reviewer** (`heavy`) looks for what must change — bugs, security issues, broken
-   project rules, crucial behaviour with no test — and for what can be removed.
-   It reports no optional change.
+   project rules, crucial behaviour with no test — for copied code and for docs
+   the change made false, and for what can be removed. It reports no optional
+   change.
 3. A **validator** (`standard`) gets each finding without the reviewer's proof and tries to
    refute it. It answers `confirmed`, `refuted` or `unproven`, with its own
-   proof.
+   proof. It also checks the findings against each other: when one fix changes
+   the premise of another, both proofs say so.
 4. When the validator refutes a must-fix, a **second validator** (`heavy`)
    answers it again without knowing that anyone did, and its answer counts. A
    must-fix that is only `unproven` goes to you in the report instead.
@@ -297,8 +299,12 @@ The checks are the ones under `autopilot` → `checks` in `project.yml`, else th
 neither, or a fresh copy needs a command first, such as generating code, say so
 when you start the review.
 
-Given a pull request, the skill posts the must-fixes and removals both sides
-agree on as one comment review, and replaces the one an earlier run left there.
+Given a pull request, the skill posts the findings both sides agree on as one
+comment review, and replaces the one an earlier run left there. They come in
+three groups, in this order: **must-fix**, **should-fix** and **remove**. A
+should-fix is copied code, or a doc or a description the change makes false; a
+matter of taste is still not reported. A duplication or a removal ends with the
+lines its fix saves, such as `−106 lines`.
 Each comment has three parts: a **Problem Statement** and a **Proposed Solution**,
 one sentence each, for people, and a folded **Additional Context** with the places
 and the proof, for the agent that will work on it. The validator checks the
@@ -321,7 +327,9 @@ already fixed there.
 - **It posts each finding once, on the pull request where it is easiest to
   fix**: the earliest one where no higher pull request changes the same lines, so
   the fix causes no conflict. The script works that out from git. When the
-  problem comes from another pull request, the comment names it.
+  problem comes from another pull request, the comment names it. The one
+  exception is a doc the stack never touched: its finding goes on the lowest pull
+  request that made the doc wrong.
 - **It reads the stack from GitHub**, so the pull requests have to be in one of
   GitHub's own stacks. Those already merged are left out. When one does not
   contain the commits of the one below it, the review stops and says which one to

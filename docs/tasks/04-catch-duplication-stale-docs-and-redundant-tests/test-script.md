@@ -31,6 +31,14 @@ Run every command from the repository root, in one shell.
 - [x] `node --input-type=module -e "const fs = await import('node:fs'); const { parseAnswers } = await import('$app/.claude/skills/msg-code-review/review.mjs'); const example = /\`\`\`\n(F1 {2}confirmed[\s\S]*?)\`\`\`/.exec(fs.readFileSync('$app/.claude/skills/msg-code-review/validator-brief.md', 'utf8'))[1]; console.log(parseAnswers(example, ['F1','F2','F3','F4','F5']).errors.length)"` prints `0`
 - [x] `npx vitest run test/unit/review-script.test.ts test/integration/code-review.test.ts test/integration/stack-review.test.ts` exits 0 and every test passes
 
+## 04 — Describe the new group in the README
+
+- [x] `grep -n 'should-fix' README.md` exits 0, and prints the line that says a `should-fix` is copied code or a doc the change makes false
+- [x] `grep -n 'the change made false' README.md` exits 0, and prints the reviewer's entry
+- [x] `grep -n 'against each other' README.md` exits 0, and prints the validator's entry
+- [x] `grep -n 'lines its fix saves' README.md` exits 0, and prints the line that ends a duplication or a removal with the lines it saves
+- [x] `grep -n 'exception is a doc the stack never touched' README.md` exits 0, and prints the stack's exception
+
 ## Teardown
 
 - [x] `rm -rf "$app"` exits 0, and `ls "$app"` then reports no such file or directory
