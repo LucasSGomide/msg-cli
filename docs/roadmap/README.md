@@ -23,9 +23,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 ## Ready
 
-| # | Item | Est | Depends on | Status |
-|---|---|---|---|---|
-| [03](03-update-the-msg-sections-in-shared-files/README.md) | Update the msg sections in shared files | 5 | 02 | in-progress |
+_(none)_
 
 ## Blocked
 
@@ -41,3 +39,4 @@ _(none)_
 |---|---|---|---|---|
 | [01](01-make-ci-pass/README.md) | Make CI pass | 2 | — | done |
 | [02](02-update-the-files-msg-installed/README.md) | Update the files msg installed | 8 | 01 | done |
+| [03](03-update-the-msg-sections-in-shared-files/README.md) | Update the msg sections in shared files | 5 | 02 | done |
