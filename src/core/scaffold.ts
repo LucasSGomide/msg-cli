@@ -56,15 +56,20 @@ export function healManifest(root: string): Recorder {
   if (!existsSync(path)) return rec;
 
   const original = readFileSync(path, 'utf8');
-  let text = original;
-  for (const [key, value] of EXPECTED_TOP_LEVEL_KEYS) {
-    text = addTopLevelKey(text, key, value) ?? text;
-  }
+  const text = healManifestText(original);
 
   if (text === original) return rec;
   writeFileSync(path, text, 'utf8');
   rec.record(path, 'appended');
   return rec;
+}
+
+/** The text `healManifest` writes. */
+export function healManifestText(manifest: string): string {
+  return EXPECTED_TOP_LEVEL_KEYS.reduce(
+    (text, [key, value]) => addTopLevelKey(text, key, value) ?? text,
+    manifest,
+  );
 }
 
 /** The `--shape skills-only` path: just the picked skills, nothing else. */

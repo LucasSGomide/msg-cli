@@ -41,3 +41,27 @@ Run these steps in one shell. They work on a temporary project, `$D`, and the la
 - [x] Run `node dist/cli.js update --root "$D"` again. It exits 0, lists only the kept hook, and prints `nothing to do — the project is already up to date`.
 - [x] Run `sed -i 's/^harnesses:.*/harnesses: [cursor]/' "$D/project.yml"`, then `node dist/cli.js update --root "$D"`. It exits 1 and prints `error: project.yml records unknown harnesses 'cursor'. Known: claude, codex`.
 - [x] Run `rm -r "$D" "$D.before"`. It exits 0.
+
+## 03 — Bring the manifest up to date
+
+Run these steps in one shell. They work on a temporary project, `$D`, and the last step removes it. `<version>` is what `node dist/cli.js --version` prints.
+
+- [x] Run `npm run build`. It exits 0.
+- [x] Run `npx vitest run test/unit/core.test.ts test/integration/update.test.ts`. It exits 0 and every test passes.
+- [x] Run `D=$(mktemp -d)`, then `node dist/cli.js init --root "$D" --harness claude,codex --shape docs-only --no-seed`. It exits 0.
+- [x] Make the manifest old, then copy it. The commands exit 0:
+
+  ```sh
+  sed -i 's/^msg_version:.*/msg_version: 0.1.0  # mine/; /^requirementsFile:/d' "$D/project.yml"
+  rm "$D/docs/requirements.md"
+  cp "$D/project.yml" "$D.yml"
+  ```
+
+- [x] Run `node dist/cli.js update --root "$D" --dry-run`. It exits 0 and prints `updated project.yml`, `0.1.0 → <version>` and `dry run — nothing was written`. `cmp "$D/project.yml" "$D.yml"` prints nothing.
+- [x] Run `node dist/cli.js update --root "$D"`. It exits 0 and its last line is `0.1.0 → <version>`. `diff "$D.yml" "$D/project.yml"` shows only the new version, with `# mine` still behind it, and the added `requirementsFile:` line. `test -e "$D/docs/requirements.md"` exits 1.
+- [x] Run `node dist/cli.js update --root "$D"` again. It exits 0 and prints only `nothing to do — the project is already up to date`.
+- [x] Run `sed -i '/^msg_version:/d' "$D/project.yml"`, then `node dist/cli.js update --root "$D" --dry-run`. Its version line is `unknown → <version>`.
+- [x] Run `sed -i 's/^harnesses:/msg_version: 999.0.0\n&/' "$D/project.yml"`, then `cp "$D/project.yml" "$D.yml"`, then `node dist/cli.js update --root "$D"`. It exits 1 with an error that ends `update msg first`, and `cmp "$D/project.yml" "$D.yml"` prints nothing.
+- [x] Run `sed -i 's/^msg_version:.*/msg_version: 0.1.0/' "$D/project.yml"`, then `cp "$D/project.yml" "$D.yml"`, `rm -r "$D/scripts"`, `touch "$D/scripts"` and `node dist/cli.js update --root "$D"`. It fails with `EEXIST`, and `cmp "$D/project.yml" "$D.yml"` prints nothing.
+- [x] Run `rm "$D/scripts"`, then `node dist/cli.js update --root "$D"`, `echo '# mine' >> "$D/.claude/hooks/branch-guard-pre.sh"` and `node dist/cli.js uninstall --root "$D" --yes`. The last exits 0. `test -e "$D/scripts/roadmap-sync.mjs"` exits 1, and `tail -1 "$D/.claude/hooks/branch-guard-pre.sh"` prints `# mine`.
+- [x] Run `rm -r "$D" "$D.yml"`. It exits 0.

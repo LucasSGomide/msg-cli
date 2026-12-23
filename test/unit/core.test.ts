@@ -10,6 +10,7 @@ import {
   addTopLevelKey,
   EXPECTED_TOP_LEVEL_KEYS,
   renderManifest,
+  setRecordedVersion,
   REQUIREMENTS_FILE,
 } from '../../src/core/manifest';
 import { areasForShape, detectShape, SHAPE_NAMES, supportsAuth } from '../../src/core/shapes';
@@ -131,6 +132,23 @@ describe('renderManifest', () => {
   it('carries requirementsFile as a top-level key, not nested under areas', () => {
     const manifest = renderManifest(['naming'], '1.2.3');
     expect(manifest).toMatch(/^requirementsFile: docs\/requirements\.md$/m);
+  });
+});
+
+describe('setRecordedVersion', () => {
+  it('changes only the value, keeping a comment and CRLF line endings', () => {
+    const manifest =
+      '# mine\r\nmsg_version: 0.1.0  # pinned\r\nharnesses: [claude]\r\n\r\nareas:\r\n';
+
+    expect(setRecordedVersion(manifest, '0.2.0')).toBe(manifest.replace('0.1.0', '0.2.0'));
+  });
+
+  it('adds a missing line before the first top-level key', () => {
+    const manifest = '# mine\n\nharnesses: [claude]\nareas:\n  Naming: docs/naming.md\n';
+
+    expect(setRecordedVersion(manifest, '0.2.0')).toBe(
+      manifest.replace('harnesses:', 'msg_version: 0.2.0\nharnesses:'),
+    );
   });
 });
 

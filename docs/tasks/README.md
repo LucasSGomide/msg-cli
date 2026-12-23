@@ -13,4 +13,4 @@ item's header carries `Landed:` or `Merged:`. Items 01 are `done`.
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
 | [01](01-make-ci-pass/) | Make CI pass | 1 | 1/1 | done |
-| [02](02-update-the-files-msg-installed/) | Update the files msg installed | 4 | 2/4 | in-progress |
+| [02](02-update-the-files-msg-installed/) | Update the files msg installed | 4 | 3/4 | in-progress |
