@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -161,6 +161,22 @@ describe('run', () => {
     expect(code).toBe(2);
     expect(err.chunks.join('')).toContain('conflicts with project.yml');
     expect(readFileSync(join(root, 'project.yml'), 'utf8')).toContain('harnesses: [codex]');
+  });
+
+  it('passes --root and --dry-run through to update', async () => {
+    const root = project();
+    const skill = join(root, '.claude/skills/msg-commit/SKILL.md');
+    const out = captureStdout();
+    await run(['init', '--shape', 'docs-only', '--no-seed', '--root', root]);
+    writeFileSync(skill, 'old\n', 'utf8');
+    const dry = await run(['update', '--root', root, '--dry-run']);
+    const afterDry = readFileSync(skill, 'utf8');
+    const real = await run(['update', '--root', root]);
+    out.restore();
+
+    expect([dry, real]).toEqual([0, 0]);
+    expect(afterDry).toBe('old\n');
+    expect(readFileSync(skill, 'utf8')).not.toBe('old\n');
   });
 });
 

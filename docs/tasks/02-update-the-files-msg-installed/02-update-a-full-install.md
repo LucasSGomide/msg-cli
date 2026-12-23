@@ -30,16 +30,16 @@ The project's description file is part of the next slice, and so is the version 
 
 ## Acceptance criteria
 
-- [ ] `(integration)` in a project with both harnesses, an older released version of a hook and of `scripts/roadmap-sync.mjs` is replaced by the current one, also when its line endings are CRLF, and each replaced hook is executable
-- [ ] `(integration)` an edited hook and an edited engine keep every byte, the output names each with its reason and what to do, and the exit code is 0
-- [ ] `(integration)` a missing hook, engine, skill and agent are created, the hook executable, and a changed `msg-*` skill and agent are replaced
-- [ ] `(integration)` missing hook entries are added to `.claude/settings.json` and `.codex/hooks.json` and the owner's own settings stay
-- [ ] `(integration)` a hook configuration that is not valid JSON keeps every byte and is reported as kept, with a line that does not say to delete it
-- [ ] `(integration)` no rule doc, folder README or requirements file is created, and `CLAUDE.md`, `AGENTS.md` and `Makefile` are not changed
-- [ ] `(integration)` `--dry-run` prints the same file lines as the real run and changes nothing on disk
-- [ ] `(integration)` a second run right after the first changes nothing and prints that there is nothing to do
-- [ ] `(integration)` an unknown harness in `project.yml` prints the message of `uninstall`, exits 1 and writes nothing
-- [ ] `(unit)` `msg update` takes `--root` and `--dry-run` on the command line, and the usage text lists the command with both options
+- [x] `(integration)` in a project with both harnesses, an older released version of a hook and of `scripts/roadmap-sync.mjs` is replaced by the current one, also when its line endings are CRLF, and each replaced hook is executable
+- [x] `(integration)` an edited hook and an edited engine keep every byte, the output names each with its reason and what to do, and the exit code is 0
+- [x] `(integration)` a missing hook, engine, skill and agent are created, the hook executable, and a changed `msg-*` skill and agent are replaced
+- [x] `(integration)` missing hook entries are added to `.claude/settings.json` and `.codex/hooks.json` and the owner's own settings stay
+- [x] `(integration)` a hook configuration that is not valid JSON keeps every byte and is reported as kept, with a line that does not say to delete it
+- [x] `(integration)` no rule doc, folder README or requirements file is created, and `CLAUDE.md`, `AGENTS.md` and `Makefile` are not changed
+- [x] `(integration)` `--dry-run` prints the same file lines as the real run and changes nothing on disk
+- [x] `(integration)` a second run right after the first changes nothing and prints that there is nothing to do
+- [x] `(integration)` an unknown harness in `project.yml` prints the message of `uninstall`, exits 1 and writes nothing
+- [x] `(unit)` `msg update` takes `--root` and `--dry-run` on the command line, and the usage text lists the command with both options
 
 ## References
 

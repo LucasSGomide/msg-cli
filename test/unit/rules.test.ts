@@ -14,6 +14,11 @@ describe('USAGE', () => {
     expect(USAGE).toMatch(/uninstall options[\s\S]*-y, --yes/);
   });
 
+  it('lists update with its two options', () => {
+    expect(USAGE).toContain('msg update');
+    expect(USAGE).toMatch(/update options\n {2}--root <dir>.*\n {2}--dry-run/);
+  });
+
   it('lists migrate-roadmap, its flags, and that it is temporary', () => {
     expect(USAGE).toContain('msg migrate-roadmap');
     expect(USAGE).toContain('(temporary)');
