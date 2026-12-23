@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: _nothing yet._**
+**Next up: 01** — a CI that always fails hides the push that really breaks something, so it comes before any new command.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [01](01-make-ci-pass/README.md) | Make CI pass | 2 | — | not-started |
 
 ## Blocked
 
