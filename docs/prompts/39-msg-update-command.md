@@ -1,6 +1,6 @@
 # Goal: Add a `msg update` command that brings an installed project up to the running msg version without losing anything its owner changed, on a CI that passes
 
-**Status:** not executed
+**Status:** executed on 2026-12-23
 **Rating:** —
 **Focus:** MVP
 
@@ -233,3 +233,71 @@ One of them is to look at CI on GitHub after the branches are landed.
   day they are written.
 - A way to force msg's version over an edited file. Deleting the file does that.
 - Formatting the old prompt files. They are ignored, not rewritten.
+
+## Run log
+
+Started 2026-12-23 on `main`.
+
+- decision · 01 pre-roadmap · module → "Continuous integration", new (brief)
+- decision · 01 pre-roadmap · research → skipped (brief)
+- decision · 01 plan-item · outcome → roadmap item, estimate 2 (brief; the estimate is the simplest option)
+- decision · 01 plan-item · contracts, diagrams, wireframes → none, there is no API and no screen (brief)
+- decision · 01 breakdown · one task, wave 1: 01 green CI in a fresh clone · standard · deps — (simplest: too small for two)
+- decision · 01 breakdown · bullets use the prefix "Back-end", which `project.yml` has no area for; its only area is Naming (simplest)
+- person · 01 · look at CI on GitHub after the branches are landed
+- blocker · 01 breakdown · `make roadmap-sync` failed on the first breakdown: the placeholder line of `templates/project/tasks-README.md` differs from the one the engine looks for → put the engine's wording in `docs/tasks/README.md` by hand; the template is not touched (guardrail), so every fresh install still has this bug
+- task · 01/01 · standard · standard · a88c41f
+- clean-up · 01 · nothing to remove
+- kept · 01/01 · test/integration/hooks.test.ts:16 comment — it says why the session name is unique: concurrent runs share /tmp
+- kept · 01/01 · .prettierignore:24 comment — a criterion asks for the reason in a comment
+- decision · 02 pre-roadmap · module → "Update", new; research → skipped (brief)
+- decision · 02 plan-item · outcome → roadmap item, depends on 01, estimate 8; no contracts, diagrams or wireframes (brief; the estimate is the simplest option)
+- decision · 02 plan-item · a hook configuration msg cannot read → kept, and the line says to correct it, not to delete it: deleting would lose the owner's settings (simplest)
+- decision · 02 plan-item · lines carry no `(ours)` or `(yours)`; the version line shows `unknown` when none was recorded; a skills-only install has no version line (simplest)
+- decision · 02 plan-item · exit code of the three errors → 1, as `uninstall` gives (brief)
+- decision · 02 plan-item · the developer script lives in `test/tools/`, runs as `npm run record-versions`, and only ever adds hashes (simplest)
+- decision · 02 plan-item · versions compare by their three numbers; a pre-release tag is ignored (simplest)
+- decision · 02 breakdown · four tasks, each alone, in order (simplest: 02, 03 and 04 edit the same files):
+  01 record of released versions · standard · deps — · 02 update a full install · heavy · deps 01 · 03 bring the manifest up to date · standard · deps 02 · 04 refresh a skills-only install · standard · deps 03
+- decision · 02 breakdown · a recorded value that is not a version counts as unknown (simplest)
+- decision · 02 breakdown · a write that fails halfway → the error surfaces as it does in `init`; no message of its own (simplest)
+- decision · 02 breakdown · a key filled into a CRLF `project.yml` gets an LF line, as `init` writes it today; existing lines keep theirs (brief: "as `init` does")
+- task · 02/01 · standard · standard · 0e25253
+- decision · 02/02 · the usage text said "Nothing is ever overwritten"; it now says "Nothing you write is ever overwritten", as the README does (implementer)
+- task · 02/02 · heavy · heavy · 75489b3
+- decision · 02/03 · when files changed and the version did not, the report still ends with `X → X` (implementer, from the task text)
+- task · 02/03 · standard · standard · 84e7112
+- task · 02/04 · standard · standard · b77e0d3
+- clean-up · 02 · removed 1, kept 4 · eb4adb7
+- removed · 02/03 · src/core/scaffold.ts:67 comment on `healManifestText` — it repeats the function's name
+- kept · 02/02 · src/usage.ts "Nothing you write is ever overwritten" — the old "Nothing is ever overwritten" stopped being true once `msg update` replaces files
+- kept · 02/02, 02/03, 02/04 · test/integration/update.test.ts second-run and dry-run tests — they look alike, but each backs its own ticked criterion with a different scenario (a kept file, the version line, a skills-only install)
+- kept · 02/01 · test/fixtures/released/* — the tests and ticked test-script steps use both files
+- decision · 03 pre-roadmap · module → "Update", numbering goes on at UN.3; research → skipped (brief)
+- decision · 03 plan-item · outcome → roadmap item, depends on 02, estimate 5; no contracts, diagrams or wireframes (brief; the estimate is the simplest option)
+- decision · 03 plan-item · the first version of `Makefile.block` had no marker pair, so it is not in the record: a Makefile from then is reported as having no msg section (simplest; the brief counts two versions)
+- decision · 03 plan-item · a missing file or section is a `kept` line on every run, and a run with only such lines still says there is nothing to do (simplest)
+- decision · 03 plan-item · a replaced section takes the line endings the section already has (simplest)
+- blocker · 03 · could one section match two released versions? → no: a script over the twelve versions found none whose two parts are contained in another's
+- decision · 03 breakdown · three tasks, each alone, in order:
+  01 record the released sections · standard · deps — · 02 replace the sections · heavy · deps 01 · 03 describe msg update in the README · light, documentation · deps 02
+- decision · 03 breakdown · a shared file that is not valid UTF-8 → kept and reported, because writing it back would lose the owner's bytes (guardrail)
+- decision · 03 breakdown · a `Makefile` with a `roadmap-sync:` target but no markers is told to run `msg init`, which then adds nothing, because `init` looks for that target → message kept as the brief has it; for the user to decide
+- task · 03/01 · standard · standard · 602cd8e
+- decision · 03/02 · a section with mixed line endings takes its first one; when several versions match, the longest wins (implementer)
+- task · 03/02 · heavy · heavy · 1c8b4ef
+- note · 03/03 · README.md:95-96 says "it creates any of them that are missing", and "them" includes the msg sections. A missing section or file is never created (`planSection` returns `kept`). The sentence at README.md:98 corrects this only for a section "you removed".
+- note · 03/03 · README.md:93-103 does not say that `update` also records the new version in project.yml (adding any missing top-level keys) and merges msg's hooks into .claude/settings.json or .codex/hooks.json
+- note · 03/03 · README.md:29-31: the new `msg update` sentence now comes just before "The one exception is ...", which refers back to "Nothing you write is ever overwritten", so it reads less clearly
+- note · 03/03 · docs/tasks/03-update-the-msg-sections-in-shared-files/test-script.md, third step of section 03: the backticks inside the backtick code span make the `grep` command render broken in Markdown
+- task · 03/03 · light · light, light · bb66de4
+- clean-up · 03 · nothing to remove
+- kept · 03/01 · test/unit/released.test.ts "keeps a section version that no version gives…" — close to the whole-file test above it, but the only one behind the criterion on section versions, and it covers the two-part fingerprint
+- kept · 03/02 · test/unit/blocks.test.ts, all three tests — each is the only test of its own `(unit)` criterion
+- kept · 03/02 · test/integration/update.test.ts, section tests — each backs a separate `(integration)` criterion
+- kept · 03/02 · test/fixtures/released/claude-block.md — both test files and a ticked step in test-script.md use it
+- kept · 03/02 · src/core/blocks.ts comments — they say why CRLF counts as one character, why the longest match wins, and what `released` must hold
+- kept · 03/03 · README.md `msg update` paragraph — long, but the task's criteria and bullets ask for what it covers
+- decision · end · every `run:` step of `ci.yml` passed on the last branch in a fresh clone of one commit, on Node 20.20.2 and 22.22.3
+
+Run ended 2026-12-23: leave-branches, last branch `feat/03-msg-update-sections`.

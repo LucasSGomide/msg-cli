@@ -19,7 +19,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 03** — `msg update` leaves the msg section of the instructions file old, and that is the text the agents follow.
+**Next up: _nothing yet._**
 
 ## Ready
 
