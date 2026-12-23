@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 02** — upgrading a project is manual work today, and the shared sections that come after it build on the same record of released versions.
+**Next up: 03** — `msg update` leaves the msg section of the instructions file old, and that is the text the agents follow.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [03](03-update-the-msg-sections-in-shared-files/README.md) | Update the msg sections in shared files | 5 | 02 | not-started |
 
 ## Blocked
 
