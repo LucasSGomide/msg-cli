@@ -10,4 +10,6 @@ A folder lives from breakdown until the item's branch lands — through review a
 merge, not just until the boxes are ticked. It is retired only once the roadmap
 item's header carries `Landed:` or `Merged:`. Items — are `done`.
 
-_No breakdown is open. Create one with the `msg-roadmap-task-breakdown` skill._
+| # | Roadmap item | Tasks | Progress | Status |
+|---|---|---|---|---|
+| [01](01-make-ci-pass/) | Make CI pass | 1 | 0/1 | not-started |
