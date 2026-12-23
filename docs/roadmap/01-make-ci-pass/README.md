@@ -42,7 +42,7 @@ None. The item touches no screen and no output of the CLI.
 
 ## As built
 
-- `make roadmap-sync` failed on the first breakdown, because the placeholder line of `templates/project/tasks-README.md` differs from the one the engine looks for. `docs/tasks/README.md` was corrected by hand and the template was not touched, so a fresh install still has this bug.
+- `make roadmap-sync` failed on the first breakdown, because the placeholder line of `templates/project/tasks-README.md` differs from the one the engine looks for. The engine now matches that line by its opening words.
 - `git clone` copies commits only, so proving uncommitted work in a fresh clone means copying the changed files into it first.
 
 ## Blockers

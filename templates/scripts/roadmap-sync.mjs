@@ -807,6 +807,10 @@ export function compressNumbers(numbers) {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
+// Matched by its opening words: the README that `msg init` writes names the skill
+// in other words than `noBreakdownLine` does.
+const NO_BREAKDOWN_RE = /^_No breakdown is open\.[^\n]*/m;
+
 /** @returns {string} */
 export function noBreakdownLine() {
   return `_No breakdown is open. Create one with \`${BREAKDOWN_SKILL} NN\`._\n`;
@@ -841,17 +845,16 @@ export function tasksReadme(cfg, items, current) {
     () => `Items ${done} are \`done\``,
   );
 
-  const noneOpen = noBreakdownLine();
   if (rows.length) {
     const table = renderTable(['#', 'Roadmap item', 'Tasks', 'Progress', 'Status'], rows);
-    if (text.includes(noneOpen.trim())) {
-      return text.replace(noneOpen.trim(), () => table.replace(/\n+$/, ''));
+    if (NO_BREAKDOWN_RE.test(text)) {
+      return text.replace(NO_BREAKDOWN_RE, () => table.replace(/\n+$/, ''));
     }
     return replaceFirstTable(text, table, `${cfg.rel(cfg.tasks)}/README.md`);
   }
   const match = TABLE_RE.exec(text);
   if (!match) return text;
-  return text.slice(0, match.index) + noneOpen + text.slice(match.index + match[0].length);
+  return text.slice(0, match.index) + noBreakdownLine() + text.slice(match.index + match[0].length);
 }
 
 // --------------------------------------------------------------------------- driver

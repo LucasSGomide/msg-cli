@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   mkdirSync,
@@ -428,6 +429,33 @@ describe('check', () => {
     const result = check(root);
     expect(result.code).toBe(0);
     expect(result.out.join('\n')).toContain('project.yml is consistent');
+  });
+
+  it('gives the tasks README a table once the first breakdown is written', async () => {
+    const root = project();
+    await init({ root, shape: 'docs-only', seed: false }, VERSION);
+    const header = '**Depends on:** — · **Status:** not-started · **Estimate:** 1';
+    for (const folder of ['docs/roadmap/01-first', 'docs/tasks/01-first']) {
+      mkdirSync(join(root, folder), { recursive: true });
+    }
+    writeFileSync(join(root, 'docs/roadmap/01-first/README.md'), `# 01 — First\n\n${header}\n`);
+    writeFileSync(
+      join(root, 'docs/tasks/01-first/README.md'),
+      '# 01 — First\n\n| # | Task |\n|---|---|\n',
+    );
+    writeFileSync(
+      join(root, 'docs/tasks/01-first/01-slice.md'),
+      '# 01 — Slice\n\n**Scope:** docs · **Depends on:** —\n\n## Acceptance criteria\n\n- [ ] one\n',
+    );
+
+    const engine = join(root, 'scripts/roadmap-sync.mjs');
+    const result = spawnSync(process.execPath, [engine], { cwd: root, encoding: 'utf8' });
+
+    expect(`${result.stdout}${result.stderr}`).not.toContain('error');
+    expect(result.status).toBe(0);
+    const readme = readFileSync(join(root, 'docs/tasks/README.md'), 'utf8');
+    expect(readme).toContain('| [01](01-first/) | First | 1 | 0/1 | not-started |');
+    expect(readme).not.toContain('No breakdown is open');
   });
 
   it('fails and names the path when a doc is deleted', async () => {
