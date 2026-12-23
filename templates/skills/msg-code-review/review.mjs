@@ -1583,7 +1583,7 @@ export function parsePicks(text) {
   const picks = [];
   let dropped = 0;
   for (const line of reportLines(text)) {
-    const match = /^(rule|goal|code|test)\s+`?([^`]+?)`?\s*$/.exec(line);
+    const match = /^(rule|doc|goal|code|test)\s+`?([^`]+?)`?\s*$/.exec(line);
     const place = match && parsePlace(match[2]);
     if (match && place) picks.push({ label: match[1], ...place });
     else dropped += 1;
@@ -2864,7 +2864,9 @@ function placeIn(layers, place, at) {
  * The pull request a finding is posted on. A stack is merged whole, so the fix
  * can sit in any of them, and the best one is the earliest where no higher one
  * changes the same lines. A finding on lines the stack never touched goes to the
- * top, the only one that is sure to hold all of the problem.
+ * top, the only one that is sure to hold all of the problem. The exception is a
+ * doc the stack never touched: its finding goes to the lowest pull request that
+ * touched a place of the fix, where the doc became wrong.
  *
  * @param {Layer[]} layers
  * @param {Finding} finding
@@ -2874,11 +2876,12 @@ export function placeFinding(layers, finding) {
   const own = asRead(layers, finding.place);
   const places = fixPlaces(finding.fix).map((name) => asRead(layers, name));
   const origin = touchedBy(layers, own).lowest;
+  const staleDoc = finding.kind === 'docs-accuracy' && origin === null;
+  const touched = places.map((place) => touchedBy(layers, place)[staleDoc ? 'lowest' : 'highest']);
   // Never before the origin: the problem is not there yet.
-  const found = [origin, ...places.map((place) => touchedBy(layers, place).highest)].filter(
-    (at) => at !== null,
-  );
-  const fix = found.length ? Math.max(...found) : layers.length - 1;
+  const found = [origin, ...touched].filter((at) => at !== null);
+  const pick = staleDoc ? Math.min : Math.max;
+  const fix = found.length ? pick(...found) : layers.length - 1;
   /** @type {Place | null} */
   let place = null;
   for (const one of [own, ...places]) place ??= placeIn(layers, one, fix);

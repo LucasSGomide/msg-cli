@@ -112,7 +112,9 @@ harness gives no way to choose a model for a spawn, spawn anyway and add
   finding you add was checked by nobody.
 - **Never choose the pull request for a finding.** The script does, from the
   history of the lines: the earliest pull request where no higher one changes the
-  same lines. The same finding then always lands in the same place.
+  same lines. There is one exception: a `docs-accuracy` finding on a doc the stack
+  never touched goes on the lowest pull request that made the doc wrong. The same
+  finding then always lands in the same place.
 - **Spawn each agent fresh, one at a time.** If the harness offers a kind of
   sub-agent that inherits this conversation, do not use it: it would inherit the
   author's view with it. Spawn no agent that no command printed a prompt for.
