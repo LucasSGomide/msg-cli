@@ -1,4 +1,4 @@
-# Goal: Add a `msg update` command that brings an installed project up to the running msg version without losing anything its owner changed
+# Goal: Add a `msg update` command that brings an installed project up to the running msg version without losing anything its owner changed, on a CI that passes
 
 **Status:** not executed
 **Rating:** —
@@ -22,11 +22,35 @@ The idea behind it: msg ships a record of every version of these files it ever
 released. A file that matches one of them was never edited, so it is safe to
 replace. A file that matches none belongs to the owner, and stays.
 
+CI has to pass first. It fails on every push today, at its first check, so it says
+nothing about a change.
+
 Run with `/msg-autopilot docs/prompts/39-msg-update-command.md`.
 
 ## Scope
 
-1. **Update the files msg installed** — module: Update.
+1. **Make CI pass** — module: Continuous integration.
+   - **Who and why** — the maintainer. A CI that always fails hides the push that
+     really breaks something.
+   - **Behaviour**
+     - Every step of `.github/workflows/ci.yml` passes in a fresh clone, on Node 20 and
+       on Node 22. No step is removed, skipped or made weaker.
+     - `npm run format:check` fails on files that skills and `msg init` write. Add them
+       to `.prettierignore`, with the reason in a comment as the file already does:
+       `docs/prompts/`, `docs/requirements.md`, `project.yml` and `CLAUDE.md`. Do not
+       format them. Prettier would rewrite the msg section of `CLAUDE.md`, and then item
+       3 could no longer recognise it as unedited.
+     - Everything else stays formatted and checked, `src/`, `test/` and the README
+       included.
+     - `test/integration/hooks.test.ts` uses one fixed session name for its flag file in
+       `/tmp`, so two test runs at the same time break each other. Give each run its own
+       name, as `test/integration/address-review.test.ts` does.
+     - In `project.yml`, `npm run format:check` takes the place of
+       `npx prettier --check src test` under `autopilot` → `checks`, so that the rest of
+       the run is held to what CI checks.
+   - **Errors** — none: nothing here is seen by a user of the CLI.
+
+2. **Update the files msg installed** — module: Update.
    - **Who and why** — a developer whose project has an older msg. They want the
      current one with one command, and want to trust that their edits survive.
    - **Behaviour**
@@ -74,7 +98,7 @@ Run with `/msg-autopilot docs/prompts/39-msg-update-command.md`.
      - `project.yml` names an unknown harness: the message `uninstall` gives.
      Exit codes follow `uninstall`. A kept file is not an error: exit code 0.
 
-2. **Update the msg sections in shared files** — module: Update.
+3. **Update the msg sections in shared files** — module: Update.
    - **Who and why** — the same developer. The agents read the instructions file, so
      an old msg section gives them old rules.
    - **Behaviour**
@@ -91,8 +115,8 @@ Run with `/msg-autopilot docs/prompts/39-msg-update-command.md`.
      - A section that matches no released version is kept and reported.
      - No markers in the file, or no file: the owner removed the section, or never had
        it. It is not added. The report says so and names `msg init`.
-     - The same record, script and test as in item 1, extended to these templates.
-   - **Output and errors** — as in item 1. The way out for a kept section is to delete
+     - The same record, script and test as in item 2, extended to these templates.
+   - **Output and errors** — as in item 2. The way out for a kept section is to delete
      it, markers included, and run `msg init`.
    - **Documentation** — the README describes the command where it lists the others,
      and its paragraph on updating the branch guard hooks by hand is replaced by one
@@ -106,8 +130,16 @@ Checked 2026-12-23:
   the four checks under `autopilot`. Start the run in a new session, so that the hooks
   and the agents are loaded.
 - All four checks pass on `main`. `npm run build` comes before `npm test`, because one
-  test runs the built CLI. `npm run format:check` fails on 19 old files under
-  `docs/prompts/`, so it is not one of the checks. CI fails for the same reason.
+  test runs the built CLI.
+- CI fails at `npm run format:check`, so every step after it is skipped. That step fails
+  on 23 files: 20 under `docs/prompts/`, and `docs/requirements.md`, `project.yml` and
+  `CLAUDE.md`. With those four paths in `.prettierignore` it passed in a fresh clone.
+- The skipped steps were tried in fresh clones, on Node 20.20 and 22.22. They all pass
+  when one runs at a time. Run together, one hook test failed once: both runs used the
+  same flag file in `/tmp`.
+- The real CI runs only after a push, which this run does not do. A fresh clone in a
+  temporary folder, on both Node versions, takes its place. Both are installed with
+  `nvm`.
 - `npm run build` writes `dist/`, and the global `msg` command on this machine is a
   link to it. During the run, `msg` is whatever was built last.
 - `docs/naming.md` is an empty stub. The rules of this project are in
@@ -120,7 +152,7 @@ Checked 2026-12-23:
   `retire-breakdown-post.sh`, six of `roadmap-sync.mjs`, twelve of `claude-block.md`,
   two of `Makefile.block`. In every version of `claude-block.md`, `{{areas}}` stands
   exactly once.
-- The comparison in item 2 was tried on two real `CLAUDE.md` files from before the
+- The comparison in item 3 was tried on two real `CLAUDE.md` files from before the
   manual upgrade. Each matched exactly one old version, also the one whose owner had
   written a long section of their own after the areas.
 - Codex support began with commit `f2cebb9`. Codex receives the same templates with
@@ -171,6 +203,7 @@ What the interview skills are answered with, in the user's place.
 ## Ending
 
 `leave-branches`, target `main`. Checks that need a person go to the report.
+One of them is to look at CI on GitHub after the branches are landed.
 
 ## Nice to haves
 
@@ -199,4 +232,4 @@ What the interview skills are answered with, in the user's place.
 - Rule docs, folder READMEs and `docs/requirements.md`. They are the owner's from the
   day they are written.
 - A way to force msg's version over an edited file. Deleting the file does that.
-- Repairing the 19 unformatted prompt files, or CI.
+- Formatting the old prompt files. They are ignored, not rewritten.
