@@ -64,7 +64,6 @@ export function healManifest(root: string): Recorder {
   return rec;
 }
 
-/** The text `healManifest` writes. */
 export function healManifestText(manifest: string): string {
   return EXPECTED_TOP_LEVEL_KEYS.reduce(
     (text, [key, value]) => addTopLevelKey(text, key, value) ?? text,
