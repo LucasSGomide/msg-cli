@@ -847,6 +847,25 @@ Called it with 49 and it said yes.
     );
   });
 
+  it('keeps the `evidence` of an answer in the record, and out of the review and report', () => {
+    pullRequest();
+    const run = prepare(['7']);
+    const traced = (text: string) => text.replace(/^proof .*$/gm, '$&\nevidence  THE-TRACE');
+    writeFileSync(reportFile(roundOne(run).out), traced(ANSWERS));
+    const two = review(['check-validate', run.record]);
+    writeFileSync(reportFile(two.out), traced(SETTLED));
+    expect(review(['check-settle', run.record]).err).toBe('');
+
+    expect(review(['post', run.record]).err).toBe('');
+    const sent = calls()[0]!.body;
+    expect(sent).toContain('Called it with 49');
+    expect(sent).not.toContain('THE-TRACE');
+    const { out: text } = review(['report', run.record]);
+    expect(text).toContain('Still no caller found.');
+    expect(text).not.toContain('THE-TRACE');
+    expect(readFileSync(join(run.record, 'validate-1.md'), 'utf8')).toContain('THE-TRACE');
+  });
+
   it('puts a finding on a doc outside the diff in the body, with its place in front', () => {
     write('README.md', 'It retries five times.\n');
     commit('readme');

@@ -23,6 +23,14 @@ Run every command from the repository root, in one shell.
 - [x] `grep -n '^- `doc`' "$app/.claude/skills/msg-code-review/scout-brief.md"` prints the line that asks for the glossary
 - [x] `npx vitest run test/unit/stack-placement.test.ts test/integration/code-review.test.ts test/unit/review-script.test.ts test/integration/stack-review.test.ts` exits 0 and every test passes
 
+## 03 — Check findings against each other, with short proofs
+
+- [x] `answers() { printf "F1  refuted\n$1\n" | node --input-type=module -e "const { parseAnswers } = await import('$app/.claude/skills/msg-code-review/review.mjs'); console.log(parseAnswers((await import('node:fs')).readFileSync(0, 'utf8'), ['F1']).errors.map(({ text }) => text).join('; ') || 'accepted')"; }` exits 0, and leaves a function that prints what the installed script says about one answer
+- [x] `answers 'proof  One. Two.'` prints `accepted`, and `answers 'proof  One. Two. Three.'` prints that a `proof` is more than two sentences
+- [x] `answers 'proof  p\nevidence  e'` prints `accepted`, and `answers 'proof  p\nevidence  e\nevidence  f'` prints that an answer has two `evidence` lines
+- [x] `node --input-type=module -e "const fs = await import('node:fs'); const { parseAnswers } = await import('$app/.claude/skills/msg-code-review/review.mjs'); const example = /\`\`\`\n(F1 {2}confirmed[\s\S]*?)\`\`\`/.exec(fs.readFileSync('$app/.claude/skills/msg-code-review/validator-brief.md', 'utf8'))[1]; console.log(parseAnswers(example, ['F1','F2','F3','F4','F5']).errors.length)"` prints `0`
+- [x] `npx vitest run test/unit/review-script.test.ts test/integration/code-review.test.ts test/integration/stack-review.test.ts` exits 0 and every test passes
+
 ## Teardown
 
 - [x] `rm -rf "$app"` exits 0, and `ls "$app"` then reports no such file or directory

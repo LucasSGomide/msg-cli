@@ -2361,10 +2361,13 @@ export function parseAnswers(text, ids) {
   const wrong = (/** @type {string} */ what) => errors.push({ type: 'format', text: what });
   /** @type {Answer[]} */
   const answers = [];
+  // Never kept: an `evidence` line is read in the report file and nowhere else.
+  const traced = new Set();
   for (const line of reportLines(text)) {
     const header = /^(F\d+)\s+(confirmed|refuted|unproven)(?:\s+(\S+))?\s*$/.exec(line);
     const proof = /^proof\s+(\S.*?)\s*$/.exec(line);
     const solution = /^solution\s+(\S.*?)\s*$/.exec(line);
+    const evidence = /^evidence\s+\S/.test(line);
     const current = answers.at(-1);
     if (header) {
       const [, id, answer, group = ''] = header;
@@ -2377,7 +2380,11 @@ export function parseAnswers(text, ids) {
       answers.push({ id, answer, group, proof: '' });
     } else if (proof && current) {
       if (current.proof) wrong('an answer has two `proof` lines');
+      if (countSentences(proof[1]) > 2) wrong('a `proof` is more than two sentences');
       current.proof = proof[1];
+    } else if (evidence && current) {
+      if (traced.has(current)) wrong('an answer has two `evidence` lines');
+      traced.add(current);
     } else if (solution && current) {
       if (current.solution) wrong('an answer has two `solution` lines');
       if (current.answer !== 'confirmed') wrong('only a `confirmed` answer has a `solution` line');
