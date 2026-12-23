@@ -25,11 +25,11 @@ It is its own slice because the page can only describe the review correctly once
 
 ## Acceptance criteria
 
-- [ ] `(read)` `README.md` names the groups `must-fix`, `should-fix` and `remove`, and says what `should-fix` holds
-- [ ] `(read)` `README.md` says that the reviewer looks for duplication and for docs the change made false
-- [ ] `(read)` `README.md` says that the validator checks the findings against each other
-- [ ] `(read)` `README.md` says that a duplication or a removal names the lines its fix saves
-- [ ] `(read)` `README.md` says on which pull request of a stack a finding about an untouched doc goes
+- [x] `(read)` `README.md` names the groups `must-fix`, `should-fix` and `remove`, and says what `should-fix` holds
+- [x] `(read)` `README.md` says that the reviewer looks for duplication and for docs the change made false
+- [x] `(read)` `README.md` says that the validator checks the findings against each other
+- [x] `(read)` `README.md` says that a duplication or a removal names the lines its fix saves
+- [x] `(read)` `README.md` says on which pull request of a stack a finding about an untouched doc goes
 
 ## References
 

@@ -1,6 +1,6 @@
 # 04 — Catch duplication, stale docs and redundant tests
 
-**Depends on:** — · **Status:** in-progress · **Estimate:** 8
+**Depends on:** — · **Status:** done · **Estimate:** 8
 
 ## Context
 
