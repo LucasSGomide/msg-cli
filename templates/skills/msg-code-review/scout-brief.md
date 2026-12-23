@@ -21,6 +21,10 @@ rule file, the changed files and the change itself.
 - `rule` — the parts of the rule files that hold for what the change touches: a
   numbered rule, a section, a paragraph. Search each file for the subject. A
   short file of project instructions is picked whole; a long one never is.
+- `doc` — what the change could make false: the glossary or domain terms file the
+  project names, and the README and the rule docs of each folder the diff
+  touches. Pick a short one whole; of a long one, the parts about what the change
+  touches.
 - `goal` — what was asked for: the acceptance criteria and the Technical
   details of the task files, the part of the roadmap entry about this work, and
   `## Nice to haves` and `## Run log` of a brief under `docs/prompts/`.
@@ -38,7 +42,8 @@ Every turn reads this whole conversation again, so take few of them:
 
 1. In one turn, send every search together: `git grep -n` in `code/` for each
    name the change adds, edits or removes, and `grep -n` in the rule files for
-   its subject. Cut long lines with `cut -c1-200`.
+   its subject, and `git ls-files` for the docs of each touched folder. Cut long
+   lines with `cut -c1-200`.
 2. In one more turn, look at the lines you are not sure about. Never print a
    whole long file.
 3. Write the report.
@@ -50,6 +55,7 @@ place on each line, as a path with its first and last line:
 
 ```
 rule  code/docs/architecture.md:40-72
+doc   code/docs/glossary.md:12-30
 goal  rules/docs/tasks/04-retry/01-limit.md:1-38
 code  code/src/worker.ts:20-61
 test  code/test/worker.test.ts:12-48

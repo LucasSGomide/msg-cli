@@ -33,14 +33,14 @@ It is one slice because all of it serves a single result: the reviewer finds the
 
 ## Acceptance criteria
 
-- [ ] `(integration)` lines the scout picks with the label `doc` reach the reviewer's files
-- [ ] `(unit)` in a stack, a `docs-accuracy` finding on a doc no pull request touches goes on the lowest one that touched the code line on its `fix` line, also when a higher one changes that line again
-- [ ] `(unit)` a finding of another kind with the same places still goes on the highest of them
-- [ ] `(integration)` a `docs-accuracy` finding on a doc outside the diff is posted in the body of the review, with its place in front
-- [ ] `(read)` `reviewer-brief.md` asks for copies inside the diff, thin wrappers, false docs, false claims in a description or a commit message, and untested validation of outside input
-- [ ] `(read)` `reviewer-brief.md` states the three limits: rows with their own wiring, the convention of every sibling, and a case that cannot happen
-- [ ] `(read)` `scout-brief.md` asks for the glossary, and the README and rule docs of each touched folder
-- [ ] `(read)` `stack-brief.md` says what the `fix` line of a docs finding holds, and the stack skill's `SKILL.md` names the exception in where a finding goes
+- [x] `(integration)` lines the scout picks with the label `doc` reach the reviewer's files
+- [x] `(unit)` in a stack, a `docs-accuracy` finding on a doc no pull request touches goes on the lowest one that touched the code line on its `fix` line, also when a higher one changes that line again
+- [x] `(unit)` a finding of another kind with the same places still goes on the highest of them
+- [x] `(integration)` a `docs-accuracy` finding on a doc outside the diff is posted in the body of the review, with its place in front
+- [x] `(read)` `reviewer-brief.md` asks for copies inside the diff, thin wrappers, false docs, false claims in a description or a commit message, and untested validation of outside input
+- [x] `(read)` `reviewer-brief.md` states the three limits: rows with their own wiring, the convention of every sibling, and a case that cannot happen
+- [x] `(read)` `scout-brief.md` asks for the glossary, and the README and rule docs of each touched folder
+- [x] `(read)` `stack-brief.md` says what the `fix` line of a docs finding holds, and the stack skill's `SKILL.md` names the exception in where a finding goes
 
 ## References
 

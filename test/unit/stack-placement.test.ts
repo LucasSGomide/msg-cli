@@ -45,7 +45,7 @@ function pull(change: Record<string, string> | (() => void)): void {
 }
 
 /** Where a finding goes. The pull requests are numbered 1, 2, 3, bottom first. */
-function placed(place: string, fix = place) {
+function placed(place: string, fix = place, kind = 'bug') {
   const layers = commits.slice(1).map((head, at) => ({
     dir,
     env: {},
@@ -53,7 +53,7 @@ function placed(place: string, fix = place) {
     base: commits[at]!,
     head,
   }));
-  const finding = { id: 'F1', group: 'must-fix', kind: 'bug', place, fix };
+  const finding = { id: 'F1', group: 'must-fix', kind, place, fix };
   const rest = { problem: 'p', solution: 's', affects: 'a', evidence: 'e' };
   const result = placeFinding(layers, { ...finding, ...rest });
   expect(placeFinding(layers, { ...finding, ...rest })).toEqual(result);
@@ -153,6 +153,26 @@ describe('the pull request a finding is posted on', () => {
     expect(placed('a.txt:5')).toEqual({ fix: 2, origin: null, place: 'a.txt:5' });
     // The lines are old, and still the fix changes something the first one wrote.
     expect(placed('b.txt:5', 'a.txt:20')).toEqual({ fix: 1, origin: null, place: 'b.txt:5' });
+  });
+
+  describe('for a doc no pull request touches', () => {
+    beforeEach(() => {
+      pull({ 'c.txt': 'unrelated\n' });
+      pull({ 'a.txt': edited({ 20: 'timeout is five seconds' }) });
+      pull({ 'a.txt': edited({ 20: 'timeout is fifty seconds' }) });
+      pull({ 'c.txt': 'still unrelated\n' });
+    });
+
+    it.each([
+      ['lowest', 'docs-accuracy', 2],
+      ['highest', 'bug', 3],
+    ])('is the %s one that touched the code line, for the kind %s', (_, kind, fix) => {
+      expect(placed('b.txt:5', 'b.txt:5, a.txt:20', kind)).toEqual({
+        fix,
+        origin: null,
+        place: 'b.txt:5',
+      });
+    });
   });
 
   it('does not take the bracket that closes a block for the origin', () => {

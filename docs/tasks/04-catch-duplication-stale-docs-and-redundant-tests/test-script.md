@@ -17,6 +17,12 @@ Run every command from the repository root, in one shell.
 - [x] `check 'must-fix  edge-case' 'The loop.'` prints `accepted`
 - [x] `npx vitest run test/unit/review-script.test.ts test/integration/code-review.test.ts test/integration/stack-review.test.ts` exits 0 and every test passes
 
+## 02 — Tell the reviewer what to look for
+
+- [x] `printf 'doc  code/docs/glossary.md:3\n' | node --input-type=module -e "const { parsePicks } = await import('$app/.claude/skills/msg-code-review/review.mjs'); console.log(JSON.stringify(parsePicks((await import('node:fs')).readFileSync(0, 'utf8'))))"` prints one pick with the label `doc`, and `"dropped":0`
+- [x] `grep -n '^- `doc`' "$app/.claude/skills/msg-code-review/scout-brief.md"` prints the line that asks for the glossary
+- [x] `npx vitest run test/unit/stack-placement.test.ts test/integration/code-review.test.ts test/unit/review-script.test.ts test/integration/stack-review.test.ts` exits 0 and every test passes
+
 ## Teardown
 
 - [x] `rm -rf "$app"` exits 0, and `ls "$app"` then reports no such file or directory

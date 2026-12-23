@@ -39,6 +39,10 @@ evidence  a throwaway test with a stub answering 429 passed 10,000 turns of the 
 - Name the fewest lines that have to change, not the whole function around them.
 - Where a fix adds code, name the line it goes after.
 - For a removal, name each place to delete.
+- For a `docs-accuracy` finding on a doc, name the doc line and the code line that
+  makes it wrong, although the fix does not change the code line. Write `base:` in
+  front of a code line the stack removed. When no pull request touches the doc, the
+  finding goes on the lowest one that touched that code.
 - A place starts with `base:` when the fix brings back a line the stack removed.
 
 **If you write the findings**, write this line for each one. **If you check

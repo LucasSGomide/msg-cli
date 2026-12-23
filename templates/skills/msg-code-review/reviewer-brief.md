@@ -80,6 +80,11 @@ the commit messages. Those are evidence, not truth. Where the code misses
 something that was asked for, that is a must-fix; where it does something nobody
 asked for, that is a candidate for removal.
 
+A claim that only the PR description or a commit message makes, and that the code
+does not do, is `docs-accuracy` and not a must-fix. Its place is the code line
+that shows it is false, and the `problem` says which description or commit makes
+it.
+
 Everything below is judged against this statement.
 
 ## Step 4 — Try to break it
@@ -134,8 +139,8 @@ copy — remove the line, flip the condition, return early — and run the tests
 If every test still passes, nothing proves that behaviour.
 
 A missing test is a finding only for crucial behaviour: the main path, money,
-loss of data, access control, and an error the user sees. Any other missing
-test is optional: leave it out.
+loss of data, access control, the validation of input from outside, and an error
+the user sees. Any other missing test is optional: leave it out.
 
 **What can be removed.** A test the change added that:
 
@@ -149,7 +154,10 @@ test is optional: leave it out.
 - **mirrors the implementation**: it asserts private state or the order of
   internal calls, so a refactor breaks it and a bug does not;
 - **cannot fail**: no assertion, or one that holds whatever the code does;
-- **repeats one input in small variations** that all take the same branch;
+- **repeats one input in small variations** that all take the same branch. First
+  check each repeated case, and each row of a parameterised test: a row that goes
+  through its own wiring — a map entry, a route, a variant — proves something the
+  others do not, and is not redundant;
 - **is a large snapshot** nobody would read when it changes;
 - **passes on the old code**. `old-code.txt`, when it is there, has the new
   tests run on the old source: one that passes there backs nothing in this
@@ -165,7 +173,9 @@ key, a layer — ask: if this were deleted, would the feature still do its job
 for the person it is for? If yes, it is a candidate for removal. Look for:
 
 - an option, a parameter or a flag that no caller sets or no code reads;
-- a copy of logic the repository already has: name the existing helper;
+- a thin wrapper: a function, a class or a layer with one caller that only passes
+  its arguments on to the code below. Calling the inner code directly has to lose
+  nothing. Its kind is `mvp`;
 - an interface, a base class or a factory with one implementation;
 - a helper used once, or a config key for a value that never varies;
 - handling for a case that cannot happen: validation of an internal caller, a
@@ -194,6 +204,13 @@ details bullet asks for, and what a ticked box in a task file or in
 `test-script.md` names. And a `kept` line in the run log is a decision already made:
 do not report it again without a reason the clean-up did not have.
 
+**What is copied.** Compare the pieces the diff adds with each other, and search
+the repository for each one: a class, a function, a type or a test block that is
+there twice, the same but for its names, where one shared piece would do. Name
+every copy, or the existing helper the new code should call. This is
+`duplication`, never `remove`. A test that proves nothing new is still
+`test-remove`: a copied test block is one whose tests are all needed.
+
 ## Step 7 — Does it follow the project's rules?
 
 Hold the diff to the rules you read in Step 1, and to nothing else. Cite a
@@ -201,6 +218,20 @@ broken rule with its doc and its rule number, or its words when it has none.
 
 A rule nobody wrote down is a preference, however common: do not report it. Do
 not report what the formatter, the linter or the type checker already enforces.
+
+What the code already does for every sibling, such as each other model or each
+other command, is the project's convention. Following it is no finding, unless a
+rule doc says otherwise.
+
+## Step 8 — Is what is written still true?
+
+Hold the glossary, and the README and rule docs of each folder the diff touches,
+to the code as it is now. Search the other docs for each name and value the diff
+changes. A doc that the change makes state a wrong fact is `docs-accuracy`: a term
+that now means something else, a command or a default that changed, a list that
+misses the new entry. So is a note that a rule doc requires and the change did not
+write: report it here and not as a `rule`. The place is the line of the doc, also
+when the diff does not touch it, and the `problem` says what the code does instead.
 
 ## Sorting
 
@@ -229,7 +260,8 @@ And a **kind**: `bug`, `security`, `type-safety`, `edge-case`, `test-gap`,
 - `mvp` is a piece the feature does not need, or a missing must.
 - `type-safety` is a type that lets a wrong value through, and `edge-case` is an
   unusual input the code handles wrongly. Like a `bug`, each needs an input that
-  can really happen and the wrong result it gives.
+  can really happen and the wrong result it gives. A loose type that no current
+  caller can misuse is no finding, and neither is a case that cannot happen.
 - `duplication` and `docs-accuracy` are the two halves of `should-fix`: neither
   goes in another group, and no other kind goes in that one.
 

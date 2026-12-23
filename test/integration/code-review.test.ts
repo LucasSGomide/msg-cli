@@ -602,6 +602,14 @@ describe('what each agent reads', () => {
     expect(pack).toContain('- none.js:1-1 (not there)');
   });
 
+  it('gives the reviewer the docs the scout picked', () => {
+    write('docs/glossary.md', '# Terms\n\nRetry: five times at most.\n');
+    commit('glossary');
+    change();
+    const prompt = scouted(prepare(['feat/04-retry']), 'doc  code/docs/glossary.md:3\n');
+    expect(packOf(prompt)).toContain('3\tRetry: five times at most.');
+  });
+
   it('goes on without a list when the scout leaves none, and never without the step', () => {
     change();
     const run = prepare(['feat/04-retry']);
@@ -837,6 +845,20 @@ Called it with 49 and it said yes.
     expect(review(['report', run.record]).out).toContain(
       '**Posted:** 1 must-fix, 1 remove — https://github.com/acme/shop/pull/7#new',
     );
+  });
+
+  it('puts a finding on a doc outside the diff in the body, with its place in front', () => {
+    write('README.md', 'It retries five times.\n');
+    commit('readme');
+    pullRequest();
+    const run = prepare(['7']);
+    const text = report(['should-fix', 'docs-accuracy']).replace('src/queue.js:2', 'README.md:1');
+    writeFileSync(reportFile(roundOne(run, text).out), confirmAs('should-fix'));
+    expect(review(['check-validate', run.record]).err).toBe('');
+    expect(review(['post', run.record]).err).toBe('');
+    const sent = JSON.parse(calls()[0]!.body);
+    expect(sent.comments).toEqual([]);
+    expect(sent.body).toMatch(/^\*\*`README\.md:1`\*\*\n\n[^]*\*\*should-fix:\*\* p\n/);
   });
 
   it('lists the most serious group first, whatever order the reviewer wrote', () => {
