@@ -24,11 +24,13 @@ author to the wrong one.
 ```
 F1  must-fix  bug  src/queue.ts:88
 problem   When the API answers 429, the retry loop never stops, so a rate-limited upload hangs the worker.
+solution  Count each 429 answer as a failed try, so that the upload gives up at the limit it already has.
 affects   `src/queue.ts:80-95`, and the worker that calls it at `src/worker.ts:31`.
 fix       src/queue.ts:86-88, test/queue.test.ts:40
 evidence  a throwaway test with a stub answering 429 passed 10,000 turns of the loop
 ```
 
+- It says where the fix goes. The `solution` line says what to do, in words.
 - It holds places only, with a comma between two, and no other word.
 - Name every place a fix has to change, and nothing else. A caller that only
   suffers from the problem belongs on the `affects` line.

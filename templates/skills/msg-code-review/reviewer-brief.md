@@ -231,11 +231,13 @@ Ran      npm test — exit 0, 212 passed
 
 F1  must-fix  bug  src/queue.ts:88
 problem   When the API answers 429, the retry loop never stops, so a rate-limited upload hangs the worker.
+solution  Count each 429 answer as a failed try, so that the upload gives up at the limit it already has.
 affects   `src/queue.ts:80-95`, and the worker that calls it at `src/worker.ts:31`. A fix has to count 429 answers toward the limit; `test/queue.test.ts` has no case for 429.
 evidence  a throwaway test with a stub answering 429 passed 10,000 turns of the loop
 
 F2  remove  test-remove  test/fixtures/captures.test.ts:1-106
 problem   This test only checks the fake data the other tests use, so it passes whatever the code does.
+solution  Delete the whole test file, because no behaviour loses its test.
 affects   `test/fixtures/captures.test.ts`, the whole file. Nothing else imports it, and no behaviour loses its test. −106 lines.
 evidence  every assertion reads test/fixtures/captures.ts; none calls code under src/
 ```
@@ -249,10 +251,11 @@ evidence  every assertion reads test/fixtures/captures.ts; none calls code under
   For code the change removed, give the line it had before, and write `base:` in
   front: `base:src/queue.ts:40`.
 
-Each finding has two readers, and a line for each.
+Each finding has two readers. `problem` and `solution` are for a person, and
+`affects` is for an agent.
 
 **`problem` is for a person.** It is posted on the pull request as it stands,
-and it is the one line the author reads.
+and it is the first line the author reads.
 
 - **One sentence.** First the scenario, then what happens: "When the API
   answers 429, the retry loop never stops, so a rate-limited upload hangs the
@@ -265,12 +268,27 @@ and it is the one line the author reads.
 - No file path: the place is already on the line above. No praise, no
   "consider", no "you might want to".
 
-**`affects` is for the agent that will work on it.** It is posted too, under
-the problem.
+**`solution` is for the same person.** It is posted under the problem, and says
+how to fix it.
+
+- **One sentence**, in the same plain words, that makes sense alone: "Count each
+  429 answer as a failed try, so that the upload gives up at the limit it already
+  has."
+- **Say what to do**, not how to write it: one way that works, never a choice
+  between two and never a patch. Be sure it ends the problem and breaks no caller.
+- For a removal: what to delete, and what still backs the behaviour when
+  something does.
+- No file path, no "consider", no "you might want to".
+- Write a name the fix would add without backticks: it is not in the code yet, so
+  the check would refuse it.
+
+**`affects` is for the agent that will work on it.** It is posted too, folded
+away under the solution.
 
 - Every place the problem reaches, as `file:line`: where it starts, the
   callers it touches, the tests that cover it or should.
-- What a fix has to change, as a fact about the code and never as a design.
+- What a fix has to change, as a fact about the code: the proposal is in
+  `solution`.
   "A fix has to count 429 answers toward the limit", not a patch.
 - For a removal: each place to delete, what still backs the behaviour, and the
   lines it saves, written last as `−106 lines`.
@@ -279,7 +297,7 @@ the problem.
 **`evidence` is for the skill's record.** What you traced, and what you ran
 with what it printed. It is never posted and never shown to the validator.
 
-In `problem` and `affects`, backticks hold one of two things, and nothing else:
+In `problem`, `solution` and `affects`, backticks hold one of two things, and nothing else:
 
 - a name or a value copied from the code, spelled as the code spells it;
 - a place: a path from the root of the repository, alone or with a line or a

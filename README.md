@@ -285,6 +285,10 @@ when you start the review.
 
 Given a pull request, the skill posts the must-fixes and removals both sides
 agree on as one comment review, and replaces the one an earlier run left there.
+Each comment has three parts: a **Problem Statement** and a **Proposed Solution**,
+one sentence each, for people, and a folded **Additional Context** with the places
+and the proof, for the agent that will work on it. The validator checks the
+solution too, and replaces one that would not work.
 The report after both rounds is short: which comments were posted, and each
 must-fix still in dispute. It edits no code. The skill is portable:
 `msg init --shape skills-only --skills msg-code-review` installs it alone.

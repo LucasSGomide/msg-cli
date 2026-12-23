@@ -220,12 +220,14 @@ Ran      nothing
 
 F1  must-fix  bug  src/queue.js:3
 problem   When the API is down, \`retry\` goes on fifty times, so the worker hangs.
+solution  Lower the limit of \`retry\` to five.
 affects   \`src/queue.js:2-4\`.
 fix       src/queue.js:3
 evidence  read it
 
 F2  remove  mvp  src/extra.js:1
 problem   Nothing reads \`flag\`.
+solution  Delete \`flag\`.
 affects   \`src/extra.js:1\`. −1 lines
 fix       src/extra.js:1
 evidence  searched
@@ -417,7 +419,7 @@ describe('posting a stack', () => {
     expect(six.comments[0]).toMatchObject({ path: 'src/queue.js', line: 3, side: 'RIGHT' });
     expect(six.comments[0].body).toMatch(/^<!-- msg-stack-review -->\n/);
     expect(six.comments[0].body).toContain(
-      'so the worker hangs.\n\n**Where to fix:** the issue comes from #5, but fixing it here, in #6, avoids conflicts: this pull request changes the same lines.\n\n<details>',
+      'so the worker hangs.\n\n## Proposed Solution\n\nLower the limit of `retry` to five.\n\n**Where to fix:** the issue comes from #5, but fixing it here, in #6, avoids conflicts: this pull request changes the same lines.\n\n<details>',
     );
     expect(six.comments[0].body).toContain('Line numbers are those of #7, the top of the stack.');
     expect(seven.comments[0]).toMatchObject({ path: 'src/extra.js', line: 1 });
