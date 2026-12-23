@@ -21,5 +21,12 @@ docs/ditched/
 # Golden output trees are compared byte-for-byte against engine output.
 test/fixtures/
 
+# Skills and `msg init` write these. Prettier would rewrite the msg section of
+# CLAUDE.md, which has to stay recognisable as unedited.
+docs/prompts/
+docs/requirements.md
+project.yml
+CLAUDE.md
+
 dist/
 node_modules/

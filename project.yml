@@ -26,4 +26,4 @@ requirementsFile: docs/requirements.md
 # default: ending leave-branches, manualChecks report. The build comes before the
 # tests, because one of them runs the built CLI.
 autopilot:
-  checks: ["npm run typecheck", "npx prettier --check src test", "npm run build", "npm test"]
+  checks: ["npm run typecheck", "npm run format:check", "npm run build", "npm test"]

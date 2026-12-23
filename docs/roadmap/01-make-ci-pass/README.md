@@ -1,6 +1,6 @@
 # 01 — Make CI pass
 
-**Depends on:** — · **Status:** not-started · **Estimate:** 2
+**Depends on:** — · **Status:** done · **Estimate:** 2
 
 ## Context
 
