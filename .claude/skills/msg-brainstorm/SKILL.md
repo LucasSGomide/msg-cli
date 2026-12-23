@@ -31,12 +31,43 @@ A caller (e.g. `msg-pre-roadmap`) may override either explicitly. Absent an
 override, use these defaults — do not infer from the user's wording the way
 `msg-grill-me` does.
 
+## MVP focus
+
+An MVP is the smallest version of the idea that still does its job. Building
+it first keeps the work small enough to review. The rest can be added in a
+later session.
+
+**Ask first, once.** The first question you ask is "Do you want to focus on
+MVP?", with two options: yes, marked recommended, and no. Do not ask it when
+the caller told you the answer in so many words, or when the user already
+answered it earlier in this conversation. It is asked once for each
+conversation: a user asked the same thing by three skills in a row stops
+reading it.
+
+**With no**, nothing in this section applies. Explore the full idea, as always.
+
+**With yes:**
+
+- **Sort before you ask.** Read the idea and the repository, then split what
+  the idea holds in two. A must is something without which the idea does not do
+  its job for the person it is for. Everything else is nice to have.
+- **Recommend the MVP option, and say so.** In every question, the recommended
+  option is the one that keeps the scope smallest and still does the job. Label
+  it `(Recommended — MVP option)`, so the user never has to guess which answer
+  keeps the scope small.
+- **Never drop a must to make the scope smaller.** An idea that no longer does
+  its job is not a smaller version of it.
+- **Collect what is set aside**: each nice-to-have from the sort, and each
+  thing the user turns down by taking an MVP option. Explore none of them
+  further and offer none of them back during the brainstorm. They go in the
+  output.
+
 ## Asking
 
 Use the `AskUserQuestion` tool for every question. Always three options plus
-one clearly marked recommended, and always allow free text. Ask one question
-at a time. If a question can be answered by exploring the codebase, explore
-instead of asking.
+one clearly marked recommended, and always allow free text; the MVP question
+above is the one with two. Ask one question at a time. If a question can be
+answered by exploring the codebase, explore instead of asking.
 
 ## Flow
 
@@ -58,6 +89,11 @@ A short prose/bullet summary of the project view reached: problem, audience,
 why now, rough shape. Not a file write — nothing is persisted here. Whatever
 invoked this skill decides what to do with the summary, including whether to
 write it to disk.
+
+With an MVP focus, the summary ends with a `Nice to haves` list: one line for
+each thing that was set aside, saying what it is. Nothing set aside is left
+out. Offering them back is the caller's job, once the scope is set, and never
+this skill's.
 
 ## How to talk
 

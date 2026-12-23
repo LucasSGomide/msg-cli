@@ -1,0 +1,29 @@
+# Project manifest. The msg-roadmap skills read this and nothing else about
+# where things live — which is what makes them portable.
+#
+# Every entry under `areas` points at the doc holding that area's rules. The
+# key is also the bold bullet prefix a roadmap item's Key Areas section must
+# use, so adding an area here adds it to the planning vocabulary.
+#
+# `requirementsFile` is different: it's a single append-only log of user needs
+# and functional requirements, not a rule doc.
+
+msg_version: 0.2.0
+harnesses: [claude]
+
+structure:
+  roadmap: docs/roadmap/
+  tasks: docs/tasks/
+  explorations: docs/explorations/
+  ditched: docs/ditched/
+
+areas:
+  Naming: docs/naming.md
+
+requirementsFile: docs/requirements.md
+
+# What /msg-autopilot reads for an unattended run. A key left out takes its
+# default: ending leave-branches, manualChecks report. The build comes before the
+# tests, because one of them runs the built CLI.
+autopilot:
+  checks: ["npm run typecheck", "npx prettier --check src test", "npm run build", "npm test"]
