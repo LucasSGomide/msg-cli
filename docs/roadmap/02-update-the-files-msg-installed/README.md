@@ -1,6 +1,6 @@
 # 02 — Update the files msg installed
 
-**Depends on:** 01 · **Status:** done · **Estimate:** 8
+**Depends on:** 01 · **Status:** done · **Estimate:** 8 · **Merged:** 2026-12-23
 
 ## Context
 
@@ -55,6 +55,13 @@ None. The item has no screen.
 ### Technical References
 
 - None. The brief asked for no research.
+
+## As built
+
+- The usage text said "Nothing is ever overwritten", which stopped being true. It now says "Nothing you write is ever overwritten", as the README does.
+- When files changed and the version did not, the report still ends with a version line, `X → X`.
+- A recorded `msg_version` that is not a version counts as unknown, so it never blocks an update.
+- A write that fails halfway surfaces its raw error, as in `msg init`. `project.yml` is written last, so the old version stays on record and the command can be run again.
 
 ## Blockers
 

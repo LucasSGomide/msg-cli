@@ -1,6 +1,6 @@
 # 01 — Make CI pass
 
-**Depends on:** — · **Status:** done · **Estimate:** 2
+**Depends on:** — · **Status:** done · **Estimate:** 2 · **Merged:** 2026-12-23
 
 ## Context
 
@@ -39,6 +39,11 @@ None. The item touches no screen and no output of the CLI.
 ### Technical References
 
 - None. The brief asked for no research.
+
+## As built
+
+- `make roadmap-sync` failed on the first breakdown, because the placeholder line of `templates/project/tasks-README.md` differs from the one the engine looks for. `docs/tasks/README.md` was corrected by hand and the template was not touched, so a fresh install still has this bug.
+- `git clone` copies commits only, so proving uncommitted work in a fresh clone means copying the changed files into it first.
 
 ## Blockers
 

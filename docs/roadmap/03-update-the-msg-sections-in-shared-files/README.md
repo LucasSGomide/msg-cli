@@ -1,6 +1,6 @@
 # 03 — Update the msg sections in shared files
 
-**Depends on:** 02 · **Status:** done · **Estimate:** 5
+**Depends on:** 02 · **Status:** done · **Estimate:** 5 · **Merged:** 2026-12-23
 
 ## Context
 
@@ -47,6 +47,13 @@ None. The item has no screen.
 ### Technical References
 
 - None. The brief asked for no research.
+
+## As built
+
+- A shared file that is not valid UTF-8 is kept and reported, because writing it back would lose the owner's bytes.
+- A section with mixed line endings takes its first one, and when several released versions match, the longest wins.
+- Prettier puts a list with one hash on one line and `JSON.stringify` does not, so `npm run record-versions` formats the record with Prettier.
+- Left open: a `Makefile` with a `roadmap-sync:` target but no markers is told to run `msg init`, which then adds nothing, because `init` looks for that target.
 
 ## Blockers
 
