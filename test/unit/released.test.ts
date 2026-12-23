@@ -3,9 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { getHarness, HARNESSES } from '../../src/core/harness';
-import { isReleased } from '../../src/core/released';
-import { ENGINE_SRC } from '../../src/core/templates';
-import { addVersions } from '../tools/record-versions';
+import { hashText, isReleased, releasedVersions } from '../../src/core/released';
+import { ENGINE_SRC, readProjectTemplate } from '../../src/core/templates';
+import { addVersions, fingerprint, sectionOf } from '../tools/record-versions';
 
 const read = (path: string): string => readFileSync(path, 'utf8');
 const fromHere = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
@@ -21,6 +21,12 @@ const current: [string, string][] = [
     ]);
   }),
   ['scripts/roadmap-sync.mjs', read(ENGINE_SRC)],
+  ...HARNESSES.map((name): [string, string] => {
+    const { instructionsPath, renderText } = getHarness(name);
+    const block = renderText(readProjectTemplate('claude-block.md'));
+    return [instructionsPath, sectionOf(instructionsPath, block)!];
+  }),
+  ['Makefile', sectionOf('Makefile', readProjectTemplate('Makefile.block'))!],
 ];
 
 const oldHook = read(fromHere('../fixtures/released/branch-guard-pre.sh'));
@@ -29,9 +35,10 @@ const codexPath = '.codex/hooks/branch-guard-pre.sh';
 
 describe('the record of released versions', () => {
   it.each(current)('holds the current version of %s', (path, text) => {
-    expect(isReleased(path, text), `${path} is not recorded: run npm run record-versions`).toBe(
-      true,
-    );
+    expect(
+      releasedVersions(path),
+      `${path} is not recorded: run npm run record-versions`,
+    ).toContainEqual(fingerprint(text));
   });
 
   it.each([
@@ -55,13 +62,23 @@ describe('the record of released versions', () => {
 });
 
 describe('addVersions', () => {
-  it('gives the committed file when the record already holds every version', () => {
+  it('gives the committed file when the record already holds every version', async () => {
     const versions = Object.fromEntries(current.map(([path, text]) => [path, [text]]));
-    expect(addVersions(JSON.parse(committed), versions)).toBe(committed);
+    expect(await addVersions(JSON.parse(committed), versions)).toBe(committed);
   });
 
-  it('keeps a hash that no version gives and adds a new version last', () => {
-    const written = addVersions({ a: ['gone'] }, { a: ['new text\n'] });
+  it('keeps a hash that no version gives and adds a new version last', async () => {
+    const written = await addVersions({ a: ['gone'] }, { a: ['new text\n'] });
     expect(JSON.parse(written).a).toEqual(['gone', expect.stringMatching(/^[0-9a-f]{64}$/)]);
+  });
+
+  it('keeps a section version that no version gives and adds a new one last', async () => {
+    const part = (text: string) => ({ length: text.length, sha256: hashText(text) });
+    const gone = { before: part('gone'), after: part('gone') };
+    const written = await addVersions({ a: [gone] }, { a: ['head\n{{areas}}\ntail'] });
+    expect(JSON.parse(written).a).toEqual([
+      gone,
+      { before: part('head\n'), after: part('\ntail') },
+    ]);
   });
 });

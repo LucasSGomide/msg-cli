@@ -30,10 +30,10 @@ It is its own slice because the list can be made and checked before the command 
 
 ## Acceptance criteria
 
-- [ ] `(unit)` the current instructions section for each harness and the current `Makefile` section are in the record; a missing one fails with a message that names `npm run record-versions`
-- [ ] `(unit)` adding versions that the record already holds gives the text of the committed file, byte for byte, sections included
-- [ ] `(unit)` a section version that is in the record and not among the versions found stays, and a new version is added last
-- [ ] `(read)` the record holds twelve entries for `CLAUDE.md`, twelve for `AGENTS.md` and one for `Makefile`, and the hashes of the whole files are unchanged
+- [x] `(unit)` the current instructions section for each harness and the current `Makefile` section are in the record; a missing one fails with a message that names `npm run record-versions`
+- [x] `(unit)` adding versions that the record already holds gives the text of the committed file, byte for byte, sections included
+- [x] `(unit)` a section version that is in the record and not among the versions found stays, and a new version is added last
+- [x] `(read)` the record holds twelve entries for `CLAUDE.md`, twelve for `AGENTS.md` and one for `Makefile`, and the hashes of the whole files are unchanged
 
 ## References
 
