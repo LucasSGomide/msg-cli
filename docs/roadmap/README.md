@@ -23,9 +23,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 ## Ready
 
-| # | Item | Est | Depends on | Status |
-|---|---|---|---|---|
-| [01](01-make-ci-pass/README.md) | Make CI pass | 2 | — | not-started |
+_(none)_
 
 ## Blocked
 
@@ -37,4 +35,6 @@ _(none)_
 
 ## Done
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [01](01-make-ci-pass/README.md) | Make CI pass | 2 | — | done |

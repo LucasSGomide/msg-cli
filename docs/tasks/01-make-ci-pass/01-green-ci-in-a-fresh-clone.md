@@ -27,12 +27,12 @@ The maintainer sees the result: a push is green when it is healthy and red when 
 
 ## Acceptance criteria
 
-- [ ] `(integration)` the hook tests pass in two runs of `test/integration/hooks.test.ts` started at the same time
-- [ ] `(read)` `test/integration/hooks.test.ts` holds no fixed session name: the clean-up and the test that writes the flag both build the path from the run's own name
-- [ ] `(read)` `.prettierignore` names `docs/prompts/`, `docs/requirements.md`, `project.yml` and `CLAUDE.md` with the reason in a comment, and nothing else is newly ignored
-- [ ] `(read)` `npm run format:check` exits 0, and none of the four ignored paths was reformatted
-- [ ] `(read)` `project.yml` lists `npm run format:check` under `autopilot` → `checks` in place of `npx prettier --check src test`
-- [ ] `(read)` every `run:` step of `.github/workflows/ci.yml` exits 0 in a fresh clone on Node 20 and on Node 22, and the workflow file is unchanged
+- [x] `(integration)` the hook tests pass in two runs of `test/integration/hooks.test.ts` started at the same time
+- [x] `(read)` `test/integration/hooks.test.ts` holds no fixed session name: the clean-up and the test that writes the flag both build the path from the run's own name
+- [x] `(read)` `.prettierignore` names `docs/prompts/`, `docs/requirements.md`, `project.yml` and `CLAUDE.md` with the reason in a comment, and nothing else is newly ignored
+- [x] `(read)` `npm run format:check` exits 0, and none of the four ignored paths was reformatted
+- [x] `(read)` `project.yml` lists `npm run format:check` under `autopilot` → `checks` in place of `npx prettier --check src test`
+- [x] `(read)` every `run:` step of `.github/workflows/ci.yml` exits 0 in a fresh clone on Node 20 and on Node 22, and the workflow file is unchanged
 
 ## References
 

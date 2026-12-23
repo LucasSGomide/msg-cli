@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,6 +13,9 @@ import {
 } from '../../src/core/templates';
 
 const dirs: string[] = [];
+// The flag lives in the machine's /tmp, which concurrent runs share.
+const SESSION = `hooks-test-${randomUUID()}`;
+const FLAG = `/tmp/claude-branch-guard/${SESSION}.created`;
 
 function tempRoot(): string {
   const dir = mkdtempSync(join(tmpdir(), 'msg-hooks-'));
@@ -36,11 +40,10 @@ function runHook(
 
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-  rmSync('/tmp/claude-branch-guard/hooks-test.created', { force: true });
+  rmSync(FLAG, { force: true });
 });
 
 describe('branch-guard-pre.sh', () => {
-  const SESSION = 'hooks-test';
   const edit = (file: string) => ({ session_id: SESSION, tool_input: { file_path: file } });
 
   it('blocks a code edit when the session has no branch', () => {
@@ -76,7 +79,7 @@ describe('branch-guard-pre.sh', () => {
 
   it('lets a code edit through once the branch-created flag is set', () => {
     mkdirSync('/tmp/claude-branch-guard', { recursive: true });
-    writeFileSync(`/tmp/claude-branch-guard/${SESSION}.created`, '', 'utf8');
+    writeFileSync(FLAG, '', 'utf8');
 
     expect(runHook(BRANCH_GUARD_PRE_SRC, edit('/repo/src/core/foo.ts')).code).toBe(0);
   });

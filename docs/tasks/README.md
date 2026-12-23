@@ -8,8 +8,8 @@ this task's `test-script.md` section written and run.
 
 A folder lives from breakdown until the item's branch lands — through review and
 merge, not just until the boxes are ticked. It is retired only once the roadmap
-item's header carries `Landed:` or `Merged:`. Items — are `done`.
+item's header carries `Landed:` or `Merged:`. Items 01 are `done`.
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [01](01-make-ci-pass/) | Make CI pass | 1 | 0/1 | not-started |
+| [01](01-make-ci-pass/) | Make CI pass | 1 | 1/1 | done |
