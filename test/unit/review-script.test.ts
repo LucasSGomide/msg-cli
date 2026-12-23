@@ -73,9 +73,9 @@ describe('msg-code-review as installed', () => {
       /```\n((?:Feature|F1 {2}confirmed|rule {2})[\s\S]*?)```/.exec(file(name))![1]!;
     expect(parseReview(example('reviewer-brief.md')).errors).toEqual([]);
     expect(parsePicks(example('scout-brief.md'))).toMatchObject({ dropped: 0 });
-    expect(parseAnswers(example('validator-brief.md'), ['F1', 'F2', 'F3', 'F4']).errors).toEqual(
-      [],
-    );
+    expect(
+      parseAnswers(example('validator-brief.md'), ['F1', 'F2', 'F3', 'F4', 'F5']).errors,
+    ).toEqual([]);
   });
 });
 
@@ -114,7 +114,9 @@ describe('the manifest', () => {
 
 describe('parseReview', () => {
   const report = (block: string) => `Feature  x\nRan  nothing\n${block}`;
-  const good = 'F1  remove  mvp  a.txt:1\nproblem  p\nsolution  s\naffects  a\nevidence  e\n';
+  const block = (group: string, kind: string, affects = 'a −1 line', id = 'F1') =>
+    `${id}  ${group}  ${kind}  a.txt:1\nproblem  p\nsolution  s\naffects  ${affects}\nevidence  e\n`;
+  const good = block('remove', 'mvp');
 
   it.each([
     ['F1  optional  mvp  a.txt:1\nproblem  p\nsolution  s\naffects  a\nevidence  e', /group/],
@@ -134,10 +136,33 @@ describe('parseReview', () => {
     [good.replace('solution  s', 'solution  One. Two.'), /`solution` is more than one/],
     [good.replace('solution  s', 'solution  `s'), /never closed/],
     [`${good}findings none`, /both/],
+    [block('should-fix', 'bug'), /`should-fix` finding has another kind/],
+    [block('must-fix', 'duplication'), /outside the group `should-fix`/],
+    [block('remove', 'docs-accuracy'), /outside the group `should-fix`/],
+    [block('remove', 'mvp', 'a'), /lines its fix saves/],
+    [block('should-fix', 'duplication', '−106 lines in `a.txt`'), /lines its fix saves/],
+    [block('remove', 'mvp', 'a, lines 1-106 lines'), /lines its fix saves/],
     ['', /neither/],
   ])('refuses %j', (block, message) => {
     const { errors } = parseReview(report(block));
     expect(errors.map(({ text }) => text).join('\n')).toMatch(message);
+  });
+
+  it.each([
+    [
+      'the two kinds of `should-fix`',
+      block('should-fix', 'duplication') + block('should-fix', 'docs-accuracy', 'a', 'F2'),
+    ],
+    [
+      '`type-safety` and `edge-case`',
+      block('must-fix', 'type-safety', 'a') + block('must-fix', 'edge-case', 'a', 'F2'),
+    ],
+    ...['−106 lines', '-106 lines', '1 line', '−0 lines', '−106 lines.'].map((saved) => [
+      `the count \`${saved}\``,
+      block('remove', 'mvp', `a ${saved}`),
+    ]),
+  ])('accepts %s', (_what, blocks) => {
+    expect(parseReview(report(blocks!)).errors).toEqual([]);
   });
 
   it('counts sentences without tripping on names and abbreviations', () => {
@@ -166,6 +191,12 @@ describe('parseAnswers', () => {
   });
 });
 
+it('accepts `should-fix` as the group of an answer', () => {
+  const { errors, answers } = parseAnswers('F1  confirmed  should-fix\nproof  p', ['F1']);
+  expect(errors).toEqual([]);
+  expect(answers).toMatchObject([{ group: 'should-fix' }]);
+});
+
 describe('sortFindings', () => {
   it.each([
     ['must-fix', 'confirmed', 'must-fix', 'confirmed'],
@@ -185,6 +216,21 @@ describe('sortFindings', () => {
     );
     expect(sorted.confirmed).toEqual(where === 'confirmed' ? ['F1'] : []);
     expect(sorted.divergence).toEqual(where === 'divergence' ? ['F1'] : []);
+  });
+
+  it('drops a reported `should-fix` that the validator does not stand behind', () => {
+    const verdicts = ['confirmed  optional', 'refuted', 'unproven'];
+    const blocks = verdicts.map(
+      (_verdict, at) =>
+        `F${at + 1}  should-fix  docs-accuracy  a.txt:1\nproblem  p\nsolution  s\naffects  a\nevidence  e\n`,
+    );
+    const { errors, findings } = parseReview(`Feature  x\nRan  nothing\n${blocks.join('')}`);
+    expect(errors).toEqual([]);
+    const { answers } = parseAnswers(
+      verdicts.map((verdict, at) => `F${at + 1}  ${verdict}\nproof  p\n`).join(''),
+      findings.map(({ id }) => id),
+    );
+    expect(sortFindings(findings, answers)).toEqual({ confirmed: [], divergence: [] });
   });
 });
 

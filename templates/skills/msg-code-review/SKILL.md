@@ -1,6 +1,6 @@
 ---
 name: msg-code-review
-description: Review a change with fresh sub-agents, so the verdict is never the author's own — a reviewer that looks for bugs, security issues, broken project rules and what can be removed, then a validator that tries to refute every finding — and report only after both rounds. Reports no optional change. Posts the confirmed must-fixes and removals on a pull request when one is named, as the last step and only when the whole process ran. Use when asked to review code, a branch or a pull request, "code review", or "/msg-code-review".
+description: Review a change with fresh sub-agents, so the verdict is never the author's own — a reviewer that looks for bugs, security issues, broken project rules, copied code, docs the change made false and what can be removed, then a validator that tries to refute every finding — and report only after both rounds. Reports no optional change. Posts the confirmed must-fixes, should-fixes and removals on a pull request when one is named, as the last step and only when the whole process ran. Use when asked to review code, a branch or a pull request, "code review", or "/msg-code-review".
 ---
 
 # Review a change with a reviewer and a validator
@@ -10,8 +10,10 @@ the change works. So this skill reviews nothing itself. It spawns one agent to
 attack the change, a second one to attack the first one's findings, and tells
 the user only what survived both.
 
-It looks for two things: what must change — a bug, a security issue, a broken
-project rule — and what can be removed. An optional change is never reported.
+It looks for three things: what must change (`must-fix`) — a bug, a security
+issue, a broken project rule; what should change although nothing breaks
+(`should-fix`) — copied code, and a doc or a description the code proves false;
+and what can be removed (`remove`). An optional change is never reported.
 
 Everything with one right answer is done by `review.mjs`, beside this file. You
 run it, spawn the agents, and show what it prints. The strongest model only

@@ -66,7 +66,23 @@ export const MARKER = '<!-- msg-code-review -->';
 /** Its own, so that a review of one pull request does not delete a stack's findings. */
 export const STACK_MARKER = '<!-- msg-stack-review -->';
 
-const KINDS = ['bug', 'security', 'test-gap', 'test-remove', 'mvp', 'rule'];
+/** The most serious first: the order of a review and of the final report. */
+const GROUPS = ['must-fix', 'should-fix', 'remove'];
+/** All that `should-fix` holds, so that it takes no matter of taste. */
+const SHOULD_FIX_KINDS = ['duplication', 'docs-accuracy'];
+const KINDS = [
+  'bug',
+  'security',
+  'type-safety',
+  'edge-case',
+  'test-gap',
+  'test-remove',
+  'mvp',
+  'rule',
+  ...SHOULD_FIX_KINDS,
+];
+/** `−106 lines`, at the end of a line. */
+const LINES_SAVED = /(^|\s)([−-]\d+ lines?|1 line)\.?$/;
 const MAX_ATTEMPTS = 2;
 const NEAR_LINES = 20;
 /** Two changes this close can conflict. Tried on a real stack: often at 1, seldom at 2, never at 3. */
@@ -2100,9 +2116,15 @@ export function sortFindings(findings, answers) {
     const agreed = answer?.answer === 'confirmed' ? answer.group : '';
     if (agreed === group) confirmed.push(id);
     else if (group === 'must-fix' || agreed === 'must-fix') divergence.push(id);
+    // `should-fix` against `remove`: both say that the code has to change.
+    else if (GROUPS.includes(agreed)) confirmed.push(id);
   }
   return { confirmed, divergence };
 }
+
+/** @param {Finding[]} findings */
+const byGroup = (findings) =>
+  [...findings].sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
 
 // ---------------------------------------------------------------- the reports
 
@@ -2141,8 +2163,14 @@ export function parseReview(text, stack = false) {
       const [, id, group, kind, place] = header;
       findings.push({ id, group, kind, place, problem: '', solution: '', affects: '', evidence: '' });
       if (id !== `F${findings.length}`) wrong('the findings are not numbered F1, F2, … in order');
-      if (!['must-fix', 'remove'].includes(group)) wrong('a group is not `must-fix` or `remove`');
+      if (!GROUPS.includes(group)) wrong('a group is not `must-fix`, `should-fix` or `remove`');
       if (!KINDS.includes(kind)) wrong(`a kind is not one of ${KINDS.join(', ')}`);
+      if (group === 'should-fix' && !SHOULD_FIX_KINDS.includes(kind)) {
+        wrong('a `should-fix` finding has another kind than `duplication` or `docs-accuracy`');
+      }
+      if (group !== 'should-fix' && SHOULD_FIX_KINDS.includes(kind)) {
+        wrong('a `duplication` or `docs-accuracy` finding is outside the group `should-fix`');
+      }
       if (!parsePlace(place)) wrong('a place is not `path:line` or `path:line-line`');
     } else if (field && current) {
       const name = /** @type {'problem' | 'solution' | 'affects' | 'fix' | 'evidence'} */ (field[1]);
@@ -2163,6 +2191,12 @@ export function parseReview(text, stack = false) {
     if (stack && !finding.fix) wrong('a finding has no `fix` line');
     if (!fixPlaces(finding.fix).every((name) => parsePlace(name))) {
       wrong('a `fix` line holds more than places, each `path:line` or `path:line-line`, with a comma between two');
+    }
+    const saves = finding.group === 'remove' || finding.kind === 'duplication';
+    if (saves && !LINES_SAVED.test(finding.affects)) {
+      wrong(
+        'the `affects` line of a `remove` or `duplication` finding does not end with the lines its fix saves, such as `−106 lines`',
+      );
     }
     if (countSentences(finding.problem) > 1) wrong('a `problem` is more than one sentence');
     if (countSentences(finding.solution) > 1) wrong('a `solution` is more than one sentence');
@@ -2336,8 +2370,8 @@ export function parseAnswers(text, ids) {
       const [, id, answer, group = ''] = header;
       if (answers.some((one) => one.id === id)) wrong('a finding is answered twice');
       if (!ids.includes(id)) wrong('an answer has a number that no finding has');
-      if (answer === 'confirmed' && !['must-fix', 'remove', 'optional'].includes(group)) {
-        wrong('a `confirmed` answer has no group: `must-fix`, `remove` or `optional`');
+      if (answer === 'confirmed' && ![...GROUPS, 'optional'].includes(group)) {
+        wrong('a `confirmed` answer has no group: `must-fix`, `should-fix`, `remove` or `optional`');
       }
       if (answer !== 'confirmed' && group) wrong('only a `confirmed` answer has a group');
       answers.push({ id, answer, group, proof: '' });
@@ -3004,7 +3038,7 @@ export function post(record, options) {
   }
 
   /** @type {Item[]} */
-  const items = state.findings
+  const items = byGroup(state.findings)
     .filter(({ id }) => state.confirmed.includes(id) && !said[id])
     .map((finding) => {
       const answer = state.answers.find(({ id }) => id === finding.id);
@@ -3136,14 +3170,17 @@ export function reportText(state, modelNotChosen) {
     top.push('**Not settled:** the agent that decides a divergence failed its check twice.');
   }
 
-  const pick = (/** @type {string[]} */ ids) => state.findings.filter(({ id }) => ids.includes(id));
+  const pick = (/** @type {string[]} */ ids) =>
+    byGroup(state.findings).filter(({ id }) => ids.includes(id));
   const parts = [...top];
   const named = state.pulls.length > 0;
   const posted = state.sent === 'yes';
   const said = Object.entries(state.said);
   const listed = pick(state.confirmed.filter((id) => !state.said[id]));
-  const counts = ['must-fix', 'remove']
-    .map((group) => [listed.filter((finding) => finding.group === group).length, group])
+  const counts = GROUPS.map((group) => [
+    listed.filter((finding) => finding.group === group).length,
+    group,
+  ])
     .filter(([count]) => count)
     .map(([count, group]) => `${count} ${group}`)
     .join(', ');

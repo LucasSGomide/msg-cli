@@ -12,6 +12,8 @@ results the stack has to deliver.
 
 - A must-have the code does not deliver is a `must-fix`, of kind `mvp`.
 - A piece that no must-have needs is a candidate for `remove`.
+- Code that the stack copies, within one pull request or from one to another, is
+  `should-fix`, of kind `duplication`.
 - "Not used yet in this pull request" is never a finding when a higher one uses
   it. Neither is a problem that a higher one already fixes.
 

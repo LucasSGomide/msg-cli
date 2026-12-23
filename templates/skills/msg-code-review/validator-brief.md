@@ -144,9 +144,18 @@ Give each confirmed finding a group, by your own judgement:
 - `must-fix` — a bug that gives a wrong result, a crash or a loss of data on
   an input that can really happen; a security issue with its path; a crucial
   behaviour with no test; a missing must; a broken rule its doc allows no
-  exception to.
+  exception to. A `type-safety` or `edge-case` finding, which is a type that lets
+  a wrong value through or an unusual input handled wrongly, needs an input that
+  can really happen and the wrong result it gives.
+- `should-fix` — one of two things, and nothing else. `duplication`: a class, a
+  function, a type or a test block that the diff copies, from itself or from the
+  repository, where one shared piece would do. `docs-accuracy`: a doc that the
+  change makes state a wrong fact, such as a glossary, a README or a note a rule
+  doc requires, or a claim in the pull request description or a commit message
+  that the code does not do.
 - `remove` — code, a test, a comment, a document or an edit the feature does
-  not need.
+  not need. A redundant test goes here, and so does a thin wrapper, which only
+  passes its arguments on to the code below.
 - `optional` — true, but the change is fine to merge without it: readability, a
   design question, a preference. It is not posted, so do not use it for a
   finding you doubt: that one is `unproven`.
@@ -160,14 +169,17 @@ the order you were given them:
 F1  confirmed  must-fix
 proof  In a copy, a test with a stub answering 429 twice called `retry` 10,000 times before I stopped it; the loop at `src/queue.ts:88` only counts thrown errors. Run again with: npx vitest run queue-429.test.ts
 
-F2  confirmed  remove
+F2  confirmed  should-fix
+proof  `src/downloads.ts:12-30` and `src/queue.ts:40-58` differ only in two variable names. With one shared function in a copy, `test/queue.test.ts` and `test/downloads.test.ts` still pass, 31 tests.
+
+F3  confirmed  remove
 proof  With `src/capture.ts:30` removed in a copy, `test/fixtures/captures.test.ts` still passes and `test/api/capture.test.ts:42` fails, so the behaviour keeps its test. Deleting the whole file, as proposed, would also lose the only test of `parse`.
 solution  Delete only the test that checks the fake data, and keep the one that covers `parse`.
 
-F3  refuted
+F4  refuted
 proof  `format` is passed as "json" at `src/cli/export.ts:40`.
 
-F4  unproven
+F5  unproven
 proof  It depends on the client's retry cap; its config is not in the repository.
 
 Ran  npm test — exit 0, 212 passed
@@ -175,7 +187,7 @@ Ran  npm test — exit 0, 212 passed
 
 Answer every finding you were given, under its own number, and no other. Each
 field is one line. Only a `confirmed` finding whose solution was wrong has a
-`solution` line, like `F2` above. Then one `Ran` line for each command you ran on the code as
+`solution` line, like `F3` above. Then one `Ran` line for each command you ran on the code as
 it stands, with its exit code and its summary line.
 
 **The `proof` line is for the agent that will work on the finding.** The proof
