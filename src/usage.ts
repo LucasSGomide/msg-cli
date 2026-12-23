@@ -4,6 +4,7 @@ Usage
   msg init [options]            scaffold skills, docs, manifest and the sync engine
   msg check [--root <dir>]      verify every path named in project.yml exists
   msg add-area <slug> [--seed]  add one area and its rule doc to an existing project
+  msg update [options]          bring the files msg installed to this version
   msg uninstall [options]       remove the scaffold from a project
   msg migrate-roadmap [options] (temporary) convert single-file roadmap items to folders
 
@@ -36,6 +37,13 @@ init options
   whatever is picked on each later run. A block you've edited by hand is left
   alone entirely.
 
+update options
+  --root <dir>    project root (default: cwd)
+  --dry-run       print the plan and write nothing
+
+  Only files msg installed are replaced. A hook or sync engine you have edited is
+  named and left as it is.
+
 uninstall options
   --harness <h>   claude, codex, or claude,codex (normally read from project.yml;
                   choose installed harnesses when a skills-only install is ambiguous)
@@ -56,7 +64,7 @@ migrate-roadmap options
   -h, --help      show this
   -v, --version   print the version
 
-Nothing is ever overwritten. Re-running init fills only the gaps.
+Nothing you write is ever overwritten. Re-running init fills only the gaps.
 
 To fit the rule docs to this project's own stack, design and naming, run the
 msg-docs-adapt skill after init: it interviews you and rewrites the docs in

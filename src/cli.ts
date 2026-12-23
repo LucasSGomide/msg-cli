@@ -7,6 +7,7 @@ import { check } from './commands/check';
 import { init } from './commands/init';
 import { migrateRoadmap } from './commands/migrate-roadmap';
 import { uninstall } from './commands/uninstall';
+import { update } from './commands/update';
 import { UsageError } from './core/areas';
 import { isCancellation } from './prompts';
 import { USAGE } from './usage';
@@ -87,6 +88,8 @@ export async function run(argv: string[]): Promise<ExitCode> {
       }
       case 'check':
         return emit(check(resolveRoot(values.root)));
+      case 'update':
+        return emit(update({ root: values.root, dryRun: values['dry-run'] }, readVersion()));
       case 'uninstall': {
         const result = await uninstall(
           {

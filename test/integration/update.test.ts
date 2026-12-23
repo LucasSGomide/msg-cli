@@ -1,0 +1,235 @@
+import {
+  chmodSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { init } from '../../src/commands/init';
+import { uninstall } from '../../src/commands/uninstall';
+import { update } from '../../src/commands/update';
+import { getHarness } from '../../src/core/harness';
+
+const VERSION = '9.9.9';
+const ENGINE = 'scripts/roadmap-sync.mjs';
+const CLAUDE_HOOK = '.claude/hooks/branch-guard-pre.sh';
+const CODEX_HOOK = '.codex/hooks/branch-guard-pre.sh';
+const SKILL = '.claude/skills/msg-commit/SKILL.md';
+const AGENT = '.codex/agents/msg-implementer.toml';
+const CLAUDE_CONFIG = '.claude/settings.json';
+const CODEX_CONFIG = '.codex/hooks.json';
+const NOTHING_TO_DO = '  nothing to do — the project is already up to date';
+
+const released = (name: string): string =>
+  readFileSync(fileURLToPath(new URL(`../fixtures/released/${name}`, import.meta.url)), 'utf8');
+const oldHook = released('branch-guard-pre.sh');
+const oldEngine = released('roadmap-sync.mjs');
+
+const dirs: string[] = [];
+
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+async function scaffolded(): Promise<string> {
+  const root = mkdtempSync(join(tmpdir(), 'msg-update-'));
+  dirs.push(root);
+  await init({ root, harness: 'claude,codex', shape: 'docs-only', seed: false }, VERSION);
+  return root;
+}
+
+const read = (root: string, path: string): string => readFileSync(join(root, path), 'utf8');
+const write = (root: string, path: string, text: string): void =>
+  writeFileSync(join(root, path), text, 'utf8');
+const mode = (root: string, path: string): number => statSync(join(root, path)).mode & 0o777;
+
+/** Every file with its mode and content. */
+function snapshot(root: string): Record<string, string> {
+  return Object.fromEntries(
+    readdirSync(root, { recursive: true, encoding: 'utf8' })
+      .filter((path) => statSync(join(root, path)).isFile())
+      .sort()
+      .map((path) => [path, `${mode(root, path)} ${read(root, path)}`]),
+  );
+}
+
+/** Leaves the project with one file to create, two to update and one to keep. */
+function makeOutdated(root: string): void {
+  rmSync(join(root, CODEX_HOOK));
+  write(root, ENGINE, oldEngine);
+  write(root, SKILL, 'an old skill\n');
+  write(root, CLAUDE_HOOK, `${oldHook}# mine\n`);
+}
+
+describe('update', () => {
+  it.each([
+    ['LF', (text: string) => text],
+    ['CRLF', (text: string) => text.replaceAll('\n', '\r\n')],
+  ])('replaces older released hooks and engine with %s line endings', async (_ending, endings) => {
+    const root = await scaffolded();
+    const current = snapshot(root);
+    write(root, CLAUDE_HOOK, endings(oldHook));
+    write(root, CODEX_HOOK, endings(getHarness('codex').renderText(oldHook)));
+    write(root, ENGINE, endings(oldEngine));
+    for (const hook of [CLAUDE_HOOK, CODEX_HOOK]) chmodSync(join(root, hook), 0o644);
+
+    const result = update({ root }, VERSION);
+
+    expect(result.code).toBe(0);
+    expect(result.out.sort()).toEqual(
+      [CLAUDE_HOOK, CODEX_HOOK, ENGINE].map((path) => `  updated ${path}`).sort(),
+    );
+    expect(snapshot(root)).toEqual(current);
+    expect(mode(root, CLAUDE_HOOK)).toBe(0o755);
+    expect(mode(root, CODEX_HOOK)).toBe(0o755);
+  });
+
+  it('keeps an edited hook and an edited engine, and says why', async () => {
+    const root = await scaffolded();
+    write(root, CLAUDE_HOOK, `${oldHook}# mine\n`);
+    write(root, ENGINE, `${oldEngine}// mine\n`);
+    const before = snapshot(root);
+
+    const result = update({ root }, VERSION);
+
+    expect(result.code).toBe(0);
+    for (const path of [CLAUDE_HOOK, ENGINE]) {
+      expect(result.out).toContain(
+        `  kept    ${path} — you changed it — to take msg's version, delete it and run msg update again`,
+      );
+    }
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it('creates what is missing and replaces a changed skill and agent', async () => {
+    const root = await scaffolded();
+    const current = snapshot(root);
+    const missingSkill = '.agents/skills/msg-commit';
+    const missingAgent = '.claude/agents/msg-implementer.md';
+    for (const path of [CLAUDE_HOOK, ENGINE, missingSkill, missingAgent]) {
+      rmSync(join(root, path), { recursive: true });
+    }
+    write(root, SKILL, 'changed\n');
+    write(root, AGENT, 'changed\n');
+
+    const result = update({ root }, VERSION);
+
+    expect(result.out.sort()).toEqual(
+      [
+        `  created ${CLAUDE_HOOK}`,
+        `  created ${ENGINE}`,
+        `  created ${missingSkill}/SKILL.md`,
+        `  created ${missingAgent}`,
+        `  updated ${SKILL}`,
+        `  updated ${AGENT}`,
+      ].sort(),
+    );
+    expect(snapshot(root)).toEqual(current);
+    expect(mode(root, CLAUDE_HOOK)).toBe(0o755);
+  });
+
+  it("adds missing hook entries and keeps the owner's settings", async () => {
+    const root = await scaffolded();
+    const mine = { matcher: 'Read', hooks: [{ type: 'command', command: 'echo mine' }] };
+    for (const path of [CLAUDE_CONFIG, CODEX_CONFIG]) {
+      write(root, path, JSON.stringify({ model: 'opus', hooks: { PreToolUse: [mine] } }));
+    }
+
+    const result = update({ root }, VERSION);
+
+    for (const [path, harness] of [
+      [CLAUDE_CONFIG, 'claude'],
+      [CODEX_CONFIG, 'codex'],
+    ] as const) {
+      expect(result.out).toContain(`  updated ${path}`);
+      const config = JSON.parse(read(root, path));
+      expect(config.model).toBe('opus');
+      expect(config.hooks.PreToolUse).toContainEqual(mine);
+      for (const { event, matcher, command } of getHarness(harness).hookDefinitions) {
+        const group = config.hooks[event].find(
+          (candidate: { matcher: string }) => candidate.matcher === matcher,
+        );
+        expect(group.hooks).toContainEqual({ type: 'command', command });
+      }
+    }
+  });
+
+  it('keeps a hook configuration that is not valid JSON', async () => {
+    const root = await scaffolded();
+    write(root, CLAUDE_CONFIG, '{ "model": "opus", // mine\n');
+
+    const result = update({ root }, VERSION);
+
+    expect(result.code).toBe(0);
+    expect(read(root, CLAUDE_CONFIG)).toBe('{ "model": "opus", // mine\n');
+    const line = result.out.find((candidate) => candidate.includes(CLAUDE_CONFIG));
+    expect(line).toMatch(/^ {2}kept {4}.*correct it and run msg update again$/);
+    expect(line).not.toContain('delete');
+  });
+
+  it("leaves the project's documents and the shared files alone", async () => {
+    const root = await scaffolded();
+    for (const path of ['docs/naming.md', 'docs/roadmap/README.md', 'docs/requirements.md']) {
+      rmSync(join(root, path));
+    }
+    for (const path of ['CLAUDE.md', 'AGENTS.md', 'Makefile']) write(root, path, 'mine\n');
+    const before = snapshot(root);
+    rmSync(join(root, CLAUDE_HOOK));
+
+    update({ root }, VERSION);
+
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it('prints the same file lines on a dry run and writes nothing', async () => {
+    const root = await scaffolded();
+    makeOutdated(root);
+    const before = snapshot(root);
+
+    const dry = update({ root, dryRun: true }, VERSION);
+    expect(snapshot(root)).toEqual(before);
+    const real = update({ root }, VERSION);
+
+    expect(dry.out.at(-1)).toBe('  dry run — nothing was written');
+    expect(real.out).toHaveLength(4);
+    expect(dry.out.filter((line) => /^ {2}(created|updated|kept) /.test(line))).toEqual(real.out);
+  });
+
+  it('has nothing to do on a second run', async () => {
+    const root = await scaffolded();
+    makeOutdated(root);
+    update({ root }, VERSION);
+    const after = snapshot(root);
+
+    const second = update({ root }, VERSION);
+
+    expect(second.out.at(-1)).toBe(NOTHING_TO_DO);
+    expect(snapshot(root)).toEqual(after);
+  });
+
+  it('refuses an unknown harness with the message of uninstall', async () => {
+    const root = await scaffolded();
+    makeOutdated(root);
+    write(
+      root,
+      'project.yml',
+      read(root, 'project.yml').replace(/^harnesses:.*$/m, 'harnesses: [cursor]'),
+    );
+    const before = snapshot(root);
+
+    const result = update({ root }, VERSION);
+
+    expect(result.code).toBe(1);
+    expect(result.err).toEqual((await uninstall({ root, yes: true }, VERSION)).err);
+    expect(result.err.join()).toContain("unknown harnesses 'cursor'");
+    expect(snapshot(root)).toEqual(before);
+  });
+});
