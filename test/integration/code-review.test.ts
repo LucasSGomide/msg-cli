@@ -202,6 +202,19 @@ proof  Still no caller found.
 Ran  nothing
 `;
 
+/** One finding for each group and kind, in this order. */
+const report = (...findings: Array<readonly [group: string, kind: string]>) =>
+  `Feature  x\nRan  nothing\n${findings
+    .map(
+      ([group, kind], at) =>
+        `F${at + 1}  ${group}  ${kind}  src/queue.js:2\nproblem  p\nsolution  s\naffects  a −1 line\nevidence  e\n`,
+    )
+    .join('')}`;
+
+/** The validator confirms each finding, in these groups. */
+const confirmAs = (...groups: string[]) =>
+  groups.map((group, at) => `F${at + 1}  confirmed  ${group}\nproof  p\n`).join('');
+
 /** The scout's list, and the reviewer's prompt that comes back. */
 function scouted(run: Run, list = 'code  code/src/queue.js:1-3\n'): string {
   writeFileSync(reportFile(run.text), list);
@@ -693,6 +706,21 @@ describe('the settling round', () => {
     }
   });
 
+  it('confirms what both would change, and leaves to the user what only one calls a must', () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    const one = roundOne(
+      run,
+      report(['should-fix', 'duplication'], ['remove', 'mvp'], ['must-fix', 'bug']),
+    );
+    writeFileSync(reportFile(one.out), confirmAs('remove', 'should-fix', 'should-fix'));
+    expect(review(['check-validate', run.record]).out).toContain('2 confirmed, 1 divergence');
+    const { out: text } = review(['report', run.record]);
+    expect(text).toContain('**F1 · should-fix · duplication');
+    expect(text).toContain('**F2 · remove · mvp');
+    expect(text).toContain('Reviewer `must-fix`, validator `should-fix`');
+  });
+
   it('is skipped when the two agree', () => {
     change();
     const run = prepare(['feat/04-retry']);
@@ -809,6 +837,28 @@ Called it with 49 and it said yes.
     expect(review(['report', run.record]).out).toContain(
       '**Posted:** 1 must-fix, 1 remove — https://github.com/acme/shop/pull/7#new',
     );
+  });
+
+  it('lists the most serious group first, whatever order the reviewer wrote', () => {
+    pullRequest();
+    const run = prepare(['7']);
+    const groups = ['remove', 'should-fix', 'must-fix', 'should-fix'];
+    const kinds = ['mvp', 'duplication', 'bug', 'docs-accuracy'];
+    const one = roundOne(run, report(...groups.map((group, at) => [group, kinds[at]!] as const)));
+    writeFileSync(reportFile(one.out), confirmAs(...groups));
+    expect(review(['check-validate', run.record]).err).toBe('');
+    expect(review(['post', run.record]).err).toBe('');
+    const { comments } = JSON.parse(calls()[0]!.body);
+    const posted = comments.map(({ body }: { body: string }) => /\*\*(\S+):\*\*/.exec(body)![1]);
+    expect(posted).toEqual(['must-fix', 'should-fix', 'should-fix', 'remove']);
+    const { out: text } = review(['report', run.record]);
+    expect(text).toContain('**Posted:** 1 must-fix, 2 should-fix, 1 remove');
+    expect([...text.matchAll(/^- \*\*(F\d)/gm)].map(([, id]) => id)).toEqual([
+      'F3',
+      'F2',
+      'F4',
+      'F1',
+    ]);
   });
 
   it('posts the solution of the validator in place of the one it found wrong', () => {

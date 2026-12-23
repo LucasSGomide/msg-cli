@@ -29,16 +29,16 @@ This is its own slice because everything after it needs the new group to exist. 
 
 ## Acceptance criteria
 
-- [ ] `(unit)` a report with a `should-fix` finding of kind `duplication` and one of kind `docs-accuracy` is accepted
-- [ ] `(unit)` a report is refused when `should-fix` has another kind, and when `duplication` or `docs-accuracy` is in another group
-- [ ] `(unit)` `type-safety` and `edge-case` are accepted as kinds of a `must-fix` finding
-- [ ] `(unit)` a `remove` or `duplication` finding whose `affects` line does not end with the lines saved is refused, each accepted form of the count passes (`−106 lines`, `-106 lines`, `1 line`, `−0 lines`, a full stop after it), and a `must-fix` or `docs-accuracy` finding without a count is accepted
-- [ ] `(unit)` a validator's answer `confirmed should-fix` is accepted
-- [ ] `(integration)` a finding one side calls `should-fix` and the other `remove` is confirmed under the reviewer's group, and `must-fix` against `should-fix` is a divergence
-- [ ] `(unit)` a `should-fix` finding that the validator calls `optional`, `refuted` or `unproven` is neither confirmed nor a divergence
-- [ ] `(integration)` a posted review and the final report list must-fix, should-fix, remove, also when the reviewer wrote them in another order, and the report counts each group
-- [ ] `(unit)` the examples in the reviewer, validator and stack briefs pass the script's own check
-- [ ] `(read)` both briefs define the three groups and the kinds, and both `SKILL.md` files name the three groups
+- [x] `(unit)` a report with a `should-fix` finding of kind `duplication` and one of kind `docs-accuracy` is accepted
+- [x] `(unit)` a report is refused when `should-fix` has another kind, and when `duplication` or `docs-accuracy` is in another group
+- [x] `(unit)` `type-safety` and `edge-case` are accepted as kinds of a `must-fix` finding
+- [x] `(unit)` a `remove` or `duplication` finding whose `affects` line does not end with the lines saved is refused, each accepted form of the count passes (`−106 lines`, `-106 lines`, `1 line`, `−0 lines`, a full stop after it), and a `must-fix` or `docs-accuracy` finding without a count is accepted
+- [x] `(unit)` a validator's answer `confirmed should-fix` is accepted
+- [x] `(integration)` a finding one side calls `should-fix` and the other `remove` is confirmed under the reviewer's group, and `must-fix` against `should-fix` is a divergence
+- [x] `(unit)` a `should-fix` finding that the validator calls `optional`, `refuted` or `unproven` is neither confirmed nor a divergence
+- [x] `(integration)` a posted review and the final report list must-fix, should-fix, remove, also when the reviewer wrote them in another order, and the report counts each group
+- [x] `(unit)` the examples in the reviewer, validator and stack briefs pass the script's own check
+- [x] `(read)` both briefs define the three groups and the kinds, and both `SKILL.md` files name the three groups
 
 ## References
 

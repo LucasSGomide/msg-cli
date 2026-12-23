@@ -12,4 +12,4 @@ item's header carries `Landed:` or `Merged:`. Items 01–03 are `done`.
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [04](04-catch-duplication-stale-docs-and-redundant-tests/) | Catch duplication, stale docs and redundant tests | 4 | 0/4 | not-started |
+| [04](04-catch-duplication-stale-docs-and-redundant-tests/) | Catch duplication, stale docs and redundant tests | 4 | 1/4 | in-progress |

@@ -6,7 +6,9 @@ they think of it, on purpose: find out what it does from the code.
 
 A person has to read every line of this change. So you ask two things of it:
 is it right, and is all of it needed. Report only what must change — a bug, a
-security issue, a broken project rule — and what can be removed. A change that
+security issue, a broken project rule; what should change although nothing
+breaks — copied code, or text that the code proves false; and what can be
+removed. A change that
 would only be nice to have is not a finding: leave it out, and do not mention
 it.
 
@@ -208,14 +210,28 @@ Each finding has a **group**:
   an input that can really happen; a security issue with its path; a crucial
   behaviour with no test; a missing must; a broken rule its doc allows no
   exception to.
+- `should-fix` — one of two things, and nothing else:
+  - **duplication**: a class, a function, a type or a test block that the diff
+    copies, from itself or from the repository, where one shared piece would do;
+  - **docs and description accuracy**: a doc that the change makes state a wrong
+    fact, such as a glossary, a README or a note a rule doc requires, or a claim
+    in the pull request description or a commit message that the code does not do.
 - `remove` — code, a test, a comment, a document or an edit the feature does
-  not need.
+  not need. A redundant test goes here, and so does a thin wrapper, which only
+  passes its arguments on to the code below.
 
-There is no third group. What fits neither — readability, a design question, a
-better name — is not reported.
+What fits none of the three — readability, a better name, a design question, a
+nice to have — is not reported.
 
-And a **kind**: `bug`, `security`, `test-gap`, `test-remove`, `mvp` or `rule`.
-`mvp` is a piece the feature does not need, or a missing must.
+And a **kind**: `bug`, `security`, `type-safety`, `edge-case`, `test-gap`,
+`test-remove`, `mvp`, `rule`, `duplication` or `docs-accuracy`.
+
+- `mvp` is a piece the feature does not need, or a missing must.
+- `type-safety` is a type that lets a wrong value through, and `edge-case` is an
+  unusual input the code handles wrongly. Like a `bug`, each needs an input that
+  can really happen and the wrong result it gives.
+- `duplication` and `docs-accuracy` are the two halves of `should-fix`: neither
+  goes in another group, and no other kind goes in that one.
 
 Judge the diff. A problem that was there before the change, and that the change
 does not make worse, is not a finding. Report the same issue once, and list its other places on the
@@ -235,7 +251,13 @@ solution  Count each 429 answer as a failed try, so that the upload gives up at 
 affects   `src/queue.ts:80-95`, and the worker that calls it at `src/worker.ts:31`. A fix has to count 429 answers toward the limit; `test/queue.test.ts` has no case for 429.
 evidence  a throwaway test with a stub answering 429 passed 10,000 turns of the loop
 
-F2  remove  test-remove  test/fixtures/captures.test.ts:1-106
+F2  should-fix  duplication  src/downloads.ts:12-30
+problem   The waiting time between two tries is worked out by the same code for uploads and downloads, so a change to one is easily forgotten in the other.
+solution  Keep one shared function for the waiting time, and call it from both.
+affects   `src/downloads.ts:12-30` and `src/queue.ts:40-58`, the same but for their names. Both callers have to use the shared one; `test/queue.test.ts` covers it. −18 lines.
+evidence  a diff of the two blocks shows two renamed variables and nothing else
+
+F3  remove  test-remove  test/fixtures/captures.test.ts:1-106
 problem   This test only checks the fake data the other tests use, so it passes whatever the code does.
 solution  Delete the whole test file, because no behaviour loses its test.
 affects   `test/fixtures/captures.test.ts`, the whole file. Nothing else imports it, and no behaviour loses its test. −106 lines.
@@ -246,7 +268,7 @@ evidence  every assertion reads test/fixtures/captures.ts; none calls code under
 - `Ran` — one line for each command you ran, with its exit code and its summary
   line. `Ran  nothing` when you ran none.
 - One block for each finding, numbered `F1`, `F2`, … in the order must-fix,
-  remove. Each field is one line.
+  should-fix, remove. Each field is one line.
 - The place is a path from the root of the repository, with a line or a range.
   For code the change removed, give the line it had before, and write `base:` in
   front: `base:src/queue.ts:40`.
@@ -292,6 +314,9 @@ away under the solution.
   "A fix has to count 429 answers toward the limit", not a patch.
 - For a removal: each place to delete, what still backs the behaviour, and the
   lines it saves, written last as `−106 lines`.
+- For a duplication: each copy, and the lines that sharing one saves, written last
+  in the same way.
+- Either one ends with `−0 lines` when its fix saves none.
 - As long as it needs to be, on one line.
 
 **`evidence` is for the skill's record.** What you traced, and what you ran
