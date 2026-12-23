@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [02](02-update-the-files-msg-installed/README.md) | Update the files msg installed | 8 | 01 | not-started |
+| [02](02-update-the-files-msg-installed/README.md) | Update the files msg installed | 8 | 01 | in-progress |
 
 ## Blocked
 
