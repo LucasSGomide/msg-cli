@@ -43,6 +43,8 @@ const UNREADABLE = 'msg cannot read it — correct it and run msg update again';
 const EDITED_SECTION =
   "you changed the msg section — to take msg's version, delete it, markers included, and run msg init";
 const NO_SECTION = 'no msg section here — run msg init to add it';
+const UNMARKED_TARGETS =
+  "its roadmap-sync target has no msg markers — to take msg's version, delete the roadmap-sync and roadmap-check targets and run msg init";
 const NOT_UTF8 = 'msg cannot read it as UTF-8 text';
 
 /** Every change an update makes. Reads the project and writes nothing. */
@@ -109,7 +111,7 @@ function buildSkillsOnlyUpdatePlan(root: string): UpdatePlanResult {
 
 /** `null` when the file is already current, or is not one that an update handles. */
 function planEntry(root: string, entry: ScaffoldEntry): UpdateChange | null {
-  if (entry.kind === 'appended') return planSection(root, entry.path, entry.candidates[0]);
+  if (entry.kind === 'appended') return planSection(root, entry);
   if (entry.kind !== 'copied' && entry.kind !== 'settings-hook') return null;
 
   const { path } = entry;
@@ -134,17 +136,26 @@ function planEntry(root: string, entry: ScaffoldEntry): UpdateChange | null {
 }
 
 /** `null` when msg's section of a file that the project owns is already current. */
-function planSection(root: string, path: string, current: string): UpdateChange | null {
+function planSection(
+  root: string,
+  entry: Extract<ScaffoldEntry, { kind: 'appended' }>,
+): UpdateChange | null {
+  const { path } = entry;
   const target = join(root, path);
   if (!existsSync(target)) return { path, action: 'kept', reason: NO_SECTION };
 
   const bytes = readFileSync(target);
   const markers = markersFor(path);
-  const result = replaceSection(bytes.toString('utf8'), markers, current, releasedVersions(path));
+  const content = bytes.toString('utf8');
+  const result = replaceSection(content, markers, entry.candidates[0], releasedVersions(path));
   if (result.state === 'current') return null;
   if (!isUtf8(bytes)) return { path, action: 'kept', reason: NOT_UTF8 };
   if (result.state === 'updated') {
     return { path, action: 'updated', content: result.content, executable: false };
   }
-  return { path, action: 'kept', reason: result.state === 'absent' ? NO_SECTION : EDITED_SECTION };
+  if (result.state === 'edited') return { path, action: 'kept', reason: EDITED_SECTION };
+  // `msg init` adds nothing to a file that holds `marker`. Only the Makefile's
+  // differs from the start marker, so only there can it be found without a section.
+  const reason = content.includes(entry.marker) ? UNMARKED_TARGETS : NO_SECTION;
+  return { path, action: 'kept', reason };
 }
