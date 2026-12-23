@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 01** — a CI that always fails hides the push that really breaks something, so it comes before any new command.
+**Next up: 02** — upgrading a project is manual work today, and the shared sections that come after it build on the same record of released versions.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [02](02-update-the-files-msg-installed/README.md) | Update the files msg installed | 8 | 01 | not-started |
 
 ## Blocked
 
