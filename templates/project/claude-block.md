@@ -59,7 +59,8 @@ Neither tool is mandatory; either satisfies the rule. A `PreToolUse` hook (see
 `.claude/settings.json`) enforces it — a Write/Edit touching code without a
 session branch already created is blocked. Documentation and planning edits
 (prompt files, roadmap docs, task breakdowns) don't need a branch first; create
-one only when you specifically want to.
+one only when you specifically want to. Neither does addressing review comments:
+`/msg-address-review` edits on the pull request's own branch.
 
 **Acceptance before landing**
 

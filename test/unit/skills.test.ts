@@ -425,10 +425,10 @@ describe('parsePortableSkills', () => {
     expect(parsePortableSkills('msg-brainstorm')).toEqual(['msg-brainstorm']);
   });
 
-  it('enumerates all seven portable names when one is unknown', () => {
+  it('enumerates all eight portable names when one is unknown', () => {
     expect(() => parsePortableSkills('msg-setup')).toThrow(
-      /Known: msg-brainstorm, msg-grill-me, msg-write-prompt, msg-write-prompt-slides, msg-commit, msg-code-review, msg-stack-review/,
+      /Known: msg-brainstorm, msg-grill-me, msg-write-prompt, msg-write-prompt-slides, msg-commit, msg-code-review, msg-stack-review, msg-address-review/,
     );
-    expect(PORTABLE_SKILLS).toHaveLength(7);
+    expect(PORTABLE_SKILLS).toHaveLength(8);
   });
 });

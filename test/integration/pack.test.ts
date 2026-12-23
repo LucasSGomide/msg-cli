@@ -43,6 +43,7 @@ describe('the published tarball', () => {
     expect(entries).toContain('templates/skills/msg-autopilot/brief-template.md');
     expect(entries).toContain('templates/skills/msg-code-review/review.mjs');
     expect(entries).toContain('templates/skills/msg-stack-review/stack-brief.md');
+    expect(entries).toContain('templates/skills/msg-address-review/judge-brief.md');
   });
 
   it('ships every role agent under templates/agents/', () => {

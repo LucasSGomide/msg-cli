@@ -317,6 +317,30 @@ A later run replaces the comments an earlier one left on the stack, and leaves
 those of `/msg-code-review` alone.
 `msg init --shape skills-only --skills msg-stack-review` installs it alone.
 
+### Answering a review
+
+`/msg-address-review <pull request, or stack link>` is for the other side: the
+comments on your own pull request, from a person or from the skills above. It
+lists them, and you say for each one whether to address it, that you are not sure,
+or nothing at all.
+
+- **It answers with a recommendation or an explanation**, a sentence for each part.
+  A fresh agent judges the comments you left open. Nothing is fixed or posted
+  before you decide.
+- **It fixes on the pull request's own branch**, then pushes, then replies to each
+  comment: `Status` and `Solution`, or `Status` and `Reason`. In a stack, it merges
+  each fix into the pull requests above. It never force-pushes on its own.
+- **It resolves the thread of a comment it addressed.** One you turned down stays
+  open, for the reviewer.
+- **It leaves alone each comment you already replied to**, also in a later round.
+
+The branch guard hook lets it edit without a new branch, on the branches it checked
+out and no other. Hooks are never overwritten, so a project set up by an earlier
+version has to get this one by hand: delete `branch-guard-pre.sh` and
+`branch-guard-post.sh` from its hooks folder, if you did not change them, and run
+`msg init` again.
+`msg init --shape skills-only --skills msg-address-review` installs it alone.
+
 ## If your project uses a formatter
 
 The engine writes the tables under `docs/` and then checks them for drift. A
