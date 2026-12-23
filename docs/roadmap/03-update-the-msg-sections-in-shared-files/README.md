@@ -53,7 +53,7 @@ None. The item has no screen.
 - A shared file that is not valid UTF-8 is kept and reported, because writing it back would lose the owner's bytes.
 - A section with mixed line endings takes its first one, and when several released versions match, the longest wins.
 - Prettier puts a list with one hash on one line and `JSON.stringify` does not, so `npm run record-versions` formats the record with Prettier.
-- Left open: a `Makefile` with a `roadmap-sync:` target but no markers is told to run `msg init`, which then adds nothing, because `init` looks for that target.
+- `msg init` adds nothing to a `Makefile` that has a `roadmap-sync:` target, markers or not. So for one without markers, `msg update` says to delete the two targets first.
 
 ## Blockers
 

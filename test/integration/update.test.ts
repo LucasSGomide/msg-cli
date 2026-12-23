@@ -443,6 +443,25 @@ describe('update on the msg sections in shared files', () => {
     expect(snapshot(root)).toEqual(before);
   });
 
+  it('says to delete a Makefile target without markers, which msg init would take for its own', async () => {
+    const root = await scaffolded();
+    const unmarked = read(root, 'Makefile').replace(/^# --- msg-roadmap:.*\n/gm, '');
+    write(root, 'Makefile', unmarked);
+
+    const result = update({ root }, VERSION);
+
+    expect(result.code).toBe(0);
+    expect(result.out).toEqual([
+      "  kept    Makefile — its roadmap-sync target has no msg markers — to take msg's version, delete the roadmap-sync and roadmap-check targets and run msg init",
+      NOTHING_TO_DO,
+    ]);
+    expect(read(root, 'Makefile')).toBe(unmarked);
+
+    write(root, 'Makefile', 'mine:\n\ttrue\n');
+    await init({ root, harness: 'claude,codex', shape: 'docs-only', seed: false }, VERSION);
+    expect(update({ root }, VERSION).out).toEqual([NOTHING_TO_DO]);
+  });
+
   it('writes nothing on a dry run, and has nothing to do after the real one', async () => {
     const root = await scaffolded();
     write(root, 'CLAUDE.md', oldSection());
