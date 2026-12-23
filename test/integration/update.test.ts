@@ -1,5 +1,6 @@
 import {
   chmodSync,
+  existsSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -61,6 +62,10 @@ function snapshot(root: string): Record<string, string> {
   );
 }
 
+function recordVersion(root: string, line: string): void {
+  write(root, 'project.yml', read(root, 'project.yml').replace(/^msg_version:.*\n/m, line));
+}
+
 /** Leaves the project with one file to create, two to update and one to keep. */
 function makeOutdated(root: string): void {
   rmSync(join(root, CODEX_HOOK));
@@ -85,7 +90,10 @@ describe('update', () => {
 
     expect(result.code).toBe(0);
     expect(result.out.sort()).toEqual(
-      [CLAUDE_HOOK, CODEX_HOOK, ENGINE].map((path) => `  updated ${path}`).sort(),
+      [
+        ...[CLAUDE_HOOK, CODEX_HOOK, ENGINE].map((path) => `  updated ${path}`),
+        `  ${VERSION} → ${VERSION}`,
+      ].sort(),
     );
     expect(snapshot(root)).toEqual(current);
     expect(mode(root, CLAUDE_HOOK)).toBe(0o755);
@@ -130,6 +138,7 @@ describe('update', () => {
         `  created ${missingAgent}`,
         `  updated ${SKILL}`,
         `  updated ${AGENT}`,
+        `  ${VERSION} → ${VERSION}`,
       ].sort(),
     );
     expect(snapshot(root)).toEqual(current);
@@ -199,8 +208,8 @@ describe('update', () => {
     const real = update({ root }, VERSION);
 
     expect(dry.out.at(-1)).toBe('  dry run — nothing was written');
-    expect(real.out).toHaveLength(4);
-    expect(dry.out.filter((line) => /^ {2}(created|updated|kept) /.test(line))).toEqual(real.out);
+    expect(real.out).toHaveLength(5);
+    expect(dry.out.slice(0, -1)).toEqual(real.out);
   });
 
   it('has nothing to do on a second run', async () => {
@@ -230,6 +239,110 @@ describe('update', () => {
     expect(result.code).toBe(1);
     expect(result.err).toEqual((await uninstall({ root, yes: true }, VERSION)).err);
     expect(result.err.join()).toContain("unknown harnesses 'cursor'");
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it('records the running version and ends with the old and the new one', async () => {
+    const root = await scaffolded();
+    recordVersion(root, 'msg_version: 0.1.0\n');
+    write(root, ENGINE, oldEngine);
+
+    const result = update({ root }, VERSION);
+
+    expect(read(root, 'project.yml')).toContain(`\nmsg_version: ${VERSION}\n`);
+    expect(result.out).toEqual([
+      `  updated ${ENGINE}`,
+      '  updated project.yml',
+      `  0.1.0 → ${VERSION}`,
+    ]);
+  });
+
+  it('leaves a project that uninstall can remove, except for an edited hook', async () => {
+    const root = await scaffolded();
+    recordVersion(root, 'msg_version: 0.1.0\n');
+    write(root, ENGINE, oldEngine);
+    write(root, CLAUDE_HOOK, `${oldHook}# mine\n`);
+    update({ root }, VERSION);
+
+    const result = await uninstall({ root, yes: true }, VERSION);
+
+    expect(result.code).toBe(0);
+    expect(existsSync(join(root, ENGINE))).toBe(false);
+    expect(read(root, CLAUDE_HOOK)).toBe(`${oldHook}# mine\n`);
+  });
+
+  it('fills in a missing requirementsFile key without creating the file', async () => {
+    const root = await scaffolded();
+    const current = read(root, 'project.yml');
+    write(root, 'project.yml', current.replace(/^requirementsFile:.*\n/m, ''));
+    rmSync(join(root, 'docs/requirements.md'));
+
+    const result = update({ root }, VERSION);
+
+    expect(result.out).toContain('  updated project.yml');
+    expect(read(root, 'project.yml')).toMatch(/^requirementsFile: docs\/requirements\.md$/m);
+    expect(existsSync(join(root, 'docs/requirements.md'))).toBe(false);
+  });
+
+  it('reports a manifest with no recorded version as unknown', async () => {
+    const root = await scaffolded();
+    recordVersion(root, '');
+
+    const result = update({ root }, VERSION);
+
+    expect(result.out.at(-1)).toBe(`  unknown → ${VERSION}`);
+  });
+
+  it('shows the version change on a dry run, and has nothing to do after the real one', async () => {
+    const root = await scaffolded();
+    recordVersion(root, 'msg_version: 0.1.0\n');
+    const before = snapshot(root);
+
+    const dry = update({ root, dryRun: true }, VERSION);
+
+    expect(dry.out).toEqual([
+      '  updated project.yml',
+      `  0.1.0 → ${VERSION}`,
+      '  dry run — nothing was written',
+    ]);
+    expect(snapshot(root)).toEqual(before);
+
+    update({ root }, VERSION);
+    const after = snapshot(root);
+    const second = update({ root }, VERSION);
+
+    expect(second.out).toEqual([NOTHING_TO_DO]);
+    expect(snapshot(root)).toEqual(after);
+  });
+
+  it('leaves project.yml as it was when another write fails', async () => {
+    const root = await scaffolded();
+    recordVersion(root, 'msg_version: 0.1.0\n');
+    const before = read(root, 'project.yml');
+    // A file where the engine's folder belongs makes that write fail, even as root.
+    rmSync(join(root, 'scripts'), { recursive: true });
+    write(root, 'scripts', '');
+
+    expect(() => update({ root }, VERSION)).toThrow();
+    expect(read(root, 'project.yml')).toBe(before);
+  });
+
+  it.each([
+    ['10.0.0', VERSION],
+    ['0.10.0', '0.9.0'],
+  ])('refuses to step back from %s to %s', async (recorded, running) => {
+    const root = await scaffolded();
+    makeOutdated(root);
+    recordVersion(root, `msg_version: ${recorded}\n`);
+    const before = snapshot(root);
+
+    const result = update({ root }, running);
+
+    expect(result.code).toBe(1);
+    expect(result.out).toEqual([]);
+    expect(result.err).toEqual([
+      `error: this project is on msg ${recorded}, newer than the ${running} that is running — update msg first`,
+    ]);
     expect(snapshot(root)).toEqual(before);
   });
 });

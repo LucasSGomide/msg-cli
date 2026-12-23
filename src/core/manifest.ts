@@ -29,9 +29,10 @@ export const REQUIREMENTS_FILE = 'docs/requirements.md';
  *
  * `msg_version` is deliberately not here. `readRecordedVersion` treats a missing
  * `msg_version` as a mismatch on purpose — the templates that wrote the
- * workspace are unknown — and stamping the running version would forge that
- * provenance, letting `uninstall` byte-compare against templates that never
- * wrote the files.
+ * workspace are unknown — and healing replaces none of them, so stamping the
+ * running version would forge that provenance. `msg update` may write it: a file
+ * it kept does not match the running templates, and `uninstall` leaves what does
+ * not match.
  *
  * Nothing under `structure:` or `areas:` is healed either: a trimmed manifest
  * may be deliberate, and filling it would turn healing into an opinion about
@@ -117,6 +118,39 @@ export function replaceRecordedHarnesses(manifest: string, harnesses: readonly H
   const line = `harnesses: [${harnesses.join(', ')}]`;
   if (/^harnesses:.*$/m.test(manifest)) return manifest.replace(/^harnesses:.*$/m, line);
   return manifest.replace(/^(msg_version:.*\n)/m, `$1${line}\n`);
+}
+
+/**
+ * Set `msg_version`, textually. Only the value changes; a manifest without the
+ * line gets one before its first top-level key.
+ */
+export function setRecordedVersion(manifest: string, version: string): string {
+  const line = /^msg_version:([ \t]*)((?!#)\S+(?:[ \t]+(?!#)\S+)*)?/m;
+  if (line.test(manifest)) {
+    return manifest.replace(line, (_match, space: string, value: string | undefined) =>
+      value === undefined
+        ? `msg_version: ${version}${space}`
+        : `msg_version:${space || ' '}${version}`,
+    );
+  }
+
+  const at = /^[^\s#]/m.exec(manifest)?.index ?? manifest.length;
+  const eol = manifest.includes('\r\n') ? '\r\n' : '\n';
+  return `${manifest.slice(0, at)}msg_version: ${version}${eol}${manifest.slice(at)}`;
+}
+
+/** Whether `recorded` is a later release than `running`. A non-version never is. */
+export function isNewerVersion(recorded: string, running: string): boolean {
+  const [a, b] = [versionNumbers(recorded), versionNumbers(running)];
+  if (a === null || b === null) return false;
+  const index = a.findIndex((part, i) => part !== b[i]);
+  return index >= 0 && a[index]! > b[index]!;
+}
+
+/** The three numbers of a version, without any pre-release tag; null when it is not one. */
+export function versionNumbers(version: string): number[] | null {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(version);
+  return match ? match.slice(1).map(Number) : null;
 }
 
 /**

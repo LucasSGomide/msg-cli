@@ -4,8 +4,17 @@ import { join } from 'node:path';
 import { normalise } from './classify';
 import { describeScaffold, type ScaffoldEntry } from './description';
 import type { Harness } from './harness';
-import { MANIFEST, manifestAreas, readRecordedHarnesses } from './manifest';
+import {
+  isNewerVersion,
+  MANIFEST,
+  manifestAreas,
+  readRecordedHarnesses,
+  readRecordedVersion,
+  setRecordedVersion,
+  versionNumbers,
+} from './manifest';
 import { isReleased } from './released';
+import { healManifestText } from './scaffold';
 
 export type UpdateChange =
   | {
@@ -17,7 +26,12 @@ export type UpdateChange =
   | { readonly path: string; readonly action: 'kept'; readonly reason: string };
 
 export type UpdatePlanResult =
-  | { readonly ok: true; readonly changes: readonly UpdateChange[] }
+  | {
+      readonly ok: true;
+      readonly changes: readonly UpdateChange[];
+      /** The version the manifest recorded, or `unknown`. */
+      readonly previousVersion: string;
+    }
   | { readonly ok: false; readonly error: string };
 
 const EDITED = "you changed it — to take msg's version, delete it and run msg update again";
@@ -36,6 +50,14 @@ export function buildUpdatePlan(root: string, version: string): UpdatePlanResult
     return { ok: false, error: `error: ${(error as Error).message}` };
   }
 
+  const { recorded } = readRecordedVersion(manifest, version);
+  if (recorded !== null && isNewerVersion(recorded, version)) {
+    return {
+      ok: false,
+      error: `error: this project is on msg ${recorded}, newer than the ${version} that is running — update msg first`,
+    };
+  }
+
   const entries = describeScaffold({
     areas: manifestAreas(manifest),
     seed: false,
@@ -45,7 +67,15 @@ export function buildUpdatePlan(root: string, version: string): UpdatePlanResult
   const changes = entries
     .map((entry) => planEntry(root, entry))
     .filter((change) => change !== null);
-  return { ok: true, changes };
+
+  // Last, so that a write which fails before it leaves the old version on record.
+  const content = setRecordedVersion(healManifestText(manifest), version);
+  if (content !== manifest) {
+    changes.push({ path: MANIFEST, action: 'updated', content, executable: false });
+  }
+
+  const previousVersion = recorded !== null && versionNumbers(recorded) ? recorded : 'unknown';
+  return { ok: true, changes, previousVersion };
 }
 
 /** `null` when the file is already current, or is not one that an update handles. */

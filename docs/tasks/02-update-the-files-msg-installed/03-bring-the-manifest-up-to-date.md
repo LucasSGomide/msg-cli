@@ -29,16 +29,16 @@ It is its own slice because the rules for editing a file that a person writes by
 
 ## Acceptance criteria
 
-- [ ] `(integration)` after an update from an older recorded version, `project.yml` holds the running version and the last output line is `<old> → <new>`
-- [ ] `(integration)` `msg uninstall` after an update removes the updated files and leaves an edited hook
-- [ ] `(unit)` setting the version changes only the value: a comment on the same line, every other line, their order and CRLF line endings stay
-- [ ] `(unit)` a manifest with no `msg_version` gets the line before its first top-level key and nothing else changes
-- [ ] `(integration)` a missing `requirementsFile` key is filled in and no requirements file is created
-- [ ] `(integration)` a manifest with no recorded version is reported as `unknown → <new>`
-- [ ] `(integration)` with an older recorded version, `--dry-run` prints the `project.yml` line and the version line and writes nothing; after the real run, a second run changes nothing and prints the "nothing to do" line in place of the version line
-- [ ] `(integration)` when another write fails, `project.yml` keeps every byte
-- [ ] `(integration)` a recorded version newer than the running one, `0.10.0` against `0.9.0` included, exits 1 with a sentence that says to update msg, and writes nothing
-- [ ] `(read)` the comment on `EXPECTED_TOP_LEVEL_KEYS` says why `msg update` may write the version
+- [x] `(integration)` after an update from an older recorded version, `project.yml` holds the running version and the last output line is `<old> → <new>`
+- [x] `(integration)` `msg uninstall` after an update removes the updated files and leaves an edited hook
+- [x] `(unit)` setting the version changes only the value: a comment on the same line, every other line, their order and CRLF line endings stay
+- [x] `(unit)` a manifest with no `msg_version` gets the line before its first top-level key and nothing else changes
+- [x] `(integration)` a missing `requirementsFile` key is filled in and no requirements file is created
+- [x] `(integration)` a manifest with no recorded version is reported as `unknown → <new>`
+- [x] `(integration)` with an older recorded version, `--dry-run` prints the `project.yml` line and the version line and writes nothing; after the real run, a second run changes nothing and prints the "nothing to do" line in place of the version line
+- [x] `(integration)` when another write fails, `project.yml` keeps every byte
+- [x] `(integration)` a recorded version newer than the running one, `0.10.0` against `0.9.0` included, exits 1 with a sentence that says to update msg, and writes nothing
+- [x] `(read)` the comment on `EXPECTED_TOP_LEVEL_KEYS` says why `msg update` may write the version
 
 ## References
 
