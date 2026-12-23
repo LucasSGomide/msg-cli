@@ -102,22 +102,15 @@ Run with `/msg-autopilot docs/prompts/39-msg-update-command.md`.
 
 Checked 2026-12-23:
 
-- **This repository is not set up for msg itself.** It has no `project.yml`, and the
-  autopilot stops without one. Before the run, on `main`:
-  1. `msg init --root . --areas naming --no-seed -y --no-gitignore`
-  2. Add to `project.yml`:
-     ```yaml
-     autopilot:
-       checks: ["npm run typecheck", "npx prettier --check src test", "npm run build", "npm test"]
-     ```
-  3. Commit both, then start a new session, so that the hooks and skills load.
+- This repository is set up for msg itself: `project.yml` names one area, Naming, and
+  the four checks under `autopilot`. Start the run in a new session, so that the hooks
+  and the agents are loaded.
 - All four checks pass on `main`. `npm run build` comes before `npm test`, because one
   test runs the built CLI. `npm run format:check` fails on 19 old files under
-  `docs/prompts/`, so it is not one of the checks. CI fails for the same reason, and
-  also calls `make roadmap-check`, which does not exist until `init` has run.
+  `docs/prompts/`, so it is not one of the checks. CI fails for the same reason.
 - `npm run build` writes `dist/`, and the global `msg` command on this machine is a
   link to it. During the run, `msg` is whatever was built last.
-- `docs/naming.md` will be an empty stub. The rules of this project are in
+- `docs/naming.md` is an empty stub. The rules of this project are in
   `CLAUDE.md`, and in how the code under `src/` is written.
 - The version stayed at `0.2.0` through many template changes, and two of the three
   projects still record `0.1.0`. So the recorded version cannot say which files a
