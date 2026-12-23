@@ -30,14 +30,14 @@ It is its own slice because the list can be made and checked before anything use
 
 ## Acceptance criteria
 
-- [ ] `(unit)` the current version of each hook, for each harness, and of the engine is in the record; a missing one fails with a message that names `npm run record-versions`
-- [ ] `(unit)` an old released text of a hook is recognised for its installed path, with LF and with CRLF line endings
-- [ ] `(unit)` the same text with one character changed is not recognised, and neither is any text for a path the record does not hold
-- [ ] `(unit)` an old hook text rendered for Codex is recognised under `.codex/hooks/` and not under `.claude/hooks/` when the two texts differ
-- [ ] `(read)` the record holds 4, 3, 4 and 3 hashes for the four hooks, in the order of the last Technical details bullet, for each harness, and 6 for the engine
-- [ ] `(unit)` adding versions that the record already holds gives the text of the committed file, byte for byte
-- [ ] `(unit)` a hash that is in the record and not among the versions found stays, and a new version is added last
-- [ ] `(read)` `package.json` gains one script and no dependency
+- [x] `(unit)` the current version of each hook, for each harness, and of the engine is in the record; a missing one fails with a message that names `npm run record-versions`
+- [x] `(unit)` an old released text of a hook is recognised for its installed path, with LF and with CRLF line endings
+- [x] `(unit)` the same text with one character changed is not recognised, and neither is any text for a path the record does not hold
+- [x] `(unit)` an old hook text rendered for Codex is recognised under `.codex/hooks/` and not under `.claude/hooks/` when the two texts differ
+- [x] `(read)` the record holds 4, 3, 4 and 3 hashes for the four hooks, in the order of the last Technical details bullet, for each harness, and 6 for the engine
+- [x] `(unit)` adding versions that the record already holds gives the text of the committed file, byte for byte
+- [x] `(unit)` a hash that is in the record and not among the versions found stays, and a new version is added last
+- [x] `(read)` `package.json` gains one script and no dependency
 
 ## References
 

@@ -44,6 +44,7 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "record-versions": "tsup test/tools/record-versions.ts --no-config --silent --format esm --target node20 --out-dir node_modules/.cache/record-versions && node node_modules/.cache/record-versions/record-versions.js",
     "prepublishOnly": "npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {
