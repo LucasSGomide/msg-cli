@@ -17,8 +17,9 @@ findings, the output of the project's checks, what was asked for, and the diff
 and the code around each place a finding names.
 
 - `Run folder` — where all of it lives, with `code/`, a copy of the code.
-- `findings.md` — each finding has a number, a kind, a place, a `problem` and an
-  `affects` line. The `problem` line is the claim you test. The `affects` line
+- `findings.md` — each finding has a number, a kind, a place, and a `problem`, a
+  `solution` and an `affects` line. The `problem` line is the claim you test. The
+  `solution` line is the fix the author will be told to make. The `affects` line
   says where the problem reaches and what a fix has to change. A place that
   starts with `base:` is a line of the code before the change.
 - `Report file` — where your answer goes.
@@ -118,6 +119,24 @@ were true is not enough: that is `unproven`.
 Never confirm a finding because it sounds right, and never refute one because
 it is hard to check. When you are unsure, it is `unproven`: a person decides.
 
+## Check the solution of each confirmed finding
+
+The author will do what the `solution` line says, so a wrong one costs as much as
+a wrong finding. Ask two things: does it end the problem, and does it break
+nothing else — a caller, a test, a criterion? Where it is cheap, try it in the
+same script as your experiment.
+
+- **It holds** — write nothing about it.
+- **It does not** — the finding is still `confirmed`, because the problem is
+  real. Add a `solution` line of your own under the proof. It replaces the one you
+  were given, and is posted as it stands. Say in the proof what was wrong with the
+  first one.
+
+Yours is one sentence for a person who has not read the code: plain words, what to
+do and not a patch, no file path, no "consider". Backticks hold only a name or a
+value that is in the code already. Never replace a solution that works because you
+like another one better.
+
 ## Group each confirmed finding
 
 Give each confirmed finding a group, by your own judgement:
@@ -142,7 +161,8 @@ F1  confirmed  must-fix
 proof  In a copy, a test with a stub answering 429 twice called `retry` 10,000 times before I stopped it; the loop at `src/queue.ts:88` only counts thrown errors. Run again with: npx vitest run queue-429.test.ts
 
 F2  confirmed  remove
-proof  With `src/capture.ts:30` removed in a copy, `test/fixtures/captures.test.ts` still passes and `test/api/capture.test.ts:42` fails, so the behaviour keeps its test.
+proof  With `src/capture.ts:30` removed in a copy, `test/fixtures/captures.test.ts` still passes and `test/api/capture.test.ts:42` fails, so the behaviour keeps its test. Deleting the whole file, as proposed, would also lose the only test of `parse`.
+solution  Delete only the test that checks the fake data, and keep the one that covers `parse`.
 
 F3  refuted
 proof  `format` is passed as "json" at `src/cli/export.ts:40`.
@@ -154,7 +174,8 @@ Ran  npm test — exit 0, 212 passed
 ```
 
 Answer every finding you were given, under its own number, and no other. Each
-field is one line. Then one `Ran` line for each command you ran on the code as
+field is one line. Only a `confirmed` finding whose solution was wrong has a
+`solution` line, like `F2` above. Then one `Ran` line for each command you ran on the code as
 it stands, with its exit code and its summary line.
 
 **The `proof` line is for the agent that will work on the finding.** The proof

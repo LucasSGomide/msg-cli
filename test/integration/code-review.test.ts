@@ -166,16 +166,19 @@ Ran      nothing
 
 F1  must-fix  bug  src/queue.js:2
 problem   When the API is down, \`retry\` goes on fifty times, so the worker hangs.
+solution  Lower the limit of \`retry\` to five.
 affects   \`src/queue.js:1-3\`. A fix has to lower the limit.
 evidence  THE-EVIDENCE
 
 F2  must-fix  bug  base:src/old.js:2
 problem   A caller of \`unused\` stops working.
+solution  Bring \`unused\` back.
 affects   \`src/old.js\`.
 evidence  read it
 
 F3  remove  mvp  src/extra.js:1
 problem   Nothing reads \`flag\`.
+solution  Delete \`flag\`.
 affects   \`src/extra.js:1\`. −1 lines
 evidence  searched
 `;
@@ -781,12 +784,16 @@ describe('post', () => {
     ]);
     expect(sent.comments[0].body).toBe(`<!-- msg-code-review -->
 
-## Problem
+## Problem Statement
 
 **must-fix:** When the API is down, \`retry\` goes on fifty times, so the worker hangs.
 
+## Proposed Solution
+
+Lower the limit of \`retry\` to five.
+
 <details>
-<summary><strong>Extra Context</strong></summary>
+<summary><strong>Additional Context</strong></summary>
 
 ### Affects
 
@@ -802,6 +809,32 @@ Called it with 49 and it said yes.
     expect(review(['report', run.record]).out).toContain(
       '**Posted:** 1 must-fix, 1 remove — https://github.com/acme/shop/pull/7#new',
     );
+  });
+
+  it('posts the solution of the validator in place of the one it found wrong', () => {
+    pullRequest();
+    const run = prepare(['7']);
+    const answers = (name: string) =>
+      ANSWERS.replace('said yes.', `said yes.\nsolution  Make \`${name}\` stop at five.`);
+    const { out: prompt } = roundOne(run);
+    expect(packOf(prompt)).toContain('solution  Lower the limit of `retry` to five.');
+    writeFileSync(reportFile(prompt), answers('nowhere'));
+    expect(review(['check-draft', reportFile(prompt)]).err).toContain('`nowhere` is neither');
+    writeFileSync(reportFile(prompt), answers('retry'));
+    expect(review(['check-draft', reportFile(prompt)]).err).toBe('');
+    const two = review(['check-validate', run.record]);
+    writeFileSync(
+      reportFile(two.out),
+      'F2  confirmed  must-fix\nproof  Found one.\nsolution  Keep `unused` for its caller.\nRan  nothing\n',
+    );
+    expect(review(['check-settle', run.record]).err).toBe('');
+    expect(review(['post', run.record]).err).toBe('');
+    const { comments } = JSON.parse(calls()[0]!.body);
+    const bodies = comments.map(({ body }: { body: string }) => body).join('\n');
+    expect(bodies).toContain('## Proposed Solution\n\nMake `retry` stop at five.\n');
+    expect(bodies).toContain('## Proposed Solution\n\nKeep `unused` for its caller.\n');
+    expect(bodies).toContain('## Proposed Solution\n\nDelete `flag`.\n');
+    expect(bodies).not.toContain('Lower the limit of');
   });
 
   it('asks about each comment near a finding, and leaves out what was said', () => {

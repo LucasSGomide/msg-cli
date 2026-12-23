@@ -54,7 +54,7 @@ function placed(place: string, fix = place) {
     head,
   }));
   const finding = { id: 'F1', group: 'must-fix', kind: 'bug', place, fix };
-  const rest = { problem: 'p', affects: 'a', evidence: 'e' };
+  const rest = { problem: 'p', solution: 's', affects: 'a', evidence: 'e' };
   const result = placeFinding(layers, { ...finding, ...rest });
   expect(placeFinding(layers, { ...finding, ...rest })).toEqual(result);
   return result;

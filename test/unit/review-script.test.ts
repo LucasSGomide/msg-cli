@@ -37,6 +37,7 @@ const finding = (over = {}) => ({
   kind: 'bug',
   place: 'a.txt:1',
   problem: 'It breaks.',
+  solution: 'Mend it.',
   affects: 'All of it.',
   evidence: 'seen',
   ...over,
@@ -113,16 +114,25 @@ describe('the manifest', () => {
 
 describe('parseReview', () => {
   const report = (block: string) => `Feature  x\nRan  nothing\n${block}`;
-  const good = 'F1  remove  mvp  a.txt:1\nproblem  p\naffects  a\nevidence  e\n';
+  const good = 'F1  remove  mvp  a.txt:1\nproblem  p\nsolution  s\naffects  a\nevidence  e\n';
 
   it.each([
-    ['F1  optional  mvp  a.txt:1\nproblem  p\naffects  a\nevidence  e', /group/],
-    ['F1  remove  style  a.txt:1\nproblem  p\naffects  a\nevidence  e', /kind/],
-    ['F1  remove  mvp  a.txt\nproblem  p\naffects  a\nevidence  e', /place/],
-    ['F2  remove  mvp  a.txt:1\nproblem  p\naffects  a\nevidence  e', /numbered/],
-    ['F1  remove  mvp  a.txt:1\nproblem  p\naffects  a', /no `evidence`/],
-    ['F1  remove  mvp  a.txt:1\nproblem  One. Two.\naffects  a\nevidence  e', /one sentence/],
-    ['F1  remove  mvp  a.txt:1\nproblem  p\nwrapped\naffects  a\nevidence  e', /no field/],
+    ['F1  optional  mvp  a.txt:1\nproblem  p\nsolution  s\naffects  a\nevidence  e', /group/],
+    ['F1  remove  style  a.txt:1\nproblem  p\nsolution  s\naffects  a\nevidence  e', /kind/],
+    ['F1  remove  mvp  a.txt\nproblem  p\nsolution  s\naffects  a\nevidence  e', /place/],
+    ['F2  remove  mvp  a.txt:1\nproblem  p\nsolution  s\naffects  a\nevidence  e', /numbered/],
+    ['F1  remove  mvp  a.txt:1\nproblem  p\nsolution  s\naffects  a', /no `evidence`/],
+    [
+      'F1  remove  mvp  a.txt:1\nproblem  One. Two.\nsolution  s\naffects  a\nevidence  e',
+      /one sentence/,
+    ],
+    [
+      'F1  remove  mvp  a.txt:1\nproblem  p\nwrapped\nsolution  s\naffects  a\nevidence  e',
+      /no field/,
+    ],
+    ['F1  remove  mvp  a.txt:1\nproblem  p\naffects  a\nevidence  e', /no `solution`/],
+    [good.replace('solution  s', 'solution  One. Two.'), /`solution` is more than one/],
+    [good.replace('solution  s', 'solution  `s'), /never closed/],
     [`${good}findings none`, /both/],
     ['', /neither/],
   ])('refuses %j', (block, message) => {
@@ -143,6 +153,9 @@ describe('parseAnswers', () => {
     ['F1  refuted', /no `proof`/],
     ['F1  refuted\nproof  p\nF1  refuted\nproof  p', /twice/],
     ['F1  refuted\nproof  p\nF9  refuted\nproof  p', /no finding has/],
+    ['F1  refuted\nproof  p\nsolution  s', /only a `confirmed` answer has a `solution`/],
+    ['F1  confirmed  remove\nproof  p\nsolution  One. Two.', /more than one sentence/],
+    ['F1  confirmed  remove\nproof  p\nsolution  `s', /never closed/],
     ['', /no answer/],
   ])('refuses %j', (text, message) => {
     expect(
@@ -278,7 +291,9 @@ describe('places in a real diff', () => {
   it('puts a finding outside the diff in the body, with its place in front', () => {
     const built = buildReview(code, [{ finding: finding({ place: 'a.txt:5' }), proof: 'p' }]);
     expect(built.comments).toEqual([]);
-    expect(built.body).toMatch(/^\*\*`a\.txt:5`\*\*\n\n<!-- msg-code-review -->\n\n## Problem/);
+    expect(built.body).toMatch(
+      /^\*\*`a\.txt:5`\*\*\n\n<!-- msg-code-review -->\n\n## Problem Statement/,
+    );
   });
 
   it('looks up each place and each name', () => {
@@ -288,6 +303,7 @@ describe('places in a real diff', () => {
     expect(wrong({ place: 'none.txt:1' })).toHaveLength(1);
     expect(wrong({ affects: '`a.txt:20-22`, `gone.txt`, `changed`, `line 30`' })).toEqual([]);
     expect(wrong({ affects: '`a.txt:1-99`' })).toHaveLength(1);
+    expect(wrong({ solution: 'Call `addedByTheFix`.' })).toHaveLength(1);
     expect(wrong({ problem: '`Changed` is not how it is spelled.' })).toHaveLength(1);
   });
 });

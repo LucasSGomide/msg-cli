@@ -107,9 +107,11 @@ export class ReviewError extends Error {}
  *   A `format` problem says nothing about the change, so a second agent may be
  *   told of it. A `content` one quotes the first agent's work.
  * @typedef {{ id: string, group: string, kind: string, place: string,
- *   problem: string, affects: string, fix?: string, evidence: string }} Finding
+ *   problem: string, solution: string, affects: string, fix?: string, evidence: string }} Finding
  *   Only a stack has `fix`: the places a fix changes, from which its pull request follows.
- * @typedef {{ id: string, answer: string, group: string, proof: string }} Answer
+ * @typedef {{ id: string, answer: string, group: string, proof: string,
+ *   solution?: string }} Answer
+ *   With a `solution`, the validator replaces the one the reviewer proposed.
  * @typedef {{ dir: string, env: Record<string, string>, base: string, head: string }} Code
  *   Where the two versions can be read: a git folder, and the two commits.
  * @typedef {{ host: string, owner: string, repo: string, number: number, url: string,
@@ -1919,10 +1921,11 @@ export function checkReview(record) {
  */
 export function findingsText(findings) {
   return findings
-    .map(({ id, kind, place, problem, affects, fix }) =>
+    .map(({ id, kind, place, problem, solution, affects, fix }) =>
       [
         `${id}  ${kind}  ${place}`,
         `problem  ${problem}`,
+        `solution  ${solution}`,
         `affects  ${affects}`,
         ...(fix ? [`fix  ${fix}`] : []),
         '',
@@ -1935,12 +1938,14 @@ export function findingsText(findings) {
 export function checkValidate(record) {
   const state = load(record);
   if (state.review.status !== 'passed') throw new ReviewError('round one has not passed its check');
+  const code = codeOf(state);
   const { answers } = takeReport(record, state, 'validate', (text) => {
     const value = parseAnswers(
       text,
       state.findings.map(({ id }) => id),
     );
-    return { errors: value.errors, value };
+    const errors = value.errors.length ? value.errors : checkSolutions(code, value.answers);
+    return { errors, value };
   });
   state.answers = answers;
   Object.assign(state, sortFindings(state.findings, answers));
@@ -1985,10 +1990,12 @@ export function checkSettle(record) {
   const state = load(record);
   if (state.validate.status !== 'passed') throw new ReviewError('round two has not passed its check');
   const ids = toSettle(state);
+  const code = codeOf(state);
   try {
     const { answers } = takeReport(record, state, 'settle', (text) => {
       const value = parseAnswers(text, ids);
-      return { errors: value.errors, value };
+      const errors = value.errors.length ? value.errors : checkSolutions(code, value.answers);
+      return { errors, value };
     });
     state.answers = state.answers.map((one) => answers.find(({ id }) => id === one.id) ?? one);
     Object.assign(state, sortFindings(state.findings, state.answers));
@@ -2102,7 +2109,9 @@ export function parseReview(text, stack = false) {
   for (const line of reportLines(text)) {
     const header = /^(F\d+)\s+(\S+)\s+(\S+)\s+(\S.*?)\s*$/.exec(line);
     const field = (
-      stack ? /^(problem|affects|fix|evidence)\s+(\S.*?)\s*$/ : /^(problem|affects|evidence)\s+(\S.*?)\s*$/
+      stack
+        ? /^(problem|solution|affects|fix|evidence)\s+(\S.*?)\s*$/
+        : /^(problem|solution|affects|evidence)\s+(\S.*?)\s*$/
     ).exec(line);
     const current = findings.at(-1);
     if (/^Feature\s+\S/.test(line)) feature = line;
@@ -2110,13 +2119,13 @@ export function parseReview(text, stack = false) {
     else if (/^findings none\s*$/.test(line)) none = true;
     else if (header) {
       const [, id, group, kind, place] = header;
-      findings.push({ id, group, kind, place, problem: '', affects: '', evidence: '' });
+      findings.push({ id, group, kind, place, problem: '', solution: '', affects: '', evidence: '' });
       if (id !== `F${findings.length}`) wrong('the findings are not numbered F1, F2, … in order');
       if (!['must-fix', 'remove'].includes(group)) wrong('a group is not `must-fix` or `remove`');
       if (!KINDS.includes(kind)) wrong(`a kind is not one of ${KINDS.join(', ')}`);
       if (!parsePlace(place)) wrong('a place is not `path:line` or `path:line-line`');
     } else if (field && current) {
-      const name = /** @type {'problem' | 'affects' | 'fix' | 'evidence'} */ (field[1]);
+      const name = /** @type {'problem' | 'solution' | 'affects' | 'fix' | 'evidence'} */ (field[1]);
       if (current[name]) wrong(`a finding has two \`${name}\` lines`);
       current[name] = field[2];
     } else {
@@ -2128,7 +2137,7 @@ export function parseReview(text, stack = false) {
   if (none === findings.length > 0)
     wrong('there is neither one block for each finding nor `findings none`, or there are both');
   for (const finding of findings) {
-    for (const name of /** @type {const} */ (['problem', 'affects', 'evidence'])) {
+    for (const name of /** @type {const} */ (['problem', 'solution', 'affects', 'evidence'])) {
       if (!finding[name]) wrong(`a finding has no \`${name}\` line`);
     }
     if (stack && !finding.fix) wrong('a finding has no `fix` line');
@@ -2136,8 +2145,9 @@ export function parseReview(text, stack = false) {
       wrong('a `fix` line holds more than places, each `path:line` or `path:line-line`, with a comma between two');
     }
     if (countSentences(finding.problem) > 1) wrong('a `problem` is more than one sentence');
-    for (const field of [finding.problem, finding.affects]) {
-      if ((field.match(/`/g) ?? []).length % 2) wrong('a backtick is never closed');
+    if (countSentences(finding.solution) > 1) wrong('a `solution` is more than one sentence');
+    for (const field of [finding.problem, finding.solution, finding.affects]) {
+      if (hasOpenBacktick(field)) wrong('a backtick is never closed');
     }
   }
   return { errors: unique(errors), findings };
@@ -2146,6 +2156,9 @@ export function parseReview(text, stack = false) {
 /** @param {Problem[]} errors */
 const unique = (errors) =>
   errors.filter((error, index) => errors.findIndex(({ text }) => text === error.text) === index);
+
+/** @param {string} text */
+const hasOpenBacktick = (text) => (text.match(/`/g) ?? []).length % 2 === 1;
 
 /** @param {string} text */
 export function countSentences(text) {
@@ -2210,16 +2223,12 @@ export function versionOf(code, place) {
 }
 
 /**
- * Is every place real, and every name in the code?
+ * The names in backticks that are neither a place nor found in the code.
  *
  * @param {Code} code
- * @param {Finding[]} findings
- * @returns {Problem[]}
+ * @param {string} text
  */
-export function checkPlaces(code, findings) {
-  /** @type {Problem[]} */
-  const errors = [];
-  const wrong = (/** @type {string} */ text) => errors.push({ type: 'content', text });
+function unknownNames(code, text) {
   const commits = [code.head, code.base];
   const known = (/** @type {string} */ name) => {
     const place = parsePlace(name);
@@ -2237,16 +2246,55 @@ export function checkPlaces(code, findings) {
       gitOk(code.dir, ['grep', '-q', '-F', '-e', name, commit, '--'], code.env),
     );
   };
-  for (const { id, place, problem, affects, fix } of findings) {
+  return [...text.matchAll(/`([^`]+)`/g)].map(([, name]) => name).filter((name) => !known(name));
+}
+
+/**
+ * @param {string} id
+ * @param {string} name
+ * @returns {Problem}
+ */
+const unknownName = (id, name) => ({
+  type: 'content',
+  text: `${id}: \`${name}\` is neither a place nor found in the code`,
+});
+
+/**
+ * Is every place real, and every name in the code?
+ *
+ * @param {Code} code
+ * @param {Finding[]} findings
+ * @returns {Problem[]}
+ */
+export function checkPlaces(code, findings) {
+  /** @type {Problem[]} */
+  const errors = [];
+  const wrong = (/** @type {string} */ text) => errors.push({ type: 'content', text });
+  for (const { id, place, problem, solution, affects, fix } of findings) {
     for (const name of [place, ...fixPlaces(fix)]) {
       const at = parsePlace(name);
       if (!at || !versionOf(code, at)) wrong(`${id}: there is no \`${name}\` in the code`);
     }
-    for (const [, name] of `${problem}\n${affects}`.matchAll(/`([^`]+)`/g)) {
-      if (!known(name)) wrong(`${id}: \`${name}\` is neither a place nor found in the code`);
-    }
+    const names = unknownNames(code, `${problem}\n${solution}\n${affects}`);
+    errors.push(...names.map((name) => unknownName(id, name)));
   }
   return unique(errors);
+}
+
+/**
+ * The same for a solution a validator wrote: it is posted, so its names have to
+ * be real too.
+ *
+ * @param {Code} code
+ * @param {Answer[]} answers
+ * @returns {Problem[]}
+ */
+export function checkSolutions(code, answers) {
+  return unique(
+    answers.flatMap(({ id, solution = '' }) =>
+      unknownNames(code, solution).map((name) => unknownName(id, name)),
+    ),
+  );
 }
 
 /**
@@ -2262,6 +2310,7 @@ export function parseAnswers(text, ids) {
   for (const line of reportLines(text)) {
     const header = /^(F\d+)\s+(confirmed|refuted|unproven)(?:\s+(\S+))?\s*$/.exec(line);
     const proof = /^proof\s+(\S.*?)\s*$/.exec(line);
+    const solution = /^solution\s+(\S.*?)\s*$/.exec(line);
     const current = answers.at(-1);
     if (header) {
       const [, id, answer, group = ''] = header;
@@ -2275,6 +2324,12 @@ export function parseAnswers(text, ids) {
     } else if (proof && current) {
       if (current.proof) wrong('an answer has two `proof` lines');
       current.proof = proof[1];
+    } else if (solution && current) {
+      if (current.solution) wrong('an answer has two `solution` lines');
+      if (current.answer !== 'confirmed') wrong('only a `confirmed` answer has a `solution` line');
+      if (countSentences(solution[1]) > 1) wrong('a `solution` is more than one sentence');
+      if (hasOpenBacktick(solution[1])) wrong('a backtick is never closed');
+      current.solution = solution[1];
     } else if (!/^Ran\s+\S/.test(line)) {
       wrong('a line belongs to no field: each field is one line, and starts with its name');
     }
@@ -2295,22 +2350,23 @@ export function checkDraft(report) {
   if (!existsSync(file)) throw new ReviewError(`${file} does not exist`);
   const text = readFileSync(file, 'utf8');
   const folder = dirname(file);
+  const code = {
+    dir: join(folder, 'code'),
+    env: {},
+    base: 'refs/review/base',
+    head: 'refs/review/head',
+  };
   /** @type {Problem[]} */
   let errors;
   if (/^(validate|settle)-/.test(basename(file))) {
     const given = readFileSync(join(folder, 'findings.md'), 'utf8');
-    errors = parseAnswers(
+    const parsed = parseAnswers(
       text,
       [...given.matchAll(/^(F\d+) {2}/gm)].map(([, id]) => id),
-    ).errors;
+    );
+    errors = parsed.errors.length ? parsed.errors : checkSolutions(code, parsed.answers);
   } else {
     const parsed = parseReview(text, existsSync(join(folder, STACK_FILE)));
-    const code = {
-      dir: join(folder, 'code'),
-      env: {},
-      base: 'refs/review/base',
-      head: 'refs/review/head',
-    };
     errors = parsed.errors.length ? parsed.errors : checkPlaces(code, parsed.findings);
   }
   if (errors.length) {
@@ -2435,12 +2491,16 @@ export function commentsNear(finding, comments) {
 export function commentBody({ finding, proof, marker = MARKER, notes = [], placesNote }) {
   return `${marker}
 
-## Problem
+## Problem Statement
 
-${[`**${finding.group}:** ${finding.problem}`, ...notes].join('\n\n')}
+**${finding.group}:** ${finding.problem}
+
+## Proposed Solution
+
+${[finding.solution, ...notes].join('\n\n')}
 
 <details>
-<summary><strong>Extra Context</strong></summary>
+<summary><strong>Additional Context</strong></summary>
 ${placesNote ? `\n${placesNote}\n` : ''}
 ### Affects
 
@@ -2926,10 +2986,13 @@ export function post(record, options) {
   /** @type {Item[]} */
   const items = state.findings
     .filter(({ id }) => state.confirmed.includes(id) && !said[id])
-    .map((finding) => ({
-      finding,
-      proof: state.answers.find(({ id }) => id === finding.id)?.proof ?? '',
-    }));
+    .map((finding) => {
+      const answer = state.answers.find(({ id }) => id === finding.id);
+      return {
+        finding: { ...finding, solution: answer?.solution ?? finding.solution },
+        proof: answer?.proof ?? '',
+      };
+    });
   if (!dry) state.said = said;
   // A stack goes on: a comment of an earlier run may be there for a problem now gone.
   if (items.length === 0 && !state.stack) {
