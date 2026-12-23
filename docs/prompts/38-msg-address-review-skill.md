@@ -1,6 +1,6 @@
 # Goal: Add a msg-address-review skill that settles each review comment on your pull request with you, fixes what you accept, and replies
 
-**Status:** not executed
+**Status:** executed on 2026-12-23
 **Rating:** —
 
 ## Context
