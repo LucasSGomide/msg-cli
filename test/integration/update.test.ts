@@ -346,3 +346,84 @@ describe('update', () => {
     expect(snapshot(root)).toEqual(before);
   });
 });
+
+describe('update on a skills-only install', () => {
+  const COMMIT = '.claude/skills/msg-commit/SKILL.md';
+  const REVIEW = '.agents/skills/msg-code-review/SKILL.md';
+
+  /** A different portable skill for each harness, and nothing else. */
+  async function skillsOnly(): Promise<string> {
+    const root = mkdtempSync(join(tmpdir(), 'msg-update-'));
+    dirs.push(root);
+    for (const [harness, skills] of [
+      ['claude', 'msg-commit'],
+      ['codex', 'msg-code-review'],
+    ] as const) {
+      await init({ root, harness, skills, shape: 'skills-only', noGitignore: true }, VERSION);
+    }
+    return root;
+  }
+
+  const outdate = (root: string): void => {
+    for (const path of [COMMIT, REVIEW]) write(root, path, 'an old skill\n');
+  };
+
+  it('refreshes each skill where it is and adds nothing else', async () => {
+    const root = await skillsOnly();
+    const current = snapshot(root);
+    outdate(root);
+
+    const result = update({ root }, VERSION);
+
+    expect(result.code).toBe(0);
+    expect(snapshot(root)).toEqual(current);
+  });
+
+  it('creates a missing file that a present skill ships beside its SKILL.md', async () => {
+    const root = await skillsOnly();
+    const current = snapshot(root);
+    const beside = Object.keys(current).find(
+      (path) => path.startsWith('.agents/skills/msg-code-review/') && path !== REVIEW,
+    )!;
+    rmSync(join(root, beside));
+
+    const result = update({ root }, VERSION);
+
+    expect(result.out).toEqual([`  created ${beside}`]);
+    expect(snapshot(root)).toEqual(current);
+  });
+
+  it('lists the refreshed files with no version line, then has nothing to do', async () => {
+    const root = await skillsOnly();
+    outdate(root);
+
+    expect(update({ root }, VERSION).out).toEqual([`  updated ${COMMIT}`, `  updated ${REVIEW}`]);
+    expect(update({ root }, VERSION).out).toEqual([NOTHING_TO_DO]);
+  });
+
+  it('prints the same file lines on a dry run and writes nothing', async () => {
+    const root = await skillsOnly();
+    outdate(root);
+    const before = snapshot(root);
+
+    const dry = update({ root, dryRun: true }, VERSION);
+    expect(snapshot(root)).toEqual(before);
+    const real = update({ root }, VERSION);
+
+    expect(dry.out).toEqual([...real.out, '  dry run — nothing was written']);
+  });
+
+  it('refuses a folder where msg installed nothing, and names msg init', () => {
+    const root = mkdtempSync(join(tmpdir(), 'msg-update-'));
+    dirs.push(root);
+
+    const result = update({ root }, VERSION);
+
+    expect(result).toEqual({
+      code: 1,
+      out: [],
+      err: ['error: nothing here was installed by msg — run msg init'],
+    });
+    expect(readdirSync(root)).toEqual([]);
+  });
+});
