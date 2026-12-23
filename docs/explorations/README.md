@@ -1,0 +1,13 @@
+# Explorations
+
+Ideas being researched rather than committed to. An exploration earns a
+**Verdict**, not a Status: `viable, verified` · `viable, not yet spiked` ·
+`blocked` · `ruled out`.
+
+Each doc ends with `## Findings` — what the research established, so the
+knowledge survives even when the idea never ships.
+
+| # | Idea | Est | Depends on | Verdict |
+|---|---|---|---|---|
+| [01](01-where-an-autopilot-run-spends-its-time.md) | Where an autopilot run spends its time |  | — | viable, not yet spiked |
+| [02](02-msg-as-a-harness.md) | msg as a harness |  | — | viable, not yet spiked |
