@@ -66,6 +66,7 @@ export const SKILLS = [
   'msg-commit',
   'msg-code-review',
   'msg-stack-review',
+  'msg-address-review',
 ] as const;
 
 /**
@@ -75,6 +76,7 @@ export const SKILLS = [
  */
 export const SHARES_FILES_OF: Readonly<Record<string, string>> = {
   'msg-stack-review': 'msg-code-review',
+  'msg-address-review': 'msg-code-review',
 };
 
 /**
@@ -99,7 +101,7 @@ export function roleSource(role: string): string {
  * The subset of SKILLS that doesn't need msg-cli's project structure
  * (project.yml, docs/roadmap, docs/tasks, …) and so can be scaffolded on its
  * own, without the rest of the planning workflow — see `msg init --shape
- * skills-only`. The two review skills read that structure when it is there and
+ * skills-only`. The three review skills read that structure when it is there and
  * work without it.
  */
 export const PORTABLE_SKILLS = [
@@ -110,6 +112,7 @@ export const PORTABLE_SKILLS = [
   'msg-commit',
   'msg-code-review',
   'msg-stack-review',
+  'msg-address-review',
 ] as const;
 
 export type PortableSkill = (typeof PORTABLE_SKILLS)[number];

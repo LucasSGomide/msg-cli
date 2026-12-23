@@ -19,6 +19,14 @@
  *     node review.mjs report <record>
  *     node review.mjs check-draft <report file>      (for the agents)
  *
+ * And for the author who answers the comments of a review:
+ *
+ *     node review.mjs feedback <pull request or stack> [--stack]
+ *     node review.mjs checkout <record> <pull request>
+ *     node review.mjs carry <record>
+ *     node review.mjs push <record>
+ *     node review.mjs reply <record> [--dry-run]     (the answers on standard input)
+ *
  * Two folders, both outside the repository. The **run folder** is what the
  * agents see. The **record** is what this script remembers, the reviewer's
  * report included, so its path is never given to an agent.
@@ -101,6 +109,9 @@ const SECRET_VARIABLE = /TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|(^|_)KE
 /** Something is wrong and the review cannot go on as asked. */
 export class ReviewError extends Error {}
 
+/** The pull request stands alone, which only some commands mind. */
+class NoStackError extends ReviewError {}
+
 /**
  * @typedef {{ path: string, start: number, end: number, base: boolean }} Place
  * @typedef {{ type: 'format' | 'content', text: string }} Problem
@@ -116,7 +127,7 @@ export class ReviewError extends Error {}
  *   Where the two versions can be read: a git folder, and the two commits.
  * @typedef {{ host: string, owner: string, repo: string, number: number, url: string,
  *   title: string, body: string, state: string, branch: string,
- *   base: string, head: string }} Pull
+ *   base: string, head: string, remote?: string, fork?: boolean }} Pull
  * @typedef {Code & { number: number }} Layer
  *   What one pull request of a stack adds to the one below it.
  * @typedef {{ fix: number, origin: number | null, place: string }} Placed
@@ -127,6 +138,13 @@ export class ReviewError extends Error {}
  * @typedef {{ ref: string, id: number, kind: 'inline' | 'conversation' | 'review',
  *   author: string, body: string, url: string, path: string, line: number | null,
  *   replyTo: number | null }} Comment
+ * @typedef {{ ref: string, key: string, kind: Comment['kind'], id: number, number: number,
+ *   author: string, url: string, place: string, outdated: boolean, hunk: string,
+ *   said: Array<{ author: string, body: string }>, fixOn: number, thread?: string }} Feedback
+ *   A comment that waits for the author. `number` is its pull request, `fixOn` the one to fix it on.
+ * @typedef {{ feedback: true, repo: string, pulls: Pull[], items: Feedback[],
+ *   entered: number[] }} FeedbackRecord
+ *   `entered` are the pull requests whose local branch this run took over.
  * @typedef {{ attempts: number, status: 'waiting' | 'passed' | 'failed' | 'skipped',
  *   report: string, found: string[] }} Round
  * @typedef {'scout' | 'review' | 'validate' | 'settle'} Role
@@ -335,7 +353,7 @@ function baseFor(repo, head, named) {
  * @returns {Pull}
  */
 export function readPull(repo, ask) {
-  const fields = 'number,url,title,body,state,baseRefName,baseRefOid,headRefName,headRefOid';
+  const fields = 'number,url,title,body,state,baseRefName,baseRefOid,headRefName,headRefOid,isCrossRepository';
   const data = JSON.parse(gh(repo, ['pr', 'view', ask, '--json', fields]));
   const link = /^https?:\/\/([^/]+)\/([^/]+)\/([^/]+)\/pull\/\d+/.exec(data.url);
   if (!link) throw new ReviewError(`gh gave no usable link for pull request ${ask}`);
@@ -385,6 +403,8 @@ export function readPull(repo, ask) {
     branch: data.headRefName,
     base: git(repo, ['merge-base', data.headRefOid, baseTip]).trim(),
     head: data.headRefOid,
+    remote,
+    fork: data.isCrossRepository === true,
   };
 }
 
@@ -422,7 +442,7 @@ export function readStack(repo, target) {
   /** @type {Array<{ number: number, pulls: Array<{ number: number, state: string, merged: boolean, head: string }> }>} */
   const [stack] = JSON.parse(text);
   if (!stack) {
-    throw new ReviewError(`#${number} is in no stack: review it with the msg-code-review skill`);
+    throw new NoStackError(`#${number} is in no stack: review it with the msg-code-review skill`);
   }
   const open = stack.pulls.filter(({ merged }) => !merged);
   if (open.length === 0) {
@@ -3174,6 +3194,521 @@ export function reportText(state, modelNotChosen) {
   return parts.join('\n\n');
 }
 
+// ------------------------------------------------- addressing the comments
+
+/** A hidden line in every reply. A comment outside a thread is known as answered by it. */
+const replyMarker = (/** @type {string} */ key) => `<!-- msg-address-review ${key} -->`;
+
+const THREADS = `query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $repo) { pullRequest(number: $number) {
+    reviewThreads(first: 50, after: $endCursor) {
+      pageInfo { hasNextPage endCursor }
+      nodes { id isResolved path line startLine originalLine diffSide comments(first: 100) {
+        nodes { databaseId state body url diffHunk author { login } } } } } } } }`;
+
+const RESOLVE = `mutation($thread: ID!) {
+  resolveReviewThread(input: { threadId: $thread }) { thread { isResolved } } }`;
+
+/**
+ * What waits for an answer on one pull request, and what was left out. A comment
+ * the author replied to is never open again, whatever was written after it.
+ *
+ * @param {string} cwd
+ * @param {Pull} pull
+ * @param {string} login
+ */
+function readFeedback(cwd, pull, login) {
+  const threads = api(cwd, pull, [
+    'graphql',
+    '--paginate',
+    '-f',
+    `query=${THREADS}`,
+    '-f',
+    `owner=${pull.owner}`,
+    '-f',
+    `repo=${pull.repo}`,
+    '-F',
+    `number=${pull.number}`,
+    '--jq',
+    '.data.repository.pullRequest.reviewThreads.nodes[] | @json',
+  ])
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  /** @type {Feedback[]} */
+  const open = [];
+  /** @type {string[]} */
+  const answered = [];
+  let resolved = 0;
+  const number = pull.number;
+  for (const thread of threads) {
+    // A pending comment is a draft that only its writer sees.
+    const said = thread.comments.nodes
+      .filter((/** @type {any} */ one) => one.state !== 'PENDING')
+      .map((/** @type {any} */ one) => ({ ...one, author: one.author?.login ?? 'ghost' }));
+    const [first, ...replies] = said;
+    if (!first) continue;
+    if (thread.isResolved) {
+      resolved += 1;
+      continue;
+    }
+    if (replies.some((/** @type {any} */ { author }) => author === login)) {
+      const last = said[said.length - 1].author;
+      answered.push(`${first.url}${last === login ? '' : ` — ${last} wrote after your reply`}`);
+      continue;
+    }
+    const end = thread.line ?? thread.originalLine;
+    const start = thread.line ? (thread.startLine ?? end) : end;
+    open.push({
+      ref: '',
+      key: `inline-${first.databaseId}`,
+      kind: 'inline',
+      id: first.databaseId,
+      thread: thread.id,
+      number,
+      author: first.author,
+      url: first.url,
+      place: end
+        ? placeText({ path: thread.path, start, end, base: thread.diffSide === 'LEFT' })
+        : thread.path,
+      outdated: !thread.line,
+      hunk: thread.line ? '' : (first.diffHunk ?? '').split('\n').slice(-12).join('\n'),
+      said: said.map((/** @type {any} */ { author, body }) => ({ author, body })),
+      fixOn: number,
+    });
+  }
+
+  const others = readComments(cwd, pull).filter(({ kind }) => kind !== 'inline');
+  const mine = others.filter(({ kind, author }) => kind === 'conversation' && author === login);
+  const quotes = mine.map(({ body }) => /^>\s*(\S.*)$/m.exec(body)?.[1].trim() ?? '');
+  let bots = 0;
+  for (const comment of others) {
+    const { kind, id, author, url, body } = comment;
+    const own = author === login;
+    // The author's own remarks ask for nothing, but a review skill posts as the author.
+    if (own && !(kind === 'review' && [MARKER, STACK_MARKER].some((one) => holdsMarker(body, one))))
+      continue;
+    if (author.endsWith('[bot]')) {
+      bots += 1;
+      continue;
+    }
+    // One review body holds every finding that is on no line of the diff.
+    const parts = own ? body.split(/\n\n(?=\*\*`[^`\n]+`\*\*\n\n<!-- msg-)/) : [body];
+    for (const [at, part] of parts.entries()) {
+      const key = `${kind}-${id}${parts.length > 1 ? `-${at + 1}` : ''}`;
+      const done =
+        mine.some((reply) => reply.body.includes(replyMarker(key))) ||
+        quotes.some((quote) => quote.length > 3 && part.includes(quote));
+      if (done) {
+        answered.push(url);
+        continue;
+      }
+      open.push({
+        ref: '',
+        key,
+        kind,
+        id,
+        number,
+        author,
+        url,
+        place: own ? (/^\*\*`([^`\n]+)`\*\*/.exec(part)?.[1] ?? '') : '',
+        outdated: false,
+        hunk: '',
+        said: [{ author, body: part }],
+        fixOn: number,
+      });
+    }
+  }
+  const remarks = mine.filter(({ body }) => !body.includes('<!-- msg-')).map(({ body }) => body);
+  return { open, answered, resolved, bots, remarks };
+}
+
+/**
+ * The pull request to fix a comment on: its own, unless a higher one of the stack
+ * changes the same lines. A fix below that one would conflict with it.
+ *
+ * @param {Layer[]} layers
+ * @param {Feedback} item
+ */
+function fixPull(layers, item) {
+  const place = item.outdated ? null : parsePlace(item.place);
+  const at = layers.findIndex(({ number }) => number === item.number);
+  if (!place || place.base) return item.number;
+  const above = layers.slice(at + 1);
+  const { highest } = followUp(above, place);
+  return highest === null ? item.number : above[highest].number;
+}
+
+/**
+ * List what waits for an answer, and start the record of this run.
+ *
+ * @param {string | undefined} target
+ * @param {{ stack?: boolean, out?: string }} options
+ */
+export function feedback(target, options, cwd = process.cwd()) {
+  const repo = topOf(cwd);
+  const out = realpathSync(options.out ?? tmpdir());
+  if (inside(out, repo))
+    throw new ReviewError(`${out} is inside the repository: pass another --out`);
+  const whole = options.stack || /\/stack\/\d+/.test(target ?? '');
+  const asked = parseTarget(target);
+  if (!whole && asked.kind !== 'pull')
+    throw new ReviewError('name the pull request or the stack, by its link or its number');
+
+  /** @type {{ pulls: Pull[], base: string }} */
+  let stack;
+  try {
+    stack = readStack(repo, target);
+  } catch (error) {
+    // A server without stacks answers 404.
+    const none =
+      error instanceof NoStackError ||
+      (error instanceof ReviewError && /HTTP 404/.test(error.message));
+    if (whole || !none || asked.kind !== 'pull') throw error;
+    const pull = readPull(repo, asked.ask);
+    stack = { pulls: [pull], base: pull.base };
+  }
+  const { pulls, base } = stack;
+  const picked = pulls.filter(
+    ({ number }) => whole || (asked.kind === 'pull' && number === asked.number),
+  );
+  if (picked.length === 0) throw new ReviewError(`${target} is already merged`);
+  for (const { number, state, fork } of pulls) {
+    if (state !== 'OPEN') throw new ReviewError(`#${number} is not open`);
+    if (fork) throw new ReviewError(`#${number} comes from a fork, which this cannot push to`);
+  }
+
+  const login = readLogin(repo, pulls[0]);
+  const layers = pulls.map(({ number, head }, at) => ({
+    dir: repo,
+    env: {},
+    number,
+    base: at ? pulls[at - 1].head : base,
+    head,
+  }));
+  /** @type {Feedback[]} */
+  const items = [];
+  const text = [];
+  for (const pull of picked) {
+    const { open, answered, resolved, bots, remarks } = readFeedback(repo, pull, login);
+    text.push(`# #${pull.number} — ${pull.title}`, `Branch ${pull.branch}, commit ${pull.head}`);
+    for (const item of open) {
+      item.ref = `C${items.length + 1}`;
+      item.fixOn = fixPull(layers, item);
+      items.push(item);
+      text.push(
+        [
+          `## ${item.ref} · ${item.author}${item.place ? ` · ${item.place}` : ''}${item.outdated ? ' (outdated)' : ''}`,
+          item.url,
+          ...(item.fixOn === item.number
+            ? []
+            : [`Fix on #${item.fixOn}: it changes the same lines.`]),
+        ].join('\n'),
+        ...(item.hunk ? [`The code it was written on:\n\n${item.hunk}`] : []),
+        ...item.said.map(({ author, body }) => `${author} wrote:\n\n${body.replace(/^/gm, '| ')}`),
+      );
+    }
+    if (open.length === 0) text.push('Nothing waits for an answer.');
+    if (answered.length)
+      text.push(`Left alone, you already replied:\n${answered.map((one) => `- ${one}`).join('\n')}`);
+    const left = [resolved && `${resolved} resolved`, bots && `${bots} from bots`].filter(Boolean);
+    if (left.length) text.push(`Left out: ${left.join(', ')}.`);
+    if (remarks.length && open.some(({ kind }) => kind !== 'inline')) {
+      text.push(
+        'You also wrote these in the conversation. One of them may answer a comment above:',
+        ...remarks.map((body) => body.replace(/^/gm, '| ')),
+      );
+    }
+  }
+
+  const record = mkdtempSync(join(out, 'msg-feedback-record-'));
+  saveFeedback(record, { feedback: true, repo, pulls, items, entered: [] });
+  const parts = splitText(`${text.join('\n\n')}\n`);
+  const files = parts.map((part, at) => {
+    const file = join(record, `comments-${at + 1}.md`);
+    writeFileSync(file, part);
+    return file;
+  });
+  return [
+    `Record         ${record}`,
+    `Comments file  ${files.join(' ')}`,
+    '',
+    parts.length === 1 ? parts[0] : 'Too long to print here: read every comments file.',
+  ].join('\n');
+}
+
+/** @param {string} record @param {FeedbackRecord} state */
+const saveFeedback = (record, state) =>
+  writeFileSync(join(record, 'record.json'), `${JSON.stringify(state, null, 2)}\n`);
+
+/** @param {string} record @returns {FeedbackRecord} */
+function loadFeedback(record) {
+  const file = join(record, 'record.json');
+  const state = existsSync(file) ? readJson(file) : null;
+  if (!state?.feedback) throw new ReviewError(`${record} is not a record that feedback made`);
+  return state;
+}
+
+const currentBranch = (/** @type {string} */ repo) =>
+  run('git', ['symbolic-ref', '--short', '-q', 'HEAD'], { cwd: repo }).stdout.trim();
+
+/** Stop when work would be lost or left behind by leaving this commit. @param {string} repo */
+function mustBeClean(repo) {
+  if (commitOf(repo, 'MERGE_HEAD'))
+    throw new ReviewError('a merge is not finished: resolve it and commit it first');
+  if (git(repo, ['status', '--porcelain', '--untracked-files=no']).trim())
+    throw new ReviewError('there are uncommitted changes: they have to be committed first');
+}
+
+/** @param {FeedbackRecord} state @param {Pull} pull */
+function tipOf({ repo, entered }, pull) {
+  if (!entered.includes(pull.number)) return pull.head;
+  const tip = commitOf(repo, `refs/heads/${pull.branch}`);
+  if (!tip) throw new ReviewError(`the branch ${pull.branch} is gone`);
+  return tip;
+}
+
+/** The branch guard hook reads this line. @param {Pull} pull */
+const branchLine = (pull) => `Feedback branch: ${pull.branch}`;
+
+/**
+ * Go to the branch of a pull request, as it is on GitHub.
+ *
+ * @param {string} record
+ * @param {FeedbackRecord} state
+ * @param {Pull} pull
+ */
+function enter(record, state, pull) {
+  const { repo, entered } = state;
+  const { branch, head } = pull;
+  const on = currentBranch(repo);
+  if (on.startsWith('gitbutler/'))
+    throw new ReviewError('GitButler holds this working tree: leave its workspace first');
+  const known = entered.includes(pull.number);
+  if (known && on === branch) return;
+  mustBeClean(repo);
+  // The working tree is the user's own, so large files are fetched as usual.
+  const options = { env: { GIT_LFS_SKIP_SMUDGE: '0' } };
+  const local = commitOf(repo, `refs/heads/${branch}`);
+  if (!local) {
+    git(repo, ['switch', '--no-track', '-c', branch, head], options);
+    git(repo, ['config', `branch.${branch}.remote`, pull.remote ?? 'origin']);
+    git(repo, ['config', `branch.${branch}.merge`, `refs/heads/${branch}`]);
+  } else {
+    if (!known && !gitOk(repo, ['merge-base', '--is-ancestor', local, head])) {
+      throw new ReviewError(
+        `your branch ${branch} holds commits that #${pull.number} does not have on GitHub: push them or move them away first`,
+      );
+    }
+    if (on !== branch) git(repo, ['switch', branch], options);
+    if (!known) git(repo, ['merge', '--ff-only', '--quiet', head], options);
+  }
+  if (!known) entered.push(pull.number);
+  saveFeedback(record, state);
+}
+
+/** @param {string} record @param {string | undefined} name */
+export function checkout(record, name) {
+  const state = loadFeedback(record);
+  const pull = state.pulls.find(({ number }) => String(number) === name?.replace('#', ''));
+  if (!pull) throw new ReviewError(`name one of ${pullList(state.pulls.map((one) => one.number))}`);
+  enter(record, state, pull);
+  return branchLine(pull);
+}
+
+/**
+ * Bring the fixes to the pull requests above, by merging each branch into the next.
+ * A conflict is no failure: it is left in the working tree, to be resolved there.
+ *
+ * @param {string} record
+ */
+export function carry(record) {
+  const state = loadFeedback(record);
+  const { repo, pulls } = state;
+  mustBeClean(repo);
+  const done = [];
+  for (let at = 1; at < pulls.length; at += 1) {
+    const [below, pull] = [pulls[at - 1], pulls[at]];
+    const tip = tipOf(state, below);
+    if (gitOk(repo, ['merge-base', '--is-ancestor', tip, tipOf(state, pull)])) continue;
+    enter(record, state, pull);
+    const merge = run('git', ['merge', '--no-edit', below.branch], {
+      cwd: repo,
+      env: { GIT_LFS_SKIP_SMUDGE: '0' },
+    });
+    if (merge.status !== 0) {
+      const files = nulList(git(repo, ['diff', '--name-only', '--diff-filter=U', '-z']));
+      if (files.length === 0) throw new ReviewError(`git merge failed: ${merge.stderr}`);
+      return [
+        `Conflict: merging #${below.number} into #${pull.number}.`,
+        ...files.map((file) => `- ${file}`),
+        'Resolve it, commit the merge, and run carry again.',
+        branchLine(pull),
+      ].join('\n');
+    }
+    done.push(`Merged #${below.number} into #${pull.number}`);
+  }
+  if (done.length === 0) return 'Nothing to carry.';
+  const on = pulls.find(({ branch }) => branch === currentBranch(repo));
+  return [...done, ...(on ? [branchLine(on)] : [])].join('\n');
+}
+
+/**
+ * Push every branch that has new commits, all or none, and never by force.
+ *
+ * @param {string} record
+ */
+export function pushFixes(record) {
+  const state = loadFeedback(record);
+  const { repo, pulls } = state;
+  mustBeClean(repo);
+  const tips = pulls.map((pull) => tipOf(state, pull));
+  const changed = pulls.filter(({ head }, at) => tips[at] !== head);
+  if (changed.length === 0) return 'Nothing to push.';
+  for (const [at, pull] of pulls.entries()) {
+    if (!gitOk(repo, ['merge-base', '--is-ancestor', pull.head, tips[at]])) {
+      throw new ReviewError(
+        `${pull.branch} was rewritten, so only a force-push could send it: ask the user`,
+      );
+    }
+    if (at && !gitOk(repo, ['merge-base', '--is-ancestor', tips[at - 1], tips[at]]))
+      throw new ReviewError(
+        `#${pull.number} does not have the fixes of #${pulls[at - 1].number} yet: run carry`,
+      );
+  }
+  const refs = changed.map(({ branch }) => `refs/heads/${branch}:refs/heads/${branch}`);
+  git(repo, ['push', '--atomic', changed[0].remote ?? 'origin', ...refs]);
+  for (const [at, pull] of pulls.entries()) pull.head = tips[at];
+  saveFeedback(record, state);
+  return `Pushed ${pullList(changed.map(({ number }) => number))}`;
+}
+
+/**
+ * The answers, as the main session writes them:
+ *
+ *     C1 addressed #6
+ *     One sentence.
+ *
+ * @param {string} text
+ * @param {FeedbackRecord} state
+ */
+export function parseReplies(text, { items, pulls }) {
+  const errors = [];
+  const replies = [];
+  const blocks = text
+    .trim()
+    .split(/\n(?=C\d+\s+(?:addressed|not-addressed|not-a-problem)\b)/)
+    .filter((block) => block.trim());
+  const seen = new Set();
+  for (const block of blocks) {
+    const [first, ...rest] = block.split('\n');
+    const head = /^(C\d+)\s+(addressed|not-addressed|not-a-problem)(?:\s+#(\d+))?\s*$/.exec(first);
+    if (!head) {
+      errors.push(`not an answer: ${first}`);
+      continue;
+    }
+    const [, ref, answer, on] = head;
+    const item = items.find((one) => one.ref === ref);
+    const sentence = rest.join('\n').trim();
+    if (!item) errors.push(`${ref} is not in the list`);
+    if (seen.has(ref)) errors.push(`${ref} is answered twice`);
+    seen.add(ref);
+    if (!sentence) errors.push(`${ref} has no sentence`);
+    else if (/\n/.test(sentence) || countSentences(sentence) > 1)
+      errors.push(`${ref} has to be one sentence, on one line`);
+    if (hasOpenBacktick(sentence)) errors.push(`${ref} has a backtick that is never closed`);
+    if (on && answer !== 'addressed') errors.push(`${ref} names a pull request but no fix`);
+    if (on && !pulls.some(({ number }) => number === Number(on)))
+      errors.push(`${ref} names #${on}, which is not in this run`);
+    if (item) replies.push({ item, answer, sentence, on: on ? Number(on) : item.number });
+  }
+  if (blocks.length === 0) errors.push('there is no answer on standard input');
+  if (errors.length) throw new ReviewError(errors.join('\n'));
+  return replies;
+}
+
+/** @param {ReturnType<typeof parseReplies>[number]} reply */
+export function replyBody({ item, answer, sentence, on }) {
+  const fixed = answer === 'addressed';
+  return [
+    replyMarker(item.key),
+    // Outside a thread, nothing else shows what this answers.
+    ...(item.kind === 'inline'
+      ? []
+      : [`> [Comment by ${item.author}](${item.url})${item.place ? ` on \`${item.place}\`` : ''}`, '']),
+    `**Status:** ${fixed ? 'Addressed' : 'Not Addressed'}`,
+    `**${fixed ? 'Solution' : 'Reason'}:** ${sentence}`,
+    ...(on === item.number ? [] : [`**Fixed in:** #${on}`]),
+  ].join('\n');
+}
+
+/**
+ * Answer the comments, once the fixes are on GitHub, and resolve the thread of each
+ * one that was addressed. The others stay open, for the reviewer to answer.
+ *
+ * @param {string} record
+ * @param {string} text
+ * @param {{ 'dry-run'?: boolean }} options
+ */
+export function reply(record, text, options) {
+  const state = loadFeedback(record);
+  const { repo, pulls, items } = state;
+  const replies = parseReplies(text, state);
+  const show = replies.map((one) => `${one.item.ref} — ${one.item.url}\n\n${replyBody(one)}`);
+  if (options['dry-run']) return `Nothing was sent.\n\n${show.join('\n\n')}`;
+  if (replies.some(({ answer }) => answer === 'addressed')) {
+    mustBeClean(repo);
+    const waiting = pulls.filter((pull) => tipOf(state, pull) !== pull.head);
+    if (waiting.length)
+      throw new ReviewError(
+        `${pullList(waiting.map(({ number }) => number))} has fixes that are not on GitHub: run push first`,
+      );
+  }
+
+  const login = readLogin(repo, pulls[0]);
+  const lines = [];
+  for (const pull of pulls) {
+    const here = replies.filter(({ item }) => item.number === pull.number);
+    if (here.length === 0) continue;
+    // Read again: the author may have answered by hand, or an earlier try got this far.
+    const open = new Set(readFeedback(repo, pull, login).open.map(({ key }) => key));
+    const home = `repos/${pull.owner}/${pull.repo}`;
+    for (const one of here) {
+      const { ref, key, kind, id, url, thread } = one.item;
+      if (!open.has(key)) {
+        lines.push(`- ${ref}: left alone, already answered, resolved or deleted — ${url}`);
+        continue;
+      }
+      const path =
+        kind === 'inline'
+          ? `${home}/pulls/${pull.number}/comments/${id}/replies`
+          : `${home}/issues/${pull.number}/comments`;
+      const body = JSON.stringify({ body: replyBody(one) });
+      try {
+        const sent = JSON.parse(api(repo, pull, ['-X', 'POST', path, '--input', '-'], body));
+        let done = 'replied';
+        // Only a thread can be resolved, not a comment in the conversation.
+        if (thread && one.answer === 'addressed') {
+          try {
+            api(repo, pull, ['graphql', '-f', `query=${RESOLVE}`, '-f', `thread=${thread}`]);
+            done = 'replied and resolved';
+          } catch (error) {
+            if (!(error instanceof ReviewError)) throw error;
+            done = `replied, but NOT resolved, ${error.message}`;
+          }
+        }
+        lines.push(`- ${ref}: ${done} — ${sent.html_url ?? url}`);
+      } catch (error) {
+        if (!(error instanceof ReviewError)) throw error;
+        lines.push(`- ${ref}: NOT replied, ${error.message} — ${url}`);
+      }
+    }
+  }
+  const silent = items.filter(({ ref }) => !replies.some(({ item }) => item.ref === ref));
+  if (silent.length) lines.push(`- No answer given for ${silent.map(({ ref }) => ref).join(', ')}`);
+  return lines.join('\n');
+}
+
 // --------------------------------------------------------------- command line
 
 /** @param {string[]} argv */
@@ -3201,6 +3736,11 @@ export async function main(argv) {
     post: { 'dry-run': flag, said: many, new: many },
     report: { 'model-not-chosen': flag },
     'check-draft': {},
+    feedback: { stack: flag, out: text },
+    checkout: {},
+    carry: {},
+    push: {},
+    reply: { 'dry-run': flag },
   };
   if (!Object.hasOwn(known, command ?? '')) {
     throw new ReviewError(`unknown command. Known: ${Object.keys(known).join(', ')}`);
@@ -3222,6 +3762,15 @@ export async function main(argv) {
     if (positionals.length !== 1) throw new ReviewError('stack takes one link or number');
     return stackText(positionals[0]);
   }
+  if (command === 'feedback') {
+    if (positionals.length !== 1) throw new ReviewError('feedback takes one link or number');
+    return feedback(positionals[0], values);
+  }
+  if (command === 'checkout') {
+    if (positionals.length !== 2)
+      throw new ReviewError('checkout takes the record and a pull request');
+    return checkout(resolve(positionals[0]), positionals[1]);
+  }
   if (positionals.length !== 1) throw new ReviewError(`${command} takes one path`);
   const path = resolve(positionals[0]);
   if (command === 'check-scout') return checkScout(path);
@@ -3230,6 +3779,9 @@ export async function main(argv) {
   if (command === 'check-settle') return checkSettle(path);
   if (command === 'post') return post(path, values);
   if (command === 'report') return report(path, values);
+  if (command === 'carry') return carry(path);
+  if (command === 'push') return pushFixes(path);
+  if (command === 'reply') return reply(path, readFileSync(0, 'utf8'), values);
   return checkDraft(path);
 }
 
