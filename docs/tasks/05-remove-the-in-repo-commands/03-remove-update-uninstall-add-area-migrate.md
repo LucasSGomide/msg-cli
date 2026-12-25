@@ -28,12 +28,12 @@ It is its own slice because these four commands can go while the installer stays
 
 ## Acceptance criteria
 
-- [ ] `(unit)` `update`, `uninstall`, `add-area x` and `migrate-roadmap` each return `2`, with `error: unknown command` and the usage text on stderr
-- [ ] `(integration)` the built CLI still scaffolds a project with `init -y`, and `check` on that project returns `0`
-- [ ] `(read)` the ten files and folders named above are gone, and `package.json` has no `record-versions` script
-- [ ] `(read)` no file under `src/` or `test/` imports a deleted file, and no export is left that only the four commands or their tests used
-- [ ] `(read)` `src/usage.ts` names none of the four commands and none of their options
-- [ ] `(read)` no file under `templates/`, `.claude/` or `scripts/` changed, and the `Makefile` and `CLAUDE.md` are as they were
+- [x] `(unit)` `update`, `uninstall`, `add-area x` and `migrate-roadmap` each return `2`, with `error: unknown command` and the usage text on stderr
+- [x] `(integration)` the built CLI still scaffolds a project with `init -y`, and `check` on that project returns `0`
+- [x] `(read)` the ten files and folders named above are gone, and `package.json` has no `record-versions` script
+- [x] `(read)` no file under `src/` or `test/` imports a deleted file, and no export is left that only the four commands or their tests used
+- [x] `(read)` `src/usage.ts` names none of the four commands and none of their options
+- [x] `(read)` no file under `templates/`, `.claude/` or `scripts/` changed, and the `Makefile` and `CLAUDE.md` are as they were
 
 ## References
 

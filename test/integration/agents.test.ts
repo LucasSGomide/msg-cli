@@ -1,5 +1,4 @@
 import {
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -14,7 +13,6 @@ import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { init } from '../../src/commands/init';
-import { uninstall } from '../../src/commands/uninstall';
 import { getHarness, type Harness } from '../../src/core/harness';
 import { ROLES } from '../../src/core/templates';
 
@@ -120,51 +118,5 @@ describe('a second init', () => {
     expect(result.out).toContain('  created .claude/agents/msg-implementer.md');
     expect(readFileSync(join(root, '.claude/agents/my-helper.md'), 'utf8')).toBe('# Mine\n');
     expect(result.out.join('\n')).not.toContain('my-helper');
-  });
-});
-
-describe('uninstall and the role agents', () => {
-  it.each(['claude', 'codex'] as const)('removes exactly the %s agents', async (harness) => {
-    const root = project();
-    await init({ root, harness, shape: 'docs-only', seed: false }, VERSION);
-    const result = await uninstall({ root, yes: true }, VERSION);
-
-    for (const path of agentPaths(harness)) expect(result.out.join('\n')).toContain(path);
-    expect(listFiles(root)).toEqual([]);
-  });
-
-  it("keeps the project's own agent, and its folder with it", async () => {
-    const root = project();
-    await init({ root, harness: 'claude,codex', shape: 'docs-only', seed: false }, VERSION);
-    writeFileSync(join(root, '.claude/agents/my-helper.md'), '# Mine\n', 'utf8');
-    writeFileSync(join(root, '.codex/agents/my-helper.toml'), 'name = "mine"\n', 'utf8');
-
-    await uninstall({ root, yes: true }, VERSION);
-
-    expect(listFiles(root)).toEqual([
-      '.claude/agents/my-helper.md',
-      '.codex/agents/my-helper.toml',
-    ]);
-  });
-
-  it('removes a hand-edited msg agent anyway, saying it was ours', async () => {
-    const root = project();
-    await init({ root, shape: 'docs-only', seed: false }, VERSION);
-    writeFileSync(join(root, '.claude/agents/msg-verifier.md'), 'edited\n', 'utf8');
-
-    const result = await uninstall({ root, yes: true, dryRun: true }, VERSION);
-
-    expect(result.out).toContain(
-      "  remove  .claude/agents/msg-verifier.md — msg's own, removed regardless",
-    );
-  });
-
-  it('removes only the selected harness agents when one of two goes', async () => {
-    const root = project();
-    await init({ root, harness: 'claude,codex', shape: 'docs-only', seed: false }, VERSION);
-
-    await uninstall({ root, yes: true, harness: 'codex' }, VERSION);
-
-    expect(agentsIn(root)).toEqual(agentPaths('claude'));
   });
 });

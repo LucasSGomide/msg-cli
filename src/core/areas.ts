@@ -54,7 +54,7 @@ export type AreaSlug = keyof typeof AREAS;
 
 export const AREA_SLUGS = Object.keys(AREAS) as AreaSlug[];
 
-export function isAreaSlug(value: string): value is AreaSlug {
+function isAreaSlug(value: string): value is AreaSlug {
   return Object.hasOwn(AREAS, value);
 }
 

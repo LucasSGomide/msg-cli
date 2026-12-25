@@ -63,7 +63,7 @@ export interface DescriptionOptions {
   readonly harnesses?: readonly Harness[];
 }
 
-export const FOLDER_READMES: ReadonlyArray<readonly [string, string]> = [
+const FOLDER_READMES: ReadonlyArray<readonly [string, string]> = [
   ['docs/roadmap', 'roadmap-README.md'],
   ['docs/explorations', 'explorations-README.md'],
   ['docs/ditched', 'ditched-README.md'],
@@ -220,11 +220,6 @@ function agentEntry(role: string, adapter: HarnessAdapter): CopiedEntry {
     owned: true,
     candidates: [adapter.renderAgent(readFileSync(source, 'utf8'))],
   };
-}
-
-/** The marker pair delimiting an appended block, by the file it lands in. */
-export function markersFor(path: string): readonly [string, string] {
-  return path === 'Makefile' ? MAKEFILE_MARKERS : CLAUDE_MARKERS;
 }
 
 /**

@@ -15,7 +15,6 @@ import { dirname, join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { init } from '../../src/commands/init';
-import { uninstall } from '../../src/commands/uninstall';
 import * as prompts from '../../src/prompts';
 
 const VERSION = '9.9.9';
@@ -252,117 +251,5 @@ describe('harness selection safety', () => {
     await init({ root, harness: 'claude', shape: 'docs-only', seed: false }, VERSION);
     expect(readFileSync(join(root, 'project.yml'), 'utf8')).toContain('harnesses: [claude, codex]');
     expect(existsSync(join(root, 'CLAUDE.md'))).toBe(true);
-  });
-});
-
-describe('harness-aware uninstall', () => {
-  it('removes a selected harness from a dual full scaffold and retains the shared project', async () => {
-    const root = project();
-    await init({ root, harness: 'claude,codex', shape: 'docs-only', seed: false }, VERSION);
-
-    const result = await uninstall({ root, harness: 'codex', yes: true }, VERSION);
-
-    expect(result.code).toBe(0);
-    expect(existsSync(join(root, 'AGENTS.md'))).toBe(false);
-    expect(existsSync(join(root, '.codex'))).toBe(false);
-    expect(existsSync(join(root, 'CLAUDE.md'))).toBe(true);
-    expect(existsSync(join(root, '.claude/skills/msg-grill-me/SKILL.md'))).toBe(true);
-    expect(readFileSync(join(root, 'project.yml'), 'utf8')).toContain('harnesses: [claude]');
-    expect(existsSync(join(root, 'docs/roadmap/README.md'))).toBe(true);
-  });
-
-  it('offers installed harnesses for interactive dual-harness uninstall', async () => {
-    const root = project();
-    await init({ root, harness: 'claude,codex', shape: 'docs-only', seed: false }, VERSION);
-    vi.spyOn(prompts, 'isInteractive').mockReturnValue(true);
-    const selected = vi.spyOn(prompts, 'askUninstallHarnesses').mockResolvedValue(['codex']);
-    vi.spyOn(prompts, 'askUninstall').mockResolvedValue(true);
-
-    await uninstall({ root }, VERSION);
-
-    expect(selected).toHaveBeenCalledWith(['claude', 'codex']);
-    expect(existsSync(join(root, 'AGENTS.md'))).toBe(false);
-    expect(existsSync(join(root, 'CLAUDE.md'))).toBe(true);
-  });
-
-  it('reads Codex from the full manifest, strips hooks, and preserves Claude artifacts', async () => {
-    const root = project();
-    write(root, '.codex/hooks.json', JSON.stringify({ description: 'mine' }));
-    write(root, '.claude/skills/msg-grill-me/SKILL.md', '# another harness\n');
-    await init({ root, harness: 'codex', shape: 'docs-only', seed: false }, VERSION);
-
-    const result = await uninstall({ root, yes: true }, VERSION);
-
-    expect(result.code).toBe(0);
-    expect(JSON.parse(readFileSync(join(root, '.codex/hooks.json'), 'utf8'))).toEqual({
-      description: 'mine',
-    });
-    expect(existsSync(join(root, 'AGENTS.md'))).toBe(false);
-    expect(existsSync(join(root, '.agents/skills/msg-grill-me/SKILL.md'))).toBe(false);
-    expect(readFileSync(join(root, '.claude/skills/msg-grill-me/SKILL.md'), 'utf8')).toBe(
-      '# another harness\n',
-    );
-  });
-
-  it('rejects an explicit full-scaffold harness that conflicts with project.yml', async () => {
-    const root = project();
-    await init({ root, harness: 'codex', shape: 'docs-only', seed: false }, VERSION);
-
-    await expect(uninstall({ root, harness: 'claude', yes: true }, VERSION)).rejects.toThrow(
-      /conflicts with project.yml/,
-    );
-    expect(existsSync(join(root, 'project.yml'))).toBe(true);
-  });
-
-  it('keeps and reports invalid user-owned Codex hook configuration', async () => {
-    const root = project();
-    write(root, '.codex/hooks.json', 'not json\n');
-    await init({ root, harness: 'codex', shape: 'docs-only', seed: false }, VERSION);
-
-    const result = await uninstall({ root, yes: true }, VERSION);
-
-    expect(result.out.join('\n')).toContain('kept    .codex/hooks.json — yours, remove by hand');
-    expect(readFileSync(join(root, '.codex/hooks.json'), 'utf8')).toBe('not json\n');
-  });
-
-  it('infers one manifest-less skills harness and removes only that harness', async () => {
-    const root = project();
-    await init(
-      { root, harness: 'codex', shape: 'skills-only', skills: 'msg-write-prompt' },
-      VERSION,
-    );
-    write(root, '.claude/skills/my-skill/SKILL.md', '# mine\n');
-    mkdirSync(join(root, '.codex'), { recursive: true });
-
-    const result = await uninstall({ root, yes: true }, VERSION);
-
-    expect(result.code).toBe(0);
-    expect(existsSync(join(root, '.agents/skills/msg-write-prompt/SKILL.md'))).toBe(false);
-    expect(existsSync(join(root, '.claude/skills/my-skill/SKILL.md'))).toBe(true);
-    expect(existsSync(join(root, '.codex'))).toBe(true);
-  });
-
-  it('makes no changes when both skills-only harnesses are present without a flag', async () => {
-    const root = project();
-    await init(
-      { root, harness: 'claude', shape: 'skills-only', skills: 'msg-write-prompt' },
-      VERSION,
-    );
-    await init(
-      { root, harness: 'codex', shape: 'skills-only', skills: 'msg-write-prompt' },
-      VERSION,
-    );
-    const before = files(root);
-
-    const ambiguous = await uninstall({ root, yes: true }, VERSION);
-
-    expect(ambiguous.code).toBe(1);
-    expect(ambiguous.err.join('\n')).toContain('both harnesses are present');
-    expect(files(root)).toEqual(before);
-
-    const selected = await uninstall({ root, harness: 'codex', yes: true }, VERSION);
-    expect(selected.code).toBe(0);
-    expect(existsSync(join(root, '.agents/skills/msg-write-prompt/SKILL.md'))).toBe(false);
-    expect(existsSync(join(root, '.claude/skills/msg-write-prompt/SKILL.md'))).toBe(true);
   });
 });

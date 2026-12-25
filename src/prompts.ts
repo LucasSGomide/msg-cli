@@ -41,21 +41,6 @@ export async function askHarnesses(): Promise<Harness[]> {
   );
 }
 
-/** Both installed harnesses start selected: selecting neither must be deliberate. */
-export async function askUninstallHarnesses(harnesses: readonly Harness[]): Promise<Harness[]> {
-  return unwrap(
-    await multiselect({
-      message: 'Which harnesses should msg uninstall?',
-      initialValues: [...harnesses],
-      required: false,
-      options: harnesses.map((harness) => ({
-        value: harness,
-        label: harness === 'claude' ? 'Claude Code' : 'Codex',
-      })),
-    }),
-  );
-}
-
 export async function askShape(detected: Shape): Promise<Shape> {
   return unwrap(
     await select({
@@ -107,36 +92,6 @@ export async function askAuth(): Promise<boolean> {
 }
 
 /**
- * Deletion is irreversible and the plan above it is long, so the default is no:
- * a stray Enter must never remove a workspace.
- */
-export async function askUninstall(): Promise<boolean> {
-  return unwrap(
-    await confirm({
-      message: 'Remove everything listed above?',
-      active: 'Remove it',
-      inactive: 'Leave it alone',
-      initialValue: false,
-    }),
-  );
-}
-
-/**
- * Same default-to-no reasoning as `askUninstall`: files are about to move and
- * the plan above is long, so a stray Enter must not start the migration.
- */
-export async function askMigrateRoadmap(): Promise<boolean> {
-  return unwrap(
-    await confirm({
-      message: 'Move the files listed above?',
-      active: 'Move them',
-      inactive: 'Leave them alone',
-      initialValue: false,
-    }),
-  );
-}
-
-/**
  * Nothing is pre-checked: checking nothing means ignore nothing, and a stray
  * Enter must not silently add lines to a file `init` doesn't own.
  */
@@ -164,22 +119,6 @@ export async function askGitignoreSkills(): Promise<boolean> {
       message: 'Add the installed skills to .gitignore?',
       active: 'Yes',
       inactive: 'No',
-      initialValue: false,
-    }),
-  );
-}
-
-/**
- * Asked in `uninstall`, after `askUninstall` and independently of its answer —
- * a user may want the rest of the scaffold gone while keeping the ignores, or
- * the reverse.
- */
-export async function askGitignoreUninstall(): Promise<boolean> {
-  return unwrap(
-    await confirm({
-      message: 'Remove the msg block from .gitignore too?',
-      active: 'Remove it',
-      inactive: 'Leave it',
       initialValue: false,
     }),
   );

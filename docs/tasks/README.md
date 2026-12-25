@@ -12,4 +12,4 @@ item's header carries `Landed:` or `Merged:`. Items 01–04 are `done`.
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [05](05-remove-the-in-repo-commands/) | Remove the in-repo commands | 5 | 2/5 | in-progress |
+| [05](05-remove-the-in-repo-commands/) | Remove the in-repo commands | 5 | 3/5 | in-progress |

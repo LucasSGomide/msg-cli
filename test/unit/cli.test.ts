@@ -1,10 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from '../../src/cli';
+import { USAGE } from '../../src/usage';
 import { readVersion } from '../../src/version';
 
 const dirs: string[] = [];
@@ -65,6 +66,18 @@ describe('run', () => {
     expect(code).toBe(2);
     expect(err.chunks.join('')).toContain('unknown command');
   });
+
+  it.each([['update'], ['uninstall'], ['add-area', 'x'], ['migrate-roadmap']])(
+    'no longer knows %s',
+    async (...argv) => {
+      const err = captureStderr();
+      const code = await run(argv.filter((arg) => typeof arg === 'string'));
+      err.restore();
+
+      expect(code).toBe(2);
+      expect(err.chunks.join('')).toBe(`error: unknown command \`${argv[0]}\`\n\n${USAGE}`);
+    },
+  );
 
   it('rejects --gitignore and --no-gitignore together', async () => {
     const root = project();
@@ -135,48 +148,6 @@ describe('run', () => {
 
     expect(code).toBe(2);
     expect(err.chunks.join('')).toContain("unknown harness 'cursor'");
-  });
-
-  it('reports an uninstall harness conflict as a usage error without deleting', async () => {
-    const root = project();
-    const setupOut = captureStdout();
-    expect(
-      await run([
-        'init',
-        '--harness',
-        'codex',
-        '--shape',
-        'docs-only',
-        '--no-seed',
-        '--root',
-        root,
-      ]),
-    ).toBe(0);
-    setupOut.restore();
-
-    const err = captureStderr();
-    const code = await run(['uninstall', '--harness', 'claude', '--root', root, '-y']);
-    err.restore();
-
-    expect(code).toBe(2);
-    expect(err.chunks.join('')).toContain('conflicts with project.yml');
-    expect(readFileSync(join(root, 'project.yml'), 'utf8')).toContain('harnesses: [codex]');
-  });
-
-  it('passes --root and --dry-run through to update', async () => {
-    const root = project();
-    const skill = join(root, '.claude/skills/msg-commit/SKILL.md');
-    const out = captureStdout();
-    await run(['init', '--shape', 'docs-only', '--no-seed', '--root', root]);
-    writeFileSync(skill, 'old\n', 'utf8');
-    const dry = await run(['update', '--root', root, '--dry-run']);
-    const afterDry = readFileSync(skill, 'utf8');
-    const real = await run(['update', '--root', root]);
-    out.restore();
-
-    expect([dry, real]).toEqual([0, 0]);
-    expect(afterDry).toBe('old\n');
-    expect(readFileSync(skill, 'utf8')).not.toBe('old\n');
   });
 });
 

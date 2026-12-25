@@ -2,12 +2,8 @@ import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { addArea } from './commands/add-area';
 import { check } from './commands/check';
 import { init } from './commands/init';
-import { migrateRoadmap } from './commands/migrate-roadmap';
-import { uninstall } from './commands/uninstall';
-import { update } from './commands/update';
 import { UsageError } from './core/areas';
 import { isCancellation } from './prompts';
 import { USAGE } from './usage';
@@ -28,7 +24,6 @@ const OPTIONS = {
   gitignore: { type: 'string' },
   'no-gitignore': { type: 'boolean' },
   root: { type: 'string' },
-  'dry-run': { type: 'boolean' },
   yes: { type: 'boolean', short: 'y' },
 } as const;
 
@@ -45,7 +40,7 @@ export async function run(argv: string[]): Promise<ExitCode> {
   }
 
   try {
-    const { values, positionals } = parseArgs({
+    const { values } = parseArgs({
       args: rest,
       options: OPTIONS,
       allowPositionals: true,
@@ -88,33 +83,6 @@ export async function run(argv: string[]): Promise<ExitCode> {
       }
       case 'check':
         return emit(check(resolveRoot(values.root)));
-      case 'update':
-        return emit(update({ root: values.root, dryRun: values['dry-run'] }, readVersion()));
-      case 'uninstall': {
-        const result = await uninstall(
-          {
-            root: values.root,
-            harness: values.harness,
-            dryRun: values['dry-run'],
-            yes: values.yes,
-          },
-          readVersion(),
-        );
-        return emit(result);
-      }
-      case 'migrate-roadmap': {
-        const result = await migrateRoadmap({
-          root: values.root,
-          dryRun: values['dry-run'],
-          yes: values.yes,
-        });
-        return emit(result);
-      }
-      case 'add-area': {
-        const slug = positionals[0];
-        if (slug === undefined) throw new UsageError('add-area needs an area slug');
-        return emit(addArea(slug, { seed: seed === true, root: values.root }));
-      }
       default:
         process.stderr.write(`error: unknown command \`${command}\`\n\n${USAGE}`);
         return 2;

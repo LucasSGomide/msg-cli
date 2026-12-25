@@ -25,11 +25,11 @@ function findPackageRoot(): string {
   }
 }
 
-export const TEMPLATES = join(findPackageRoot(), 'templates');
+const TEMPLATES = join(findPackageRoot(), 'templates');
 
 export const SKILLS_DIR = join(TEMPLATES, 'skills');
 export const DOCS_DIR = join(TEMPLATES, 'docs');
-export const PROJECT_DIR = join(TEMPLATES, 'project');
+const PROJECT_DIR = join(TEMPLATES, 'project');
 export const ENGINE_SRC = join(TEMPLATES, 'scripts', 'roadmap-sync.mjs');
 export const HOOKS_DIR = join(TEMPLATES, 'hooks');
 export const AGENTS_DIR = join(TEMPLATES, 'agents');

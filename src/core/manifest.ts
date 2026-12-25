@@ -1,13 +1,10 @@
 // The engine's parser, not a second one: the CLI and the vendored engine must
 // never disagree about what a manifest says.
 import { parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
-import { AREAS, AREA_SLUGS, type AreaSlug } from './areas';
+import { AREAS, type AreaSlug } from './areas';
 import { isHarness, type Harness } from './harness';
 
 export const MANIFEST = 'project.yml';
-
-/** The name to tell a user to `npx`, when the running version is the wrong one. */
-export const PACKAGE = '@lucas-gomide/msg-cli';
 
 export const STRUCTURE: ReadonlyArray<readonly [string, string]> = [
   ['roadmap', 'docs/roadmap/'],
@@ -75,18 +72,6 @@ export function renderManifest(
   return `${lines.join('\n')}\n`;
 }
 
-/**
- * Read the harness without reserialising the hand-edited manifest. Manifests
- * written before this field existed are Claude projects by definition.
- */
-export function readRecordedHarness(manifest: string): Harness {
-  const harnesses = readRecordedHarnesses(manifest);
-  if (harnesses.length !== 1) {
-    throw new Error(`${MANIFEST} records multiple harnesses; use readRecordedHarnesses instead`);
-  }
-  return harnesses[0]!;
-}
-
 /** Read all installed harnesses. The former singular field remains supported. */
 export function readRecordedHarnesses(manifest: string): Harness[] {
   const parsed = parse(manifest);
@@ -118,63 +103,6 @@ export function replaceRecordedHarnesses(manifest: string, harnesses: readonly H
   const line = `harnesses: [${harnesses.join(', ')}]`;
   if (/^harnesses:.*$/m.test(manifest)) return manifest.replace(/^harnesses:.*$/m, line);
   return manifest.replace(/^(msg_version:.*\n)/m, `$1${line}\n`);
-}
-
-/**
- * Set `msg_version`, textually. Only the value changes; a manifest without the
- * line gets one before its first top-level key.
- */
-export function setRecordedVersion(manifest: string, version: string): string {
-  const line = /^msg_version:([ \t]*)((?!#)\S+(?:[ \t]+(?!#)\S+)*)?/m;
-  if (line.test(manifest)) {
-    return manifest.replace(line, (_match, space: string, value: string | undefined) =>
-      value === undefined
-        ? `msg_version: ${version}${space}`
-        : `msg_version:${space || ' '}${version}`,
-    );
-  }
-
-  const at = /^[^\s#]/m.exec(manifest)?.index ?? manifest.length;
-  const eol = manifest.includes('\r\n') ? '\r\n' : '\n';
-  return `${manifest.slice(0, at)}msg_version: ${version}${eol}${manifest.slice(at)}`;
-}
-
-/** Whether `recorded` is a later release than `running`. A non-version never is. */
-export function isNewerVersion(recorded: string, running: string): boolean {
-  const [a, b] = [versionNumbers(recorded), versionNumbers(running)];
-  if (a === null || b === null) return false;
-  const index = a.findIndex((part, i) => part !== b[i]);
-  return index >= 0 && a[index]! > b[index]!;
-}
-
-/** The three numbers of a version, without any pre-release tag; null when it is not one. */
-export function versionNumbers(version: string): number[] | null {
-  const match = /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(version);
-  return match ? match.slice(1).map(Number) : null;
-}
-
-/**
- * Append one area under the existing `areas:` block, textually. Never a
- * re-serialise: the manifest is hand-edited and carries comments explaining
- * what each area means, and round-tripping it through a parser would drop them.
- *
- * Returns null when the label is already present, so the caller can report a
- * no-op rather than writing an identical file.
- */
-export function addAreaLine(manifest: string, slug: AreaSlug): string | null {
-  const area = AREAS[slug];
-  const entry = `  ${area.label}: ${area.doc}`;
-
-  if (new RegExp(`^\\s+${escapeRegExp(area.label)}:`, 'm').test(manifest)) return null;
-
-  const lines = manifest.split('\n');
-  const end = endOfAreasBlock(manifest, lines);
-  if (end === null) {
-    throw new Error(`${MANIFEST}: no \`areas:\` block to add to`);
-  }
-
-  lines.splice(end, 0, entry);
-  return lines.join('\n');
 }
 
 /**
@@ -250,23 +178,4 @@ export function readRecordedVersion(manifest: string, running: string): Recorded
   const value = parse(manifest).get('msg_version');
   const recorded = typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
   return { recorded, matches: recorded !== null && recorded === running };
-}
-
-export function versionMismatchMessage(recorded: string | null): string {
-  if (recorded === null) {
-    return `error: ${MANIFEST} records no msg_version — the templates that wrote this workspace are unknown, so nothing can be removed safely`;
-  }
-  return `error: this workspace was scaffolded by ${recorded} — run \`npx ${PACKAGE}@${recorded} uninstall\` instead`;
-}
-
-/**
- * The areas a workspace actually installed, read back off its `areas:` block by
- * doc path rather than by label — the label is prose a user could have retyped,
- * the path is what everything else keys on.
- */
-export function manifestAreas(manifest: string): AreaSlug[] {
-  const areas = parse(manifest).get('areas');
-  if (!(areas instanceof Map)) return [];
-  const docs = new Set((areas as Map<string, string>).values());
-  return AREA_SLUGS.filter((slug) => docs.has(AREAS[slug].doc));
 }

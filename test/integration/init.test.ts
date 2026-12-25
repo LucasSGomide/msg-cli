@@ -14,7 +14,6 @@ import { join, relative } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { addArea } from '../../src/commands/add-area';
 import { check } from '../../src/commands/check';
 import { init } from '../../src/commands/init';
 import { AREAS } from '../../src/core/areas';
@@ -595,76 +594,6 @@ describe('check and the autopilot block', () => {
     await init({ root, shape: 'docs-only', seed: false }, VERSION);
 
     expect(readFileSync(path, 'utf8')).toBe(withBlock);
-  });
-});
-
-describe('add-area', () => {
-  it('adds exactly one manifest line and one stub', async () => {
-    const root = project();
-    await init({ root, shape: 'web', seed: false }, VERSION);
-    const before = readFileSync(join(root, 'project.yml'), 'utf8');
-
-    const result = addArea('back-end', { root });
-
-    expect(result.code).toBe(0);
-    const after = readFileSync(join(root, 'project.yml'), 'utf8');
-    expect(after.split('\n').length).toBe(before.split('\n').length + 1);
-    expect(after).toContain('  Back-end: docs/architecture-api.md');
-    expect(readFileSync(join(root, 'docs/architecture-api.md'), 'utf8')).toContain(
-      'Nothing here yet.',
-    );
-  });
-
-  it('keeps the manifest comments intact', async () => {
-    const root = project();
-    await init({ root, shape: 'web', seed: false }, VERSION);
-
-    addArea('back-end', { root });
-    const manifest = readFileSync(join(root, 'project.yml'), 'utf8');
-
-    expect(manifest).toContain('# Project manifest.');
-    expect(manifest).toContain('# Every entry under `areas` points at the doc');
-  });
-
-  it('is a no-op the second time', async () => {
-    const root = project();
-    await init({ root, shape: 'web', seed: false }, VERSION);
-    addArea('back-end', { root });
-    const after = readFileSync(join(root, 'project.yml'), 'utf8');
-
-    const again = addArea('back-end', { root });
-
-    expect(again.out.join('\n')).toContain('is already listed');
-    expect(readFileSync(join(root, 'project.yml'), 'utf8')).toBe(after);
-  });
-
-  it('leaves the project consistent for check', async () => {
-    const root = project();
-    await init({ root, shape: 'web', seed: false }, VERSION);
-    addArea('back-end', { root });
-
-    expect(check(root).code).toBe(0);
-  });
-
-  it('adds auth to a project that started without it', async () => {
-    const root = project();
-    await init({ root, shape: 'api', auth: false, seed: false }, VERSION);
-
-    const result = addArea('auth', { root });
-
-    expect(result.code).toBe(0);
-    expect(readFileSync(join(root, 'project.yml'), 'utf8')).toContain('  Auth: docs/auth.md');
-    expect(check(root).code).toBe(0);
-  });
-
-  it('fails without a manifest', () => {
-    const result = addArea('back-end', { root: project() });
-    expect(result.code).toBe(1);
-    expect(result.err.join('\n')).toContain('run `msg init` first');
-  });
-
-  it('rejects an unknown slug', () => {
-    expect(() => addArea('mobile', { root: project() })).toThrow(/unknown area 'mobile'/);
   });
 });
 

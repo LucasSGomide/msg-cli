@@ -6,11 +6,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { AREA_SLUGS, parseAreas, UsageError } from '../../src/core/areas';
 import {
-  addAreaLine,
   addTopLevelKey,
   EXPECTED_TOP_LEVEL_KEYS,
   renderManifest,
-  setRecordedVersion,
   REQUIREMENTS_FILE,
 } from '../../src/core/manifest';
 import { areasForShape, detectShape, SHAPE_NAMES, supportsAuth } from '../../src/core/shapes';
@@ -132,59 +130,6 @@ describe('renderManifest', () => {
   it('carries requirementsFile as a top-level key, not nested under areas', () => {
     const manifest = renderManifest(['naming'], '1.2.3');
     expect(manifest).toMatch(/^requirementsFile: docs\/requirements\.md$/m);
-  });
-});
-
-describe('setRecordedVersion', () => {
-  it('changes only the value, keeping a comment and CRLF line endings', () => {
-    const manifest =
-      '# mine\r\nmsg_version: 0.1.0  # pinned\r\nharnesses: [claude]\r\n\r\nareas:\r\n';
-
-    expect(setRecordedVersion(manifest, '0.2.0')).toBe(manifest.replace('0.1.0', '0.2.0'));
-  });
-
-  it('adds a missing line before the first top-level key', () => {
-    const manifest = '# mine\n\nharnesses: [claude]\nareas:\n  Naming: docs/naming.md\n';
-
-    expect(setRecordedVersion(manifest, '0.2.0')).toBe(
-      manifest.replace('harnesses:', 'msg_version: 0.2.0\nharnesses:'),
-    );
-  });
-});
-
-describe('addAreaLine', () => {
-  const base = renderManifest(['naming'], '1.0.0');
-
-  it('appends inside the areas block', () => {
-    const updated = addAreaLine(base, 'design')!;
-    expect(updated).toContain('  Naming: docs/naming.md');
-    expect(updated).toContain('  Design: docs/design.md');
-    // Lands right before the block that follows `areas:` (`requirementsFile`),
-    // not at the end of the whole manifest.
-    const areas = updated.slice(updated.indexOf('areas:'), updated.indexOf('requirementsFile:'));
-    expect(areas.trimEnd().endsWith('  Design: docs/design.md')).toBe(true);
-  });
-
-  it('returns null when the label is already listed', () => {
-    expect(addAreaLine(base, 'naming')).toBeNull();
-  });
-
-  it('preserves comments and everything above the block', () => {
-    const updated = addAreaLine(base, 'design')!;
-    expect(updated).toContain('# Project manifest.');
-    expect(updated).toContain('structure:');
-  });
-
-  it('adds before trailing content that follows the block', () => {
-    const manifest = 'areas:\n  Naming: docs/naming.md\n\n# a trailing note\n';
-    const updated = addAreaLine(manifest, 'design')!;
-    expect(updated).toBe(
-      'areas:\n  Naming: docs/naming.md\n  Design: docs/design.md\n\n# a trailing note\n',
-    );
-  });
-
-  it('throws when there is no areas block', () => {
-    expect(() => addAreaLine('msg_version: 1.0.0\n', 'design')).toThrow(/no `areas:` block/);
   });
 });
 
