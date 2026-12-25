@@ -126,7 +126,6 @@ export function projectsOf(home: string, repository: string): Project[] {
     .map(([name]) => ({ home, name, folder: resolve(home, name) }));
 }
 
-/** The names of the projects of a home, sorted. */
 export function listProjects(home: string): string[] {
   return readdirSync(home)
     .filter((name) => holdsProject(join(home, name)))
