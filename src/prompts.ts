@@ -1,9 +1,6 @@
-import { cancel, confirm, isCancel, multiselect, select } from '@clack/prompts';
+import { cancel, confirm, isCancel, select } from '@clack/prompts';
 
-import { GITIGNORE_GROUPS, GITIGNORE_GROUP_ORDER, type GitignoreGroup } from './core/gitignore';
-import { HARNESSES, type Harness } from './core/harness';
 import type { Shape } from './core/shapes';
-import { PORTABLE_SKILLS, type PortableSkill } from './core/templates';
 
 export function isInteractive(): boolean {
   return Boolean(process.stdin.isTTY && process.stdout.isTTY);
@@ -11,7 +8,7 @@ export function isInteractive(): boolean {
 
 /**
  * Ctrl-C returns a sentinel that must be handled. Bailing out here is what makes
- * a cancelled `init` write nothing at all rather than half a tree.
+ * a cancelled command write nothing at all rather than half a tree.
  */
 class Cancelled extends Error {}
 
@@ -27,20 +24,6 @@ export function isCancellation(error: unknown): boolean {
   return error instanceof Cancelled;
 }
 
-export async function askHarnesses(): Promise<Harness[]> {
-  return unwrap(
-    await multiselect({
-      message: 'Which harnesses should msg configure?',
-      initialValues: [...HARNESSES],
-      required: true,
-      options: [
-        { value: 'claude' as const, label: 'Claude Code' },
-        { value: 'codex' as const, label: 'Codex' },
-      ],
-    }),
-  );
-}
-
 export async function askShape(detected: Shape): Promise<Shape> {
   return unwrap(
     await select({
@@ -51,26 +34,7 @@ export async function askShape(detected: Shape): Promise<Shape> {
         { value: 'web' as const, label: 'Web', hint: 'front-end, web stack, design, naming' },
         { value: 'both' as const, label: 'Both', hint: 'every area' },
         { value: 'docs-only' as const, label: 'Docs only', hint: 'design, naming' },
-        {
-          value: 'skills-only' as const,
-          label: 'Skills only',
-          hint: 'cherry-pick portable skills, no roadmap scaffold',
-        },
       ],
-    }),
-  );
-}
-
-/**
- * Only asked down the `skills-only` branch, where there is no roadmap
- * scaffold to imply a skill list from — the user has to name what they want.
- */
-export async function askSkills(): Promise<PortableSkill[]> {
-  return unwrap(
-    await multiselect({
-      message: 'Which skills do you want?',
-      options: PORTABLE_SKILLS.map((skill) => ({ value: skill, label: skill })),
-      required: true,
     }),
   );
 }
@@ -87,39 +51,6 @@ export async function askAuth(): Promise<boolean> {
       active: 'Yes — sessions, guards, sign-in',
       inactive: 'No — nothing to sign in to',
       initialValue: true,
-    }),
-  );
-}
-
-/**
- * Nothing is pre-checked: checking nothing means ignore nothing, and a stray
- * Enter must not silently add lines to a file `init` doesn't own.
- */
-export async function askGitignore(): Promise<GitignoreGroup[]> {
-  return unwrap(
-    await multiselect({
-      message: 'Add the generated paths to .gitignore?',
-      options: GITIGNORE_GROUP_ORDER.map((group) => ({
-        value: group,
-        label: GITIGNORE_GROUPS[group].label,
-      })),
-      required: false,
-      initialValues: [],
-    }),
-  );
-}
-
-/**
- * The `--shape skills-only` counterpart of `askGitignore`: there is only one
- * group to offer, so a yes/no question replaces the checklist.
- */
-export async function askGitignoreSkills(): Promise<boolean> {
-  return unwrap(
-    await confirm({
-      message: 'Add the installed skills to .gitignore?',
-      active: 'Yes',
-      inactive: 'No',
-      initialValue: false,
     }),
   );
 }

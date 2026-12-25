@@ -84,6 +84,17 @@ describe('branch-guard-pre.sh', () => {
     expect(runHook(BRANCH_GUARD_PRE_SRC, edit('/repo/src/core/foo.ts')).code).toBe(0);
   });
 
+  it('reads the paths out of an apply_patch payload', () => {
+    const result = runHook(BRANCH_GUARD_PRE_SRC, {
+      session_id: SESSION,
+      tool_name: 'apply_patch',
+      tool_input: { command: '*** Begin Patch\n*** Update File: src/app.ts\n' },
+    });
+
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain('Create a dedicated branch');
+  });
+
   it('ignores a payload with no file_path', () => {
     expect(runHook(BRANCH_GUARD_PRE_SRC, { session_id: SESSION, tool_input: {} }).code).toBe(0);
   });

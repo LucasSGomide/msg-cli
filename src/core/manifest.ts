@@ -2,7 +2,7 @@
 // never disagree about what a manifest says.
 import { parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
 import { AREAS, type AreaSlug } from './areas';
-import { isHarness, type Harness } from './harness';
+import { isHarness, type Harness } from './tiers';
 
 export const MANIFEST = 'project.yml';
 
@@ -20,25 +20,6 @@ export const STRUCTURE: ReadonlyArray<readonly [string, string]> = [
  */
 export const REQUIREMENTS_FILE = 'docs/requirements.md';
 
-/**
- * The top-level keys a manifest is expected to carry, and the value to heal in
- * when one is absent. Declared once so a key added later heals without new code.
- *
- * `msg_version` is deliberately not here. `readRecordedVersion` treats a missing
- * `msg_version` as a mismatch on purpose — the templates that wrote the
- * workspace are unknown — and healing replaces none of them, so stamping the
- * running version would forge that provenance. `msg update` may write it: a file
- * it kept does not match the running templates, and `uninstall` leaves what does
- * not match.
- *
- * Nothing under `structure:` or `areas:` is healed either: a trimmed manifest
- * may be deliberate, and filling it would turn healing into an opinion about
- * someone's project.
- */
-export const EXPECTED_TOP_LEVEL_KEYS: ReadonlyArray<readonly [string, string]> = [
-  ['requirementsFile', REQUIREMENTS_FILE],
-];
-
 const HEADER = `# Project manifest. The msg-roadmap skills read this and nothing else about
 # where things live — which is what makes them portable.
 #
@@ -49,19 +30,8 @@ const HEADER = `# Project manifest. The msg-roadmap skills read this and nothing
 # \`requirementsFile\` is different: it's a single append-only log of user needs
 # and functional requirements, not a rule doc.`;
 
-export function renderManifest(
-  areas: readonly AreaSlug[],
-  version: string,
-  harnesses: readonly Harness[] = ['claude'],
-): string {
-  const lines = [
-    HEADER,
-    '',
-    `msg_version: ${version}`,
-    `harnesses: [${harnesses.join(', ')}]`,
-    '',
-    'structure:',
-  ];
+export function renderManifest(areas: readonly AreaSlug[], version: string): string {
+  const lines = [HEADER, '', `msg_version: ${version}`, '', 'structure:'];
   for (const [key, value] of STRUCTURE) lines.push(`  ${key}: ${value}`);
   lines.push('', 'areas:');
   for (const slug of areas) {
@@ -96,64 +66,6 @@ export function readRecordedHarnesses(manifest: string): Harness[] {
     if (isHarness(trimmed)) return [trimmed];
   }
   throw new Error(`${MANIFEST} records unknown harness '${String(value)}'. Known: claude, codex`);
-}
-
-/** Update or add only the harness list, leaving all other manifest text intact. */
-export function replaceRecordedHarnesses(manifest: string, harnesses: readonly Harness[]): string {
-  const line = `harnesses: [${harnesses.join(', ')}]`;
-  if (/^harnesses:.*$/m.test(manifest)) return manifest.replace(/^harnesses:.*$/m, line);
-  return manifest.replace(/^(msg_version:.*\n)/m, `$1${line}\n`);
-}
-
-/**
- * Append one absent top-level key, textually — the same reasoning as
- * `addAreaLine`: the manifest is hand-edited and carries comments explaining
- * what each area means, so it is never round-tripped through a parser. Nothing
- * already in the file is re-serialised, reordered or removed.
- *
- * The key lands after the `areas:` block, which is where `renderManifest` puts
- * the top-level keys it writes after `areas`.
- *
- * Returns null when there is nothing to do — the key is already present, or the
- * manifest has no `areas:` block to anchor the append to and so is not one of
- * ours to heal. Either way the caller reports a no-op rather than writing an
- * identical file.
- */
-export function addTopLevelKey(manifest: string, key: string, value: string): string | null {
-  if (new RegExp(`^${escapeRegExp(key)}:`, 'm').test(manifest)) return null;
-
-  const lines = manifest.split('\n');
-  const end = endOfAreasBlock(manifest, lines);
-  if (end === null) return null;
-
-  // Exactly one line is added, right where the block ends — no blank line is
-  // introduced, so whatever spacing and trailing content the manifest already
-  // had comes through untouched.
-  lines.splice(end, 0, `${key}: ${value}`);
-  return lines.join('\n');
-}
-
-/**
- * The line index just past the last entry of the `areas:` block, or null when
- * there is no such block. Indented non-blank lines belong to it, and a blank
- * run at the end belongs to whatever follows.
- */
-function endOfAreasBlock(manifest: string, lines: readonly string[]): number | null {
-  const match = /^areas:[^\n]*$/m.exec(manifest);
-  if (!match) return null;
-
-  const start = manifest.slice(0, match.index).split('\n').length; // 0-based index after `areas:`
-  let end = start;
-  for (let i = start; i < lines.length; i += 1) {
-    const line = lines[i]!;
-    if (/^[ \t]/.test(line) && line.trim() !== '') end = i + 1;
-    else if (line.trim() !== '') break;
-  }
-  return end;
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function parse(manifest: string): Map<string, unknown> {

@@ -30,16 +30,16 @@ It is its own slice because it is the one large cut, and it comes after the smal
 
 ## Acceptance criteria
 
-- [ ] `(unit)` `init` returns `2`, with `error: unknown command` and the usage text on stderr
-- [ ] `(integration)` the built CLI run with `init` in an empty folder exits `2` and leaves the folder empty
-- [ ] `(unit)` `describeScaffold` lists, in order, `project.yml`, the five folder READMEs, one rule doc per area and `docs/requirements.md`, and nothing else
-- [ ] `(integration)` `scaffold` into an empty folder writes those files, the built CLI's `check` on it exits `0`, and a second `scaffold` reports every path as `kept` and changes no file
-- [ ] `(unit)` the manifest `renderManifest` gives has no `harnesses` line, and `readRecordedHarnesses` reads it as `claude`
-- [ ] `(unit)` the `autopilot` reader still takes a `claude.heavy` and a `codex.light` key, and still refuses a key with an unknown harness name
-- [ ] `(unit)` `skills-only` is not a shape: `isShape` refuses it and the shape names are `api`, `web`, `both` and `docs-only`
-- [ ] `(read)` the eight deleted source files are gone, and no file under `src/` or `test/` imports one; every test case the diff deletes tests removed code only, and a case on what a template says or on the engine is still there
-- [ ] `(read)` `src/usage.ts` lists `check`, help and version, and names no other command or option
-- [ ] `(read)` no file under `templates/`, `.claude/` or `scripts/` changed, and the `Makefile` and `CLAUDE.md` are as they were
+- [x] `(unit)` `init` returns `2`, with `error: unknown command` and the usage text on stderr
+- [x] `(integration)` the built CLI run with `init` in an empty folder exits `2` and leaves the folder empty
+- [x] `(unit)` `describeScaffold` lists, in order, `project.yml`, the five folder READMEs, one rule doc per area and `docs/requirements.md`, and nothing else
+- [x] `(integration)` `scaffold` into an empty folder writes those files, the built CLI's `check` on it exits `0`, and a second `scaffold` reports every path as `kept` and changes no file
+- [x] `(unit)` the manifest `renderManifest` gives has no `harnesses` line, and `readRecordedHarnesses` reads it as `claude`
+- [x] `(unit)` the `autopilot` reader still takes a `claude.heavy` and a `codex.light` key, and still refuses a key with an unknown harness name
+- [x] `(unit)` `skills-only` is not a shape: `isShape` refuses it and the shape names are `api`, `web`, `both` and `docs-only`
+- [x] `(read)` the eight deleted source files are gone, and no file under `src/` or `test/` imports one; every test case the diff deletes tests removed code only, and a case on what a template says or on the engine is still there
+- [x] `(read)` `src/usage.ts` lists `check`, help and version, and names no other command or option
+- [x] `(read)` no file under `templates/`, `.claude/` or `scripts/` changed, and the `Makefile` and `CLAUDE.md` are as they were
 
 ## References
 

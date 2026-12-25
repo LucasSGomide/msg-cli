@@ -5,7 +5,7 @@ import { AREA_SLUGS, type AreaSlug } from './areas';
 
 /**
  * A project's shape is the question you actually have an answer to. Areas are
- * derived from it, so `init` asks one question instead of six checkboxes.
+ * derived from it, so one question replaces six checkboxes.
  */
 export const SHAPES = {
   api: ['back-end', 'api-stack', 'auth', 'naming'],
@@ -14,20 +14,12 @@ export const SHAPES = {
   'docs-only': ['design', 'naming'],
 } as const satisfies Record<string, readonly AreaSlug[]>;
 
-/**
- * Not in `SHAPES`: it has no areas at all — picking it skips the roadmap
- * scaffold entirely and prompts for a subset of the portable skills instead.
- * See `PORTABLE_SKILLS` in `./templates` and `initSkillsOnly` in
- * `../commands/init`.
- */
-export const SKILLS_ONLY_SHAPE = 'skills-only';
+export type Shape = keyof typeof SHAPES;
 
-export type Shape = keyof typeof SHAPES | typeof SKILLS_ONLY_SHAPE;
-
-export const SHAPE_NAMES = [...Object.keys(SHAPES), SKILLS_ONLY_SHAPE] as Shape[];
+export const SHAPE_NAMES = Object.keys(SHAPES) as Shape[];
 
 export function isShape(value: string): value is Shape {
-  return Object.hasOwn(SHAPES, value) || value === SKILLS_ONLY_SHAPE;
+  return Object.hasOwn(SHAPES, value);
 }
 
 /**
@@ -36,7 +28,7 @@ export function isShape(value: string): value is Shape {
  * runtime to put a session in, and asking would be noise.
  */
 export function supportsAuth(shape: Shape): boolean {
-  return shape !== SKILLS_ONLY_SHAPE && slugsOf(shape).includes('auth');
+  return slugsOf(shape).includes('auth');
 }
 
 /**
@@ -45,12 +37,11 @@ export function supportsAuth(shape: Shape): boolean {
  * of an api project without auth is the api list minus one line.
  */
 export function areasForShape(shape: Shape, auth = true): AreaSlug[] {
-  if (shape === SKILLS_ONLY_SHAPE) return [];
   return slugsOf(shape).filter((slug) => auth || slug !== 'auth');
 }
 
 /** The tuples are readonly literal types; widen once so they can be iterated. */
-function slugsOf(shape: Exclude<Shape, typeof SKILLS_ONLY_SHAPE>): readonly AreaSlug[] {
+function slugsOf(shape: Shape): readonly AreaSlug[] {
   return SHAPES[shape];
 }
 

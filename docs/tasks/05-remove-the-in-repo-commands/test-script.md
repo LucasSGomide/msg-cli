@@ -29,3 +29,11 @@
 - [x] Run `node dist/cli.js --help | grep -E "update|uninstall|add-area|migrate-roadmap|dry-run"`: it prints nothing and exits 1.
 - [x] Run `mkdir -p $T/q/.git && node dist/cli.js init -y --root $T/q`: it exits 0 and `$T/q/project.yml` exists.
 - [x] Run `node dist/cli.js check --root $T/q`: it exits 0 and prints `project.yml is consistent`.
+
+## 04 — Remove init and the harness layer
+
+- [x] Run `npx vitest run test/unit test/integration/init.test.ts test/integration/bin.test.ts test/integration/hooks.test.ts`: it exits 0 and every test passes.
+- [x] Run `mkdir $T/r && (R=$PWD; cd $T/r && node $R/dist/cli.js init; echo "exit $?"; ls -A)`: it prints ``error: unknown command `init` `` and the usage text on stderr, then `exit 2`, and `ls` prints nothing.
+- [x] Run `node dist/cli.js --help`: it exits 0 and lists `msg check [--root <dir>]`, `-h, --help` and `-v, --version`, and no other command.
+- [x] Run `mkdir -p $T/s/docs && touch $T/s/docs/naming.md && printf 'areas:\n  Naming: docs/naming.md\nautopilot:\n  claude.heavy: fable\n' > $T/s/project.yml && node dist/cli.js check --root $T/s`: it exits 0 and prints `autopilot.claude.heavy -> fable` and no `autopilot.codex.` line.
+- [x] Run `grep -rnE "(core/|\./)(blocks|classify|gitignore|hookConfig|settingsJson|harness|roles)'|commands/init'" src test`: it prints nothing and exits 1.

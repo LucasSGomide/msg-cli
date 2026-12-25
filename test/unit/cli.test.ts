@@ -1,25 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { run } from '../../src/cli';
 import { USAGE } from '../../src/usage';
 import { readVersion } from '../../src/version';
-
-const dirs: string[] = [];
-
-function project(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'msg-cli-'));
-  dirs.push(dir);
-  mkdirSync(join(dir, '.git'), { recursive: true });
-  return dir;
-}
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
 
 function captureStdout() {
   const chunks: string[] = [];
@@ -46,7 +29,7 @@ describe('run', () => {
     out.restore();
 
     expect(code).toBe(0);
-    expect(out.chunks.join('')).toContain('msg init');
+    expect(out.chunks.join('')).toContain('msg check');
   });
 
   it('prints the package version', async () => {
@@ -67,7 +50,7 @@ describe('run', () => {
     expect(err.chunks.join('')).toContain('unknown command');
   });
 
-  it.each([['update'], ['uninstall'], ['add-area', 'x'], ['migrate-roadmap']])(
+  it.each([['init'], ['update'], ['uninstall'], ['add-area', 'x'], ['migrate-roadmap']])(
     'no longer knows %s',
     async (...argv) => {
       const err = captureStderr();
@@ -78,77 +61,6 @@ describe('run', () => {
       expect(err.chunks.join('')).toBe(`error: unknown command \`${argv[0]}\`\n\n${USAGE}`);
     },
   );
-
-  it('rejects --gitignore and --no-gitignore together', async () => {
-    const root = project();
-    const err = captureStderr();
-    const out = captureStdout();
-    const code = await run([
-      'init',
-      '--shape',
-      'docs-only',
-      '--no-seed',
-      '--gitignore',
-      'docs',
-      '--no-gitignore',
-      '--root',
-      root,
-    ]);
-    err.restore();
-    out.restore();
-
-    expect(code).toBe(2);
-    expect(err.chunks.join('')).toContain('--gitignore and --no-gitignore contradict each other');
-  });
-
-  it('passes --gitignore through to init, end to end', async () => {
-    const root = project();
-    const out = captureStdout();
-    const code = await run([
-      'init',
-      '--shape',
-      'docs-only',
-      '--no-seed',
-      '--gitignore',
-      'makefile',
-      '--root',
-      root,
-    ]);
-    out.restore();
-
-    expect(code).toBe(0);
-    expect(readFileSync(join(root, '.gitignore'), 'utf8')).toContain('Makefile');
-  });
-
-  it('passes --harness codex through to init', async () => {
-    const root = project();
-    const out = captureStdout();
-    const code = await run([
-      'init',
-      '--harness',
-      'codex',
-      '--shape',
-      'docs-only',
-      '--no-seed',
-      '--root',
-      root,
-    ]);
-    out.restore();
-
-    expect(code).toBe(0);
-    expect(readFileSync(join(root, 'project.yml'), 'utf8')).toContain('harnesses: [codex]');
-    expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toContain('$msg-roadmap-plan-item');
-  });
-
-  it('reports an unknown harness as a usage error', async () => {
-    const root = project();
-    const err = captureStderr();
-    const code = await run(['init', '--harness', 'cursor', '--shape', 'docs-only', '--root', root]);
-    err.restore();
-
-    expect(code).toBe(2);
-    expect(err.chunks.join('')).toContain("unknown harness 'cursor'");
-  });
 });
 
 describe('readVersion', () => {

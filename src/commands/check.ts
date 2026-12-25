@@ -5,9 +5,8 @@ import { join } from 'node:path';
 // never disagree about what a manifest says.
 import { parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
 import { readAutopilot } from '../core/autopilot';
-import type { Harness } from '../core/harness';
 import { MANIFEST, readRecordedHarnesses, readRecordedVersion } from '../core/manifest';
-import { TIERS } from '../core/tiers';
+import { TIERS, type Harness } from '../core/tiers';
 import { readVersion } from '../version';
 
 export interface CheckResult {

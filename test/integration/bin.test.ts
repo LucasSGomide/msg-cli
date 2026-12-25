@@ -1,10 +1,22 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterAll, describe, expect, it } from 'vitest';
+
+import { scaffold } from '../../src/core/scaffold';
+import { areasForShape } from '../../src/core/shapes';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const BIN = join(REPO, 'dist', 'cli.js');
@@ -34,7 +46,13 @@ describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () =
     const dir = temp();
     const link = join(dir, 'msg');
     symlinkSync(BIN, link);
-    return spawnSync(process.execPath, [link, ...args], { encoding: 'utf8', cwd });
+    const env = {
+      ...process.env,
+      HOME: dir,
+      MSG_HOMES: join(dir, 'homes'),
+      GIT_CONFIG_GLOBAL: join(dir, 'gitconfig'),
+    };
+    return spawnSync(process.execPath, [link, ...args], { encoding: 'utf8', cwd, env });
   }
 
   it('prints the version', () => {
@@ -46,87 +64,69 @@ describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () =
   it('prints usage with no arguments', () => {
     const result = linkedRun([]);
     expect(result.status).toBe(0);
-    expect(result.stdout).toContain('msg init');
+    expect(result.stdout).toContain('msg check');
   });
 
-  it('scaffolds a real project', () => {
-    const root = temp();
-    mkdirSync(join(root, '.git'), { recursive: true });
-
-    const result = linkedRun(['init', '--shape', 'docs-only', '--no-seed', '--root', root]);
-
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain('created project.yml');
-    expect(existsSync(join(root, 'scripts', 'roadmap-sync.mjs'))).toBe(true);
-    expect(existsSync(join(root, '.claude', 'skills', 'msg-grill-me', 'SKILL.md'))).toBe(true);
+  it('no longer knows init, and writes nothing', () => {
+    const cwd = temp();
+    const result = linkedRun(['init'], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('unknown command');
+    expect(readdirSync(cwd)).toEqual([]);
   });
 
-  it('scaffolds just the picked skill for --shape skills-only', () => {
+  it('passes check on a scaffolded project, which a second scaffold leaves alone', () => {
     const root = temp();
-    mkdirSync(join(root, '.git'), { recursive: true });
+    const options = { root, areas: areasForShape('both'), seed: false, version: '9.9.9' };
+    const paths = [
+      'project.yml',
+      'docs/roadmap/README.md',
+      'docs/explorations/README.md',
+      'docs/ditched/README.md',
+      'docs/tasks/README.md',
+      'docs/prompts/README.md',
+      'docs/architecture-api.md',
+      'docs/architecture-web.md',
+      'docs/stack-api.md',
+      'docs/stack-web.md',
+      'docs/auth.md',
+      'docs/design.md',
+      'docs/naming.md',
+      'docs/requirements.md',
+    ];
+    const contents = () =>
+      readdirSync(root, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => join(entry.parentPath, entry.name))
+        .sort()
+        .map((path) => [relative(root, path), readFileSync(path, 'utf8')]);
 
-    const result = linkedRun([
-      'init',
-      '--shape',
-      'skills-only',
-      '--skills',
-      'msg-grill-me',
-      '--root',
-      root,
-    ]);
+    expect(scaffold(options).changes).toEqual(paths.map((path) => ({ path, action: 'created' })));
+    const written = contents();
+    expect(written.map(([path]) => path)).toEqual([...paths].sort());
 
-    expect(result.status, result.stderr).toBe(0);
-    expect(existsSync(join(root, '.claude', 'skills', 'msg-grill-me', 'SKILL.md'))).toBe(true);
-    expect(existsSync(join(root, 'project.yml'))).toBe(false);
-    expect(existsSync(join(root, 'docs'))).toBe(false);
+    const checked = linkedRun(['check', '--root', root]);
+    expect(checked.status, checked.stderr).toBe(0);
+
+    expect(scaffold(options).changes).toEqual(paths.map((path) => ({ path, action: 'kept' })));
+    expect(contents()).toEqual(written);
   });
 
-  it('leaves a scaffolded project passing its own check', () => {
+  it('leaves a scaffolded project passing the engine check', () => {
     const root = temp();
-    mkdirSync(join(root, '.git'), { recursive: true });
-    linkedRun(['init', '--shape', 'both', '--seed', '--root', root]);
+    scaffold({ root, areas: areasForShape('both'), seed: true, version: '9.9.9' });
+    mkdirSync(join(root, 'scripts'));
+    const engine = join(root, 'scripts', 'roadmap-sync.mjs');
+    copyFileSync(join(REPO, 'templates', 'scripts', 'roadmap-sync.mjs'), engine);
 
-    const sync = spawnSync(
-      process.execPath,
-      [join(root, 'scripts', 'roadmap-sync.mjs'), '--check'],
-      {
-        encoding: 'utf8',
-      },
-    );
+    const sync = spawnSync(process.execPath, [engine, '--check'], { encoding: 'utf8' });
 
     expect(sync.status, sync.stdout + sync.stderr).toBe(0);
     expect(sync.stdout).toContain('roadmap tables are up to date');
   });
 
-  it('scaffolds with init -y a project that passes check', () => {
-    const root = temp();
-    const env = {
-      ...process.env,
-      HOME: temp(),
-      MSG_HOMES: temp(),
-      GIT_CONFIG_GLOBAL: join(temp(), 'gitconfig'),
-    };
-    const link = join(temp(), 'msg');
-    symlinkSync(BIN, link);
-    const msg = (...args: string[]) =>
-      spawnSync(process.execPath, [link, ...args, '--root', root], { encoding: 'utf8', env });
-
-    const installed = msg('init', '-y');
-    expect(installed.status, installed.stderr).toBe(0);
-    expect(existsSync(join(root, 'project.yml'))).toBe(true);
-
-    const checked = msg('check');
-    expect(checked.status, checked.stderr).toBe(0);
-  });
-
-  it('exits 2 without a shape when there is no terminal to ask on', () => {
-    const result = linkedRun(['init', '--root', temp()]);
-    expect(result.status).toBe(2);
-    expect(result.stderr).toContain('not a terminal');
-  });
-
   it('exits 2 on an unknown flag', () => {
-    const result = linkedRun(['init', '--frobnicate']);
+    const result = linkedRun(['check', '--frobnicate']);
     expect(result.status).toBe(2);
   });
 });

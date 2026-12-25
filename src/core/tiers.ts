@@ -1,4 +1,9 @@
-import type { Harness } from './harness';
+export const HARNESSES = ['claude', 'codex'] as const;
+export type Harness = (typeof HARNESSES)[number];
+
+export function isHarness(value: string): value is Harness {
+  return (HARNESSES as readonly string[]).includes(value);
+}
 
 /**
  * How much model a task needs. `msg-roadmap-task-breakdown` writes one onto

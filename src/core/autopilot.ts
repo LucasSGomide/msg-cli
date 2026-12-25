@@ -1,8 +1,15 @@
 // The engine's parser, not a second one: the CLI and the vendored engine must
 // never disagree about what a manifest says.
 import { parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
-import { HARNESSES, isHarness, type Harness } from './harness';
-import { DEFAULT_TIER_MODELS, TIERS, isTier, type Tier } from './tiers';
+import {
+  DEFAULT_TIER_MODELS,
+  HARNESSES,
+  TIERS,
+  isHarness,
+  isTier,
+  type Harness,
+  type Tier,
+} from './tiers';
 
 /**
  * The optional `autopilot` block of `project.yml`: what `msg-autopilot` reads
