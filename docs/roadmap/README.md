@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 07.** 06 built the command that creates a home. 07 puts projects into it: one folder for each code repository, found from the code with `msg where`. The items after it run sync, check and status against that folder.
+**Next up: 08.** 07 put projects into a home and built the lookup that finds a project from the code. 08 runs the sync engine and the check of `project.yml` against that project, so a repository that holds no msg files can still keep its plan in step. 09 then lists what was left half done.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [08](08-run-sync-and-check-against-the-project-in-a-home/README.md) | Run sync and check against the project in a home | 3 | 07 | not-started |
 
 ## Blocked
 
