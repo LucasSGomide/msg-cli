@@ -3,7 +3,15 @@ export const USAGE = `msg — check a project's planning docs
 Usage
   msg check [--root <dir>]      verify every path named in project.yml exists
                                 (--root defaults to the current folder)
+  msg init <name>               create a home, a git repository for planning docs, or
+                                set up one that was cloned
   msg homes                     list the homes on this machine and their projects
+
+Options for init
+  --git-name <name>     the name the home commits with
+  --git-email <email>   the email the home commits with
+                        (both default to what git reports in the current folder)
+  -y, --yes             ask nothing and take the defaults
 
   -h, --help      show this
   -v, --version   print the version

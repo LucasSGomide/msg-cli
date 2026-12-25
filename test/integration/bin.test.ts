@@ -42,7 +42,7 @@ function temp(): string {
  * guard entirely, and running dist/cli.js by its real path passes.
  */
 describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () => {
-  function linkedRun(args: string[], cwd?: string) {
+  function linkedRun(args: string[]) {
     const dir = temp();
     const link = join(dir, 'msg');
     symlinkSync(BIN, link);
@@ -52,7 +52,7 @@ describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () =
       MSG_HOMES: join(dir, 'homes'),
       GIT_CONFIG_GLOBAL: join(dir, 'gitconfig'),
     };
-    return spawnSync(process.execPath, [link, ...args], { encoding: 'utf8', cwd, env });
+    return spawnSync(process.execPath, [link, ...args], { encoding: 'utf8', env });
   }
 
   it('prints the version', () => {
@@ -65,14 +65,6 @@ describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () =
     const result = linkedRun([]);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('msg check');
-  });
-
-  it('no longer knows init, and writes nothing', () => {
-    const cwd = temp();
-    const result = linkedRun(['init'], cwd);
-    expect(result.status).toBe(2);
-    expect(result.stderr).toContain('unknown command');
-    expect(readdirSync(cwd)).toEqual([]);
   });
 
   it('passes check on a scaffolded project, which a second scaffold leaves alone', () => {

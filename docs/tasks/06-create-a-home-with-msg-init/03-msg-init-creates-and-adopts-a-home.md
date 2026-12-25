@@ -29,16 +29,16 @@ It is its own slice because a home with a plain identity is complete and useful 
 
 ## Acceptance criteria
 
-- [ ] `(integration)` `msg init work --git-name <n> --git-email <e> -y` creates `<homes folder>/work`, whether the homes folder is missing or `work` is there and empty, as a repository on the branch `main` with one commit, `chore: create home work`, authored with that name and email and holding exactly `home.yml` and `.gitignore`
-- [ ] `(integration)` the new home's own git settings hold that `user.name` and `user.email`, its `home.yml` holds the name and the identity, its `.gitignore` holds the three lines, and `.git/hooks/pre-push` is executable and holds the text of the pre-push check
-- [ ] `(integration)` with no identity flag and no terminal, the name and email are the ones git reports in the working folder
-- [ ] `(integration)` the output has a line for each thing created or set and ends with `next: cd <home> && msg add-repo <path>`; with a `core.hooksPath` in git's global settings it also holds the `warning:` line
-- [ ] `(integration)` run on a folder that holds `home.yml`, a clone or not a repository yet, `init` sets the git settings and the hook from that file whatever `--git-name` and `--git-email` say, replaces an older hook, prints `adopted <home>`, changes no file in the working tree and makes no commit
-- [ ] `(integration)` a name such as `Work`, `1a` or `a_b`, a missing name off a terminal, a git name or email that holds a line break or ` #`, and no git name or email given and none to default from each return `2` with their `error:` line and create no folder
-- [ ] `(integration)` a folder that is not empty and holds no `home.yml`, and one whose `home.yml` holds no git name or no git email, each return `1` with their `error:` line, and nothing in them changes
-- [ ] `(integration)` when the first commit fails, `init` prints git's own message and returns `1`
-- [ ] `(unit)` on a terminal and without `-y`, the name, the git name and the git email that no flag gave are each asked, with the default git reports; adopting a home asks nothing
-- [ ] `(read)` the usage text lists `msg init <name>` with `--git-name`, `--git-email` and `-y, --yes`
+- [x] `(integration)` `msg init work --git-name <n> --git-email <e> -y` creates `<homes folder>/work`, whether the homes folder is missing or `work` is there and empty, as a repository on the branch `main` with one commit, `chore: create home work`, authored with that name and email and holding exactly `home.yml` and `.gitignore`
+- [x] `(integration)` the new home's own git settings hold that `user.name` and `user.email`, its `home.yml` holds the name and the identity, its `.gitignore` holds the three lines, and `.git/hooks/pre-push` is executable and holds the text of the pre-push check
+- [x] `(integration)` with no identity flag and no terminal, the name and email are the ones git reports in the working folder
+- [x] `(integration)` the output has a line for each thing created or set and ends with `next: cd <home> && msg add-repo <path>`; with a `core.hooksPath` in git's global settings it also holds the `warning:` line
+- [x] `(integration)` run on a folder that holds `home.yml`, a clone or not a repository yet, `init` sets the git settings and the hook from that file whatever `--git-name` and `--git-email` say, replaces an older hook, prints `adopted <home>`, changes no file in the working tree and makes no commit
+- [x] `(integration)` a name such as `Work`, `1a` or `a_b`, a missing name off a terminal, a git name or email that holds a line break or ` #`, and no git name or email given and none to default from each return `2` with their `error:` line and create no folder
+- [x] `(integration)` a folder that is not empty and holds no `home.yml`, and one whose `home.yml` holds no git name or no git email, each return `1` with their `error:` line, and nothing in them changes
+- [x] `(integration)` when the first commit fails, `init` prints git's own message and returns `1`
+- [x] `(unit)` on a terminal and without `-y`, the name, the git name and the git email that no flag gave are each asked, with the default git reports; adopting a home asks nothing
+- [x] `(read)` the usage text lists `msg init <name>` with `--git-name`, `--git-email` and `-y, --yes`
 
 ## References
 

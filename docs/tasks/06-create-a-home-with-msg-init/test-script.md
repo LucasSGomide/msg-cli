@@ -27,6 +27,17 @@ Every step runs in one shell, started at the repository root.
 - [x] Run `rm home.yml; git push -q origin main:copy` — exits 1 with `msg: push refused — home.yml is missing or holds no git email`.
 - [x] Run `git push -q --no-verify origin main:copy && git push -q origin :copy; cd $REPO` — prints no `msg:` line, and `git ls-remote $T/guard.git copy` prints nothing.
 
+## 03 — msg init creates and adopts a home
+
+- [x] Run `node $REPO/dist/cli.js init plans --git-name Ada --git-email ada@work.example -y` — exits 0; the first line is `created home <$MSG_HOMES>/plans` and the last is `next: cd <$MSG_HOMES>/plans && msg add-repo <path>`.
+- [x] Run `git -C $MSG_HOMES/plans log --format='%s %an %ae' --name-only; git -C $MSG_HOMES/plans status --short --branch` — prints one commit, `chore: create home plans Ada ada@work.example`, with `.gitignore` and `home.yml`, then `## main` and no changed file.
+- [x] Run `cat $MSG_HOMES/plans/.gitignore; ls -l $MSG_HOMES/plans/.git/hooks/pre-push` — prints `.msg-local.json`, `.env` and `.env.*`, then a file with mode `-rwxr-xr-x`.
+- [x] Run `git clone -q $MSG_HOMES/plans $MSG_HOMES/copy && node $REPO/dist/cli.js init copy --git-email eve@me.example -y` — exits 0 and starts with `adopted <$MSG_HOMES>/copy`; `git -C $MSG_HOMES/copy config --local user.email` prints `ada@work.example`, and `git -C $MSG_HOMES/copy status --short` prints nothing.
+- [x] Run `node $REPO/dist/cli.js init Plans -y` — exits 2 with `error: a home name is lowercase letters, digits and dashes, starting with a letter`.
+- [x] Run `node $REPO/dist/cli.js init other -y` — exits 2 with `error: no git name — pass --git-name <name>`, and `ls $MSG_HOMES` shows no `other`.
+- [x] Run `mkdir $MSG_HOMES/full && touch $MSG_HOMES/full/notes.txt; node $REPO/dist/cli.js init full --git-name Ada --git-email ada@work.example -y` — exits 1 with `error: <$MSG_HOMES>/full is not empty and holds no home.yml — pick another name, or empty the folder`.
+- [x] On a terminal, run `node $REPO/dist/cli.js init` and answer `asked`, `Ada` and `ada@me.example` — it asks for the name of the home, the git name and the git email, and `$MSG_HOMES/asked/home.yml` then holds the three answers.
+
 ## Teardown
 
 - [x] Run `rm -rf "$T"` — `ls "$T"` then finds no such folder.

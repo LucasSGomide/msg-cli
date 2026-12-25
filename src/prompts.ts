@@ -1,4 +1,4 @@
-import { cancel, confirm, isCancel, select } from '@clack/prompts';
+import { cancel, confirm, isCancel, select, text } from '@clack/prompts';
 
 import type { Shape } from './core/shapes';
 
@@ -64,4 +64,21 @@ export async function askSeed(): Promise<boolean> {
       initialValue: false,
     }),
   );
+}
+
+export function askHomeName(): Promise<string> {
+  return askText('Name of the home?');
+}
+
+export function askGitName(reported: string): Promise<string> {
+  return askText('Git name to commit with?', reported);
+}
+
+export function askGitEmail(reported: string): Promise<string> {
+  return askText('Git email to commit with?', reported);
+}
+
+async function askText(message: string, initialValue?: string): Promise<string> {
+  // Without a defaultValue, an empty answer comes back as undefined.
+  return unwrap(await text({ message, initialValue, defaultValue: '' }));
 }

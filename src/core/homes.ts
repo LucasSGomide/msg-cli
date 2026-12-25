@@ -65,7 +65,7 @@ export function renderHome(home: {
   return `${lines.join('\n')}\n`;
 }
 
-function isHome(dir: string): boolean {
+export function isHome(dir: string): boolean {
   return existsSync(join(dir, HOME_FILE));
 }
 

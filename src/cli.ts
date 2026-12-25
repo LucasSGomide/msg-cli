@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 
 import { check } from './commands/check';
 import { homes } from './commands/homes';
+import { init } from './commands/init';
 import { UsageError } from './core/areas';
 import { isCancellation } from './prompts';
 import { USAGE } from './usage';
@@ -14,6 +15,9 @@ export type ExitCode = 0 | 1 | 2;
 
 const OPTIONS = {
   root: { type: 'string' },
+  'git-name': { type: 'string' },
+  'git-email': { type: 'string' },
+  yes: { type: 'boolean', short: 'y' },
 } as const;
 
 export async function run(argv: string[]): Promise<ExitCode> {
@@ -29,7 +33,7 @@ export async function run(argv: string[]): Promise<ExitCode> {
   }
 
   try {
-    const { values } = parseArgs({
+    const { values, positionals } = parseArgs({
       args: rest,
       options: OPTIONS,
       allowPositionals: true,
@@ -40,6 +44,14 @@ export async function run(argv: string[]): Promise<ExitCode> {
         return emit(check(resolveRoot(values.root)));
       case 'homes':
         return emit(homes());
+      case 'init':
+        return emit(
+          await init(positionals[0], {
+            gitName: values['git-name'],
+            gitEmail: values['git-email'],
+            yes: values.yes,
+          }),
+        );
       default:
         process.stderr.write(`error: unknown command \`${command}\`\n\n${USAGE}`);
         return 2;
