@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: _nothing yet._**
+**Next up: 05.** It removes the commands that write into a code repository. The items that move the plan into homes build on what it keeps.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [05](05-remove-the-in-repo-commands/README.md) | Remove the in-repo commands | 8 | — | not-started |
 
 ## Blocked
 
