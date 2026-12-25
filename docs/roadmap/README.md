@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [08](08-run-sync-and-check-against-the-project-in-a-home/README.md) | Run sync and check against the project in a home | 3 | 07 | not-started |
+| [08](08-run-sync-and-check-against-the-project-in-a-home/README.md) | Run sync and check against the project in a home | 3 | 07 | in-progress |
 
 ## Blocked
 

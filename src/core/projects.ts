@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 import { git, Refusal } from './git';
@@ -48,6 +48,23 @@ export function mainRepository(dir: string): string | undefined {
   if (basename(commonDir) === '.git') return realpathSync(dirname(commonDir));
   const topLevel = git(dir, ['rev-parse', '--show-toplevel']).stdout.replace(/\n$/, '');
   return realpathSync(topLevel);
+}
+
+/** Calls `use` with the project that `root` belongs to; a refusal is the result instead. */
+export function withProject<T>(
+  root: string,
+  use: (project: Project) => T,
+): T | { code: 1; out: string[]; err: string[] } {
+  try {
+    const start = resolve(root);
+    if (!statSync(start, { throwIfNoEntry: false })?.isDirectory()) {
+      throw new Refusal(`error: ${start} does not exist — pass --root an existing folder`);
+    }
+    return use(findCurrentProject(start));
+  } catch (error) {
+    if (error instanceof Refusal) return { code: 1, out: [], err: [error.message] };
+    throw error;
+  }
 }
 
 export function findCurrentProject(start: string): Project {

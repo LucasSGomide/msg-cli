@@ -30,16 +30,16 @@ The steps that find the project for a command exist once already, inside the com
 
 ## Acceptance criteria
 
-- [ ] `(integration)` in a registered repository, after a roadmap item is added to its project in the home, `msg sync` rewrites the project's roadmap table, prints the engine's `wrote` line for it and returns `0`; a second run prints `nothing to do — every table already matches the docs`
-- [ ] `(integration)` `msg sync --check` on a project with a stale table returns `1`, prints the engine's `stale` line on standard output and its summary line, which counts the stale files, on standard error, and changes no file; on a project that is up to date it prints `roadmap tables are up to date` and returns `0`
-- [ ] `(integration)` `msg sync` on a project whose `project.yml` names a rule doc that does not exist prints the engine's `problem` line for it and returns `1`
-- [ ] `(integration)` run in a linked worktree of the repository, run inside the project folder of a home, and run elsewhere with `--root <a folder of the repository>`, it acts on that project
-- [ ] `(integration)` after `msg sync` has rewritten files, the home has no new commit and the rewritten files are uncommitted changes; the registered repository has no new or changed file
-- [ ] `(integration)` a project whose roadmap folder is missing returns the engine's exit code `2` with the engine's own error line
-- [ ] `(integration)` in a repository that no home records it returns `1` with the line that names `msg add-repo`, and with a `--root` that does not exist it returns `1` with its line
-- [ ] `(integration)` `msg where` prints the same lines and exit codes as before for a project folder, a registered repository, an unregistered one and a `--root` that does not exist
-- [ ] `(read)` `templates/scripts/roadmap-sync.mjs` is unchanged, and `src/commands/sync.ts` imports the engine and holds no copy of it
-- [ ] `(read)` the usage text lists `msg sync [--check] [--root <dir>]`
+- [x] `(integration)` in a registered repository, after a roadmap item is added to its project in the home, `msg sync` rewrites the project's roadmap table, prints the engine's `wrote` line for it and returns `0`; a second run prints `nothing to do — every table already matches the docs`
+- [x] `(integration)` `msg sync --check` on a project with a stale table returns `1`, prints the engine's `stale` line on standard output and its summary line, which counts the stale files, on standard error, and changes no file; on a project that is up to date it prints `roadmap tables are up to date` and returns `0`
+- [x] `(integration)` `msg sync` on a project whose `project.yml` names a rule doc that does not exist prints the engine's `problem` line for it and returns `1`
+- [x] `(integration)` run in a linked worktree of the repository, run inside the project folder of a home, and run elsewhere with `--root <a folder of the repository>`, it acts on that project
+- [x] `(integration)` after `msg sync` has rewritten files, the home has no new commit and the rewritten files are uncommitted changes; the registered repository has no new or changed file
+- [x] `(integration)` a project whose roadmap folder is missing returns the engine's exit code `2` with the engine's own error line
+- [x] `(integration)` in a repository that no home records it returns `1` with the line that names `msg add-repo`, and with a `--root` that does not exist it returns `1` with its line
+- [x] `(integration)` `msg where` prints the same lines and exit codes as before for a project folder, a registered repository, an unregistered one and a `--root` that does not exist
+- [x] `(read)` `templates/scripts/roadmap-sync.mjs` is unchanged, and `src/commands/sync.ts` imports the engine and holds no copy of it
+- [x] `(read)` the usage text lists `msg sync [--check] [--root <dir>]`
 
 ## References
 

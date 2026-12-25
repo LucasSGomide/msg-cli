@@ -7,6 +7,7 @@ import { check } from './commands/check';
 import { homes } from './commands/homes';
 import { init } from './commands/init';
 import { setRemote } from './commands/set-remote';
+import { sync } from './commands/sync';
 import { where } from './commands/where';
 import { UsageError } from './core/areas';
 import { isCancellation } from './prompts';
@@ -31,6 +32,7 @@ const OPTIONS = {
   seed: { type: 'boolean' },
   'no-seed': { type: 'boolean' },
   yes: { type: 'boolean', short: 'y' },
+  check: { type: 'boolean' },
 } as const;
 
 export async function run(argv: string[]): Promise<ExitCode> {
@@ -83,6 +85,8 @@ export async function run(argv: string[]): Promise<ExitCode> {
         );
       case 'set-remote':
         return emit(setRemote(positionals[0]));
+      case 'sync':
+        return emit(sync(resolveRoot(values.root), values.check === true));
       case 'where':
         return emit(where(resolveRoot(values.root)));
       default:

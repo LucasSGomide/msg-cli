@@ -11,6 +11,9 @@ Usage
   msg homes                     list the homes on this machine and their projects
   msg where [--root <dir>]      print the folder of the project you are in, from its
                                 repository or from its home
+  msg sync [--check] [--root <dir>]
+                                recompute the tables and statuses of that project;
+                                --check only reports what is stale, writing nothing
 
 Options for init
   --git-name <name>     the name the home commits with
