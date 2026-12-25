@@ -53,7 +53,6 @@ function git(...args: string[]): string {
 
 let edits = 0;
 
-/** Commits one file and gives the short hash. */
 function commit(file = 'plan.md', { author = EMAIL, committer = EMAIL } = {}): string {
   write(file, `${++edits}\n`);
   git('add', '--force', file);

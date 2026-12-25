@@ -18,7 +18,6 @@ export function homesDir(): string {
   return process.env.MSG_HOMES || join(homedir(), 'msg');
 }
 
-/** The folder of each home, sorted by folder name. */
 export function listHomes(): string[] {
   const root = homesDir();
   if (!existsSync(root)) return [];
