@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 05.** It removes the commands that write into a code repository. The items that move the plan into homes build on what it keeps.
+**Next up: 06.** 05 removed the commands that write into a code repository. 06 creates the home the plan moves to, and the items after it put projects into a home.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [06](06-create-a-home-with-msg-init/README.md) | Create a home with msg init | 8 | 05 | not-started |
 
 ## Blocked
 
