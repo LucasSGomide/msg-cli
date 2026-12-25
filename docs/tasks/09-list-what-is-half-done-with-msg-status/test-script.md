@@ -31,6 +31,12 @@ Every step runs in one shell, started at the repository root.
 - [x] Run `MSG_HOMES=$T/none node $REPO/dist/cli.js status --all` — prints `no project in <$T>/none — register a repository with msg add-repo <path>` and exits 0.
 - [x] Run `node $REPO/dist/cli.js --help` — the usage has a `msg status [--all] [--root <dir>]` line, and says that `--all` covers every project of every home.
 
+## 03 — Describe msg status in the README
+
+- [x] Run `sed -n '/^```sh/,/^```$/p' "$REPO/README.md" | grep -F 'msg status [--all] [--root <dir>]'` — prints `msg status [--all] [--root <dir>]` and exits 0.
+- [x] Run `sed -n '/^## Projects/,/^## The workflow/p' "$REPO/README.md" | grep -F 'lists what is half done in the current'` — prints the line that begins the paragraph on `msg status` under Projects, and exits 0.
+- [x] Run `sed -n '/^## Projects/,/^## The workflow/p' "$REPO/README.md" | grep -F 'home/project'` — prints the line that says `--all` puts each project under a `home/project` heading, and exits 0.
+
 ## Teardown
 
 - [x] Run `cd "$REPO"; rm -rf "$T"` — `ls "$T"` then finds no such folder.

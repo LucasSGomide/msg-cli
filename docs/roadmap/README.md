@@ -23,9 +23,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 ## Ready
 
-| # | Item | Est | Depends on | Status |
-|---|---|---|---|---|
-| [09](09-list-what-is-half-done-with-msg-status/README.md) | List what is half done with msg status | 3 | 08 | in-progress |
+_(none)_
 
 ## Blocked
 
@@ -47,3 +45,4 @@ _(none)_
 | [06](06-create-a-home-with-msg-init/README.md) | Create a home with msg init | 8 | 05 | done |
 | [07](07-register-a-repository-with-msg-add-repo/README.md) | Register a repository with msg add-repo | 5 | 06 | done |
 | [08](08-run-sync-and-check-against-the-project-in-a-home/README.md) | Run sync and check against the project in a home | 3 | 07 | done |
+| [09](09-list-what-is-half-done-with-msg-status/README.md) | List what is half done with msg status | 3 | 08 | done |

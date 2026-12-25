@@ -28,10 +28,10 @@ It is its own slice, and the last, because it describes the command as the two s
 
 ## Acceptance criteria
 
-- [ ] `(read)` "Commands" in `README.md` lists `msg status [--all] [--root <dir>]`
-- [ ] `(read)` `README.md` says that `msg status` lists the task files whose acceptance boxes are partly ticked, with the count, and each `test-script.md` with an open step, and that a task with no box ticked is not listed
-- [ ] `(read)` `README.md` says that `--all` covers every project of every home, each under a `home/project` heading
-- [ ] `(read)` `README.md` says that `msg status` exits `0` whatever it lists
+- [x] `(read)` "Commands" in `README.md` lists `msg status [--all] [--root <dir>]`
+- [x] `(read)` `README.md` says that `msg status` lists the task files whose acceptance boxes are partly ticked, with the count, and each `test-script.md` with an open step, and that a task with no box ticked is not listed
+- [x] `(read)` `README.md` says that `--all` covers every project of every home, each under a `home/project` heading
+- [x] `(read)` `README.md` says that `msg status` exits `0` whatever it lists
 
 ## References
 

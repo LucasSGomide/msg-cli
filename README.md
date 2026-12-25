@@ -18,6 +18,7 @@ msg add-repo <path> [--name <name>] [--new | --existing] [--shape <api|web|both|
 msg homes
 msg where [--root <dir>]
 msg sync [--check] [--root <dir>]
+msg status [--all] [--root <dir>]
 msg -h, --help
 msg -v, --version
 ```
@@ -47,6 +48,9 @@ it defaults to the current folder.
 `msg sync [--check] [--root <dir>]` recomputes the tables and derived statuses of
 the current project's planning docs, as described under [Projects](#projects).
 With `--check` it writes nothing and only reports what is stale.
+
+`msg status [--all] [--root <dir>]` lists what is half done, as described under
+[Projects](#projects). `--all` lists every project of every home.
 
 ## Homes
 
@@ -148,6 +152,13 @@ folder. `msg sync` rewrites the tables and derived statuses of the project's
 planning docs and commits nothing, so the rewritten files are yours to commit.
 `msg sync --check` writes nothing, and exits `1` when a table is stale or the
 docs have a problem.
+
+`msg status [--all] [--root <dir>]` lists what is half done in the current
+project: each task file with some acceptance boxes ticked and some not, with its
+count, and each `test-script.md` with open steps, with how many. A task with
+no box ticked is not listed. `--all` does the same for every project of every
+home, each under a `home/project` heading. It exits `0` whatever it lists, since
+it informs and never blocks.
 
 ## The workflow
 
