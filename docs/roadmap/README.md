@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [05](05-remove-the-in-repo-commands/README.md) | Remove the in-repo commands | 8 | — | not-started |
+| [05](05-remove-the-in-repo-commands/README.md) | Remove the in-repo commands | 8 | — | in-progress |
 
 ## Blocked
 

@@ -28,15 +28,15 @@ It is its own slice because it removes nothing from the program. After it, the t
 
 ## Acceptance criteria
 
-- [ ] `(read)` none of the seven files imports from `src/core/harness`, `src/core/roles`, `src/core/description` or `src/core/scaffold`, or one of the six names above from `src/core/templates`
-- [ ] `(read)` every case the diff deletes has one of the five subjects named above; a case on what a template says is still there and reads the file under `templates/`
-- [ ] `(unit)` every folder under `templates/skills/` has a `SKILL.md` whose frontmatter holds a name and a description
-- [ ] `(unit)` each role file under `templates/agents/` carries the access its work needs: `edit` for the implementer and the cleaner, `read` for the verifier and the review agent, `docs` for the breakdown reviewer
-- [ ] `(unit)` every role file under `templates/agents/` has a `name` equal to its file name and a `tier` that is one of `TIERS`
-- [ ] `(integration)` the script of `msg-address-review` passes its cases when run from a folder that holds its own files and the files `msg-code-review` keeps beside its `SKILL.md`
-- [ ] `(integration)` the script of `msg-stack-review` passes its cases when run from a folder built the same way
-- [ ] `(integration)` the packed tarball holds every folder under `templates/skills/` and every file under `templates/agents/`
-- [ ] `(read)` no file under `src/`, `templates/`, `.claude/` or `scripts/` changed
+- [x] `(read)` none of the seven files imports from `src/core/harness`, `src/core/roles`, `src/core/description` or `src/core/scaffold`, or one of the six names above from `src/core/templates`
+- [x] `(read)` every case the diff deletes has one of the five subjects named above; a case on what a template says is still there and reads the file under `templates/`
+- [x] `(unit)` every folder under `templates/skills/` has a `SKILL.md` whose frontmatter holds a name and a description
+- [x] `(unit)` each role file under `templates/agents/` carries the access its work needs: `edit` for the implementer and the cleaner, `read` for the verifier and the review agent, `docs` for the breakdown reviewer
+- [x] `(unit)` every role file under `templates/agents/` has a `name` equal to its file name and a `tier` that is one of `TIERS`
+- [x] `(integration)` the script of `msg-address-review` passes its cases when run from a folder that holds its own files and the files `msg-code-review` keeps beside its `SKILL.md`
+- [x] `(integration)` the script of `msg-stack-review` passes its cases when run from a folder built the same way
+- [x] `(integration)` the packed tarball holds every folder under `templates/skills/` and every file under `templates/agents/`
+- [x] `(read)` no file under `src/`, `templates/`, `.claude/` or `scripts/` changed
 
 ## References
 

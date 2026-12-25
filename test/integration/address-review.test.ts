@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -14,10 +16,9 @@ import { dirname, join } from 'node:path';
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { getHarness, HARNESSES } from '../../src/core/harness';
-import { scaffoldSkills } from '../../src/core/scaffold';
+import { SKILLS_DIR } from '../../src/core/templates';
 
-/** The skill as a project gets it, installed alone. */
+/** A folder holding the skill's own files and the ones it shares with msg-code-review. */
 let home: string;
 let script: string;
 let root: string;
@@ -41,8 +42,13 @@ interface Stub {
 
 beforeAll(() => {
   home = realpathSync(mkdtempSync(join(tmpdir(), 'msg-address-home-')));
-  scaffoldSkills(home, ['msg-address-review'], HARNESSES);
-  script = join(home, getHarness('claude').skillDirectory, 'msg-address-review/review.mjs');
+  const folder = join(home, 'msg-address-review');
+  const shared = join(SKILLS_DIR, 'msg-code-review');
+  for (const name of readdirSync(shared).filter((name) => name !== 'SKILL.md')) {
+    cpSync(join(shared, name), join(folder, name));
+  }
+  cpSync(join(SKILLS_DIR, 'msg-address-review'), folder, { recursive: true });
+  script = join(folder, 'review.mjs');
 });
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
@@ -249,15 +255,6 @@ function ok(args: string[], input = ''): string {
 }
 
 const ASK = [{ author: 'ana', body: 'Too many tries.' }];
-
-describe('msg-address-review installed alone', () => {
-  it.each(HARNESSES)('has the script and its own brief for %s', (harness) => {
-    const folder = join(home, getHarness(harness).skillDirectory, 'msg-address-review');
-    for (const name of ['SKILL.md', 'review.mjs', 'judge-brief.md'])
-      expect(existsSync(join(folder, name)), name).toBe(true);
-    expect(readFileSync(join(folder, 'SKILL.md'), 'utf8')).not.toContain('{{');
-  });
-});
 
 describe('feedback', () => {
   it('lists what is open, and leaves out what the author answered or somebody resolved', () => {

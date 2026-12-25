@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { getHarness } from '../../src/core/harness';
-import { readDocTemplate, readProjectTemplate, ROLES } from '../../src/core/templates';
+import { AGENTS_DIR, readDocTemplate, readProjectTemplate } from '../../src/core/templates';
 import { DEFAULT_TIER_MODELS, TIERS } from '../../src/core/tiers';
 
 /**
@@ -104,7 +103,9 @@ describe('the README and msg-autopilot', () => {
   });
 
   it('names every role agent', () => {
-    for (const role of ROLES) expect(readme).toContain(`\`${role}\``);
+    for (const file of readdirSync(AGENTS_DIR)) {
+      expect(readme).toContain(`\`${file.replace(/\.md$/, '')}\``);
+    }
   });
 
   it('explains unattended runs in the promised order', () => {
@@ -141,9 +142,5 @@ describe('the project instructions block', () => {
   it('says msg-autopilot exists and runs in the main session', () => {
     expect(block).toContain('`/msg-autopilot`');
     expect(block).toContain('main session, never inside a sub-agent');
-  });
-
-  it('renders for Codex with its own invocation', () => {
-    expect(getHarness('codex').renderText(block)).toContain('`$msg-autopilot`');
   });
 });

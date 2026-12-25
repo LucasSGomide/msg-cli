@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { ROLES, SKILLS } from '../../src/core/templates';
+import { AGENTS_DIR, SKILLS_DIR } from '../../src/core/templates';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -34,7 +35,7 @@ describe('the published tarball', () => {
   });
 
   it('ships every skill', () => {
-    for (const skill of SKILLS) {
+    for (const skill of readdirSync(SKILLS_DIR)) {
       expect(entries).toContain(`templates/skills/${skill}/SKILL.md`);
     }
   });
@@ -47,8 +48,8 @@ describe('the published tarball', () => {
   });
 
   it('ships every role agent under templates/agents/', () => {
-    for (const role of ROLES) {
-      expect(entries).toContain(`templates/agents/${role}.md`);
+    for (const file of readdirSync(AGENTS_DIR)) {
+      expect(entries).toContain(`templates/agents/${file}`);
     }
   });
 

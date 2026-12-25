@@ -6,10 +6,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { DEFAULT_AUTOPILOT, readAutopilot } from '../../src/core/autopilot';
-import { describeSkills } from '../../src/core/description';
-import { HARNESSES, getHarness } from '../../src/core/harness';
 import { SKILLS_DIR } from '../../src/core/templates';
-import { DEFAULT_TIER_MODELS } from '../../src/core/tiers';
 import {
   buildReview,
   checkPlaces,
@@ -43,28 +40,15 @@ const finding = (over = {}) => ({
   ...over,
 });
 
-describe('msg-code-review as installed', () => {
-  it.each(HARNESSES)('ships its script beside SKILL.md, unchanged, for %s', (harness) => {
-    const entries = describeSkills(['msg-code-review'], harness);
-    expect(entries.map(({ path }) => path.split('/').at(-1))).toEqual([
-      'SKILL.md',
-      'review.mjs',
-      'reviewer-brief.md',
-      'scout-brief.md',
-      'validator-brief.md',
-    ]);
-    expect(entries[1]!.candidates[0]).toBe(file('review.mjs'));
-  });
-
-  it.each(HARNESSES)('names the tier of each agent and its %s model', (harness) => {
-    const text = getHarness(harness).renderSkill(file('SKILL.md'));
+describe('msg-code-review', () => {
+  it('names the tier of each agent', () => {
+    const text = file('SKILL.md');
     for (const [agent, tier] of [
       ['scout', 'light'],
       ['reviewer', 'heavy'],
       ['validator', 'standard'],
     ] as const) {
       expect(text).toContain(`**Spawn the ${agent}** at the \`${tier}\` tier`);
-      expect(text).toContain(`| \`${tier}\` | \`${DEFAULT_TIER_MODELS[harness][tier]}\` |`);
     }
   });
 

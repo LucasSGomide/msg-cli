@@ -3,69 +3,17 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { describeSkills } from '../../src/core/description';
-import { getHarness } from '../../src/core/harness';
-import {
-  parsePortableSkills,
-  PORTABLE_SKILLS,
-  ROLES,
-  SKILLS,
-  SKILLS_DIR,
-} from '../../src/core/templates';
-import { DEFAULT_TIER_MODELS, TIERS } from '../../src/core/tiers';
+import { AGENTS_DIR, SKILLS_DIR } from '../../src/core/templates';
 
 const skillText = (skill: string) => readFileSync(join(SKILLS_DIR, skill, 'SKILL.md'), 'utf8');
 
-const templateFolders = () =>
-  readdirSync(SKILLS_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name);
+const SKILLS = readdirSync(SKILLS_DIR, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
 
-const missingFrom = (from: readonly string[], of: readonly string[]) =>
-  from.filter((name) => !of.includes(name)).sort();
-
-/**
- * The drift report both directions of the set-equality check share. A bare count
- * mismatch says a folder is unaccounted for without saying which, which is the
- * whole cost of the drift this test exists to stop.
- */
-function driftReport(skills: readonly string[], folders: readonly string[]): string {
-  const unbacked = missingFrom(skills, folders);
-  const unshipped = missingFrom(folders, skills);
-  const parts: string[] = [];
-  if (unbacked.length)
-    parts.push(`in SKILLS with no templates/skills/ folder: ${unbacked.join(', ')}`);
-  if (unshipped.length)
-    parts.push(`under templates/skills/ but absent from SKILLS: ${unshipped.join(', ')}`);
-  return parts.join('; ');
-}
-
-describe('SKILLS against the folders on disk', () => {
-  // A name in SKILLS with no folder makes `init` throw ENOENT at runtime; a
-  // folder with no name in SKILLS ships to nobody. Neither fails anywhere else.
-  it('is set-equal to the folders under templates/skills/', () => {
-    const folders = templateFolders();
-    expect(driftReport(SKILLS, folders), driftReport(SKILLS, folders)).toBe('');
-    expect([...SKILLS].sort()).toEqual([...folders].sort());
-  });
-
-  it('reports the folders missing from each side rather than a bare count', () => {
-    const report = driftReport(['msg-setup', 'msg-ghost'], ['msg-setup', 'msg-orphan']);
-
-    expect(report).toContain('msg-ghost');
-    expect(report).toContain('msg-orphan');
-    expect(report).toContain('no templates/skills/ folder');
-    expect(report).toContain('absent from SKILLS');
-  });
-
-  it('says nothing when the two sides agree', () => {
-    expect(driftReport(['msg-setup'], ['msg-setup'])).toBe('');
-  });
-
-  it('ships every portable skill as part of the full set', () => {
-    expect(missingFrom(PORTABLE_SKILLS, SKILLS)).toEqual([]);
-  });
-});
+const ROLES = readdirSync(AGENTS_DIR)
+  .filter((name) => name.endsWith('.md'))
+  .map((name) => name.replace(/\.md$/, ''));
 
 describe('the skill payload', () => {
   it.each(SKILLS)('%s has frontmatter with a name and description', (skill) => {
@@ -171,10 +119,6 @@ describe('msg-autopilot', () => {
     expect(body).toContain('Read this file and the brief again at the start of every roadmap item');
   });
 
-  it('is not portable: the skills-only shape never offers it', () => {
-    expect(PORTABLE_SKILLS as readonly string[]).not.toContain('msg-autopilot');
-  });
-
   it('names every role and leaves their briefs to the agents', () => {
     for (const role of ROLES.filter((name) => name !== 'msg-review-agent'))
       expect(body).toContain(`\`${role}\``);
@@ -219,32 +163,6 @@ describe('msg-autopilot', () => {
     expect(template).toContain('**Focus:** <MVP | full scope>');
     expect(template).toContain('**Effort:** <small | medium | large>');
     expect(template).toContain('**Value:** <high | medium | low>');
-  });
-
-  it.each(['claude', 'codex'] as const)(
-    'renders the tier table with the %s defaults from tiers.ts',
-    (harness) => {
-      const rendered = getHarness(harness).renderSkill(text);
-      expect(rendered).not.toContain('{{tier-models}}');
-      for (const tier of TIERS) {
-        expect(rendered).toContain(`| \`${tier}\` | \`${DEFAULT_TIER_MODELS[harness][tier]}\` |`);
-      }
-    },
-  );
-
-  it('ships the brief template beside SKILL.md for each harness', () => {
-    expect(describeSkills(['msg-autopilot'], ['claude', 'codex']).map((e) => e.path)).toEqual([
-      '.claude/skills/msg-autopilot/SKILL.md',
-      '.claude/skills/msg-autopilot/brief-template.md',
-      '.agents/skills/msg-autopilot/SKILL.md',
-      '.agents/skills/msg-autopilot/brief-template.md',
-    ]);
-  });
-
-  it('points Codex at its own skill folder for the template', () => {
-    const rendered = getHarness('codex').renderSkill(text);
-    expect(rendered).toContain('.agents/skills/msg-autopilot/brief-template.md');
-    expect(rendered).toContain('$msg-autopilot docs/prompts/NN-slug.md');
   });
 });
 
@@ -417,18 +335,5 @@ describe('the MVP focus', () => {
     expect(review).toContain('a nice-to-have is never a gap');
     expect(review).toContain('**Missing slices** — write no task for a nice-to-have');
     expect(review).toContain('**User experience coverage** — a screen, a state or a flow step');
-  });
-});
-
-describe('parsePortableSkills', () => {
-  it('accepts msg-brainstorm rather than throwing', () => {
-    expect(parsePortableSkills('msg-brainstorm')).toEqual(['msg-brainstorm']);
-  });
-
-  it('enumerates all eight portable names when one is unknown', () => {
-    expect(() => parsePortableSkills('msg-setup')).toThrow(
-      /Known: msg-brainstorm, msg-grill-me, msg-write-prompt, msg-write-prompt-slides, msg-commit, msg-code-review, msg-stack-review, msg-address-review/,
-    );
-    expect(PORTABLE_SKILLS).toHaveLength(8);
   });
 });

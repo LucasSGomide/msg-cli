@@ -1,34 +1,32 @@
 import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { getHarness, HARNESSES } from '../../src/core/harness';
-import { parseRole } from '../../src/core/roles';
-import { AGENTS_DIR, ROLES, roleSource } from '../../src/core/templates';
+import { AGENTS_DIR } from '../../src/core/templates';
 import { DEFAULT_TIER, DEFAULT_TIER_MODELS, TIERS, isTier, tierAbove } from '../../src/core/tiers';
 
-const roleText = (role: string) => readFileSync(roleSource(role), 'utf8');
+const ROLES = readdirSync(AGENTS_DIR)
+  .filter((name) => name.endsWith('.md'))
+  .map((name) => name.replace(/\.md$/, ''));
 
-describe('ROLES against the files on disk', () => {
-  // Same reasoning as SKILLS: a name with no file crashes `init`, a file with
-  // no name ships to nobody.
-  it('is set-equal to the files under templates/agents/', () => {
-    const files = readdirSync(AGENTS_DIR)
-      .filter((name) => name.endsWith('.md'))
-      .map((name) => name.replace(/\.md$/, ''));
-    expect([...ROLES].sort()).toEqual(files.sort());
-  });
+const roleText = (role: string) => readFileSync(join(AGENTS_DIR, `${role}.md`), 'utf8');
 
-  it.each(ROLES)('%s parses, and its name matches its file', (role) => {
-    expect(parseRole(roleText(role)).name).toBe(role);
+const field = (role: string, key: string) =>
+  new RegExp(`^${key}: (.*)$`, 'm').exec(roleText(role).split('\n---\n')[0]!)?.[1];
+
+describe('the role files', () => {
+  it.each(ROLES)('%s has a name that matches its file, and a known tier', (role) => {
+    expect(field(role, 'name')).toBe(role);
+    expect(TIERS).toContain(field(role, 'tier'));
   });
 
   it('gives each role the access its work needs', () => {
-    expect(parseRole(roleText('msg-implementer')).access).toBe('edit');
-    expect(parseRole(roleText('msg-cleaner')).access).toBe('edit');
-    expect(parseRole(roleText('msg-verifier')).access).toBe('read');
-    expect(parseRole(roleText('msg-review-agent')).access).toBe('read');
-    expect(parseRole(roleText('msg-breakdown-reviewer')).access).toBe('docs');
+    expect(field('msg-implementer', 'access')).toBe('edit');
+    expect(field('msg-cleaner', 'access')).toBe('edit');
+    expect(field('msg-verifier', 'access')).toBe('read');
+    expect(field('msg-review-agent', 'access')).toBe('read');
+    expect(field('msg-breakdown-reviewer', 'access')).toBe('docs');
   });
 
   it.each(ROLES)('%s names no tool only one harness has', (role) => {
@@ -36,32 +34,6 @@ describe('ROLES against the files on disk', () => {
     for (const tool of ['AskUserQuestion', 'request_user_input', 'spawn_agent', 'Task tool']) {
       expect(text, `${role} names ${tool}`).not.toContain(tool);
     }
-  });
-});
-
-describe('parseRole', () => {
-  const valid = '---\nname: msg-x\ndescription: d\naccess: read\ntier: light\n---\n\n# Body\n';
-
-  it('returns the fields and the body without the frontmatter', () => {
-    expect(parseRole(valid)).toEqual({
-      name: 'msg-x',
-      description: 'd',
-      access: 'read',
-      tier: 'light',
-      body: '# Body\n',
-    });
-  });
-
-  it('rejects an unknown key, access or tier rather than dropping it', () => {
-    expect(() => parseRole(valid.replace('tier: light', 'tier: light\nmodel: opus'))).toThrow(
-      /unknown keys: model/,
-    );
-    expect(() => parseRole(valid.replace('access: read', 'access: root'))).toThrow(/access/);
-    expect(() => parseRole(valid.replace('tier: light', 'tier: huge'))).toThrow(/tier/);
-  });
-
-  it('rejects a name outside msg-*, which msg could not own', () => {
-    expect(() => parseRole(valid.replace('msg-x', 'helper'))).toThrow(/msg-\*/);
   });
 });
 
@@ -92,72 +64,11 @@ describe('the tiers', () => {
   });
 
   it('have a default for every tier on every harness', () => {
-    for (const harness of HARNESSES) {
+    for (const harness of Object.keys(DEFAULT_TIER_MODELS) as Array<
+      keyof typeof DEFAULT_TIER_MODELS
+    >) {
       for (const tier of TIERS) expect(DEFAULT_TIER_MODELS[harness][tier]).not.toBe('');
     }
-  });
-});
-
-describe('the adapter, for role agents', () => {
-  it('lands a Claude role as a Markdown sub-agent under .claude/agents/', () => {
-    const claude = getHarness('claude');
-    expect(claude.agentDirectory).toBe('.claude/agents');
-    expect(claude.agentPath('msg-verifier')).toBe('.claude/agents/msg-verifier.md');
-  });
-
-  it('lands a Codex role as a TOML custom agent under .codex/agents/', () => {
-    const codex = getHarness('codex');
-    expect(codex.agentDirectory).toBe('.codex/agents');
-    expect(codex.agentPath('msg-verifier')).toBe('.codex/agents/msg-verifier.toml');
-  });
-
-  it('renders Claude frontmatter with a tool limit and the tier alias as model', () => {
-    const text = getHarness('claude').renderAgent(roleText('msg-verifier'));
-    const frontmatter = text.slice(0, text.indexOf('\n---\n', 4));
-
-    expect(frontmatter).toContain('name: msg-verifier');
-    expect(frontmatter).toContain('tools: Read, Grep, Glob, Bash');
-    expect(frontmatter).toContain('model: opus');
-    expect(frontmatter).not.toMatch(/access:|tier:/);
-    expect(text).toContain('# Verify one task');
-  });
-
-  it('gives no Claude role the agent tool, so none can start agents of its own', () => {
-    for (const role of ROLES) {
-      const tools = /^tools: (.*)$/m.exec(getHarness('claude').renderAgent(roleText(role)))![1]!;
-      expect(tools.split(', '), role).not.toContain('Agent');
-      expect(tools.split(', '), role).not.toContain('Task');
-    }
-  });
-
-  it('keeps the read-only role free of every editing tool', () => {
-    const tools = /^tools: (.*)$/m.exec(
-      getHarness('claude').renderAgent(roleText('msg-verifier')),
-    )![1]!;
-    for (const tool of ['Edit', 'Write', 'MultiEdit', 'NotebookEdit']) {
-      expect(tools.split(', ')).not.toContain(tool);
-    }
-  });
-
-  it('renders Codex TOML with the brief as developer_instructions', () => {
-    const text = getHarness('codex').renderAgent(roleText('msg-implementer'));
-
-    expect(text).toMatch(/^name = "msg-implementer"$/m);
-    expect(text).toMatch(/^description = ".+"$/m);
-    expect(text).toMatch(/^model_reasoning_effort = "medium"$/m);
-    expect(text).toContain("developer_instructions = '''\n# Implement one task");
-    expect(text.trimEnd().endsWith("'''")).toBe(true);
-  });
-
-  it('renders the Codex brief through the text rendering, so it names Codex skills', () => {
-    const text = getHarness('codex').renderAgent(roleText('msg-breakdown-reviewer'));
-    expect(text).toContain('$msg-roadmap-task-review');
-    expect(text).not.toMatch(/(?<![A-Za-z0-9._-])\/msg-/);
-  });
-
-  it('refuses a brief that would end the TOML string early', () => {
-    const broken = "---\nname: msg-x\ndescription: d\naccess: read\ntier: light\n---\n'''\n";
-    expect(() => getHarness('codex').renderAgent(broken)).toThrow(/'''/);
   });
 });
 
