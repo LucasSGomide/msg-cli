@@ -310,3 +310,43 @@ describe('msg init, the SSH alias', () => {
     expect(readdirSync(work)).toEqual(['home.yml']);
   });
 });
+
+describe('msg init, the remote', () => {
+  const REMOTE = ['--remote', 'git@github.example:owner/repo'];
+
+  beforeEach(() =>
+    write(join(root, 'user', '.ssh'), 'config', 'Host github-work\n  HostName github.example\n'),
+  );
+
+  it.each([
+    ['a new home', () => {}],
+    ['an adopted home', () => write(work, 'home.yml', `${HOME_YML}  sshHost: github-work\n`)],
+  ])('attaches it last to %s', async (_, prepare) => {
+    prepare();
+
+    const { code, out } = await init('work', '--ssh-host', 'github-work', ...REMOTE, ...IDENTITY);
+
+    expect(code).toBe(0);
+    expect(out.slice(-3)).toEqual([
+      'origin is git@github.example:owner/repo',
+      'pushes go to git@github-work:owner/repo',
+      `next: cd ${work} && msg add-repo <path>`,
+    ]);
+    expect(git(work, 'config', '--get', 'remote.origin.url')).toBe('git@github.example:owner/repo');
+  });
+
+  it.each([
+    ['https://github.example/owner/repo', 2, 'use the SSH address, git@host:owner/repo'],
+    [
+      'git@other.example:owner/repo',
+      1,
+      'other.example is neither the SSH alias github-work nor its HostName github.example — use git@github-work:owner/repo',
+    ],
+  ])('refuses %s before it writes anything', async (address, code, message) => {
+    const args = ['--ssh-host', 'github-work', '--remote', address, ...IDENTITY];
+
+    expect(await init('work', ...args)).toEqual({ code, out: [], err: `error: ${message}\n` });
+
+    expect(existsSync(homes)).toBe(false);
+  });
+});

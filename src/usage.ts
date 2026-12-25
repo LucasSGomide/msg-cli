@@ -5,6 +5,7 @@ Usage
                                 (--root defaults to the current folder)
   msg init <name>               create a home, a git repository for planning docs, or
                                 set up one that was cloned
+  msg set-remote <address>      set the remote of the home you are in, an SSH address
   msg homes                     list the homes on this machine and their projects
 
 Options for init
@@ -14,6 +15,8 @@ Options for init
   --ssh-host <alias|none>
                         the Host of ~/.ssh/config the home pushes through
                         (defaults to none)
+  --remote <address>    the SSH address of the home's remote, git@host:owner/repo
+                        (defaults to local only)
   -y, --yes             ask nothing and take the defaults
 
   -h, --help      show this

@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { check } from './commands/check';
 import { homes } from './commands/homes';
 import { init } from './commands/init';
+import { setRemote } from './commands/set-remote';
 import { UsageError } from './core/areas';
 import { isCancellation } from './prompts';
 import { USAGE } from './usage';
@@ -18,6 +19,7 @@ const OPTIONS = {
   'git-name': { type: 'string' },
   'git-email': { type: 'string' },
   'ssh-host': { type: 'string' },
+  remote: { type: 'string' },
   yes: { type: 'boolean', short: 'y' },
 } as const;
 
@@ -51,9 +53,12 @@ export async function run(argv: string[]): Promise<ExitCode> {
             gitName: values['git-name'],
             gitEmail: values['git-email'],
             sshHost: values['ssh-host'],
+            remote: values.remote,
             yes: values.yes,
           }),
         );
+      case 'set-remote':
+        return emit(setRemote(positionals[0]));
       default:
         process.stderr.write(`error: unknown command \`${command}\`\n\n${USAGE}`);
         return 2;

@@ -10,16 +10,25 @@ import {
 import { join, resolve } from 'node:path';
 
 import { UsageError } from '../core/areas';
-import { git } from '../core/git';
+import { git, mustGit, Refusal } from '../core/git';
 import { HOME_FILE, homesDir, isHome, readHome, renderHome } from '../core/homes';
 import { PRE_PUSH_HOOK } from '../core/prePushHook';
-import { readSshHosts } from '../core/sshConfig';
-import { askGitEmail, askGitName, askHomeName, askSshHost, isInteractive } from '../prompts';
+import { readSshHosts, resolveSshHost, type SshHost } from '../core/sshConfig';
+import {
+  askGitEmail,
+  askGitName,
+  askHomeName,
+  askRemote,
+  askSshHost,
+  isInteractive,
+} from '../prompts';
+import { attachRemote, checkRemote } from './set-remote';
 
 export interface InitFlags {
   readonly gitName?: string;
   readonly gitEmail?: string;
   readonly sshHost?: string;
+  readonly remote?: string;
   readonly yes?: boolean;
 }
 
@@ -35,15 +44,10 @@ interface Identity {
   readonly ssh?: SshHost;
 }
 
-interface SshHost {
-  readonly alias: string;
-  readonly hostName: string;
-}
+/** The end of a refusal of `resolveSshHost`. */
+const OR_NO_ALIAS = ', or pass --ssh-host none';
 
 const IGNORED = ['.msg-local.json', '.env', '.env.*'];
-
-/** Understood, but not possible with what is on the machine. */
-class Refusal extends Error {}
 
 export async function init(givenName: string | undefined, flags: InitFlags): Promise<InitResult> {
   const ask = isInteractive() && !flags.yes;
@@ -57,7 +61,9 @@ export async function init(givenName: string | undefined, flags: InitFlags): Pro
 
   const home = resolve(homesDir(), name);
   try {
-    const out = isHome(home) ? adopt(home, name) : await create(home, name, flags, ask);
+    const out = isHome(home)
+      ? adopt(home, name, flags.remote)
+      : await create(home, name, flags, ask);
     return { code: 0, out: [...out, ...hooksPathWarning(home), nextStep(home)], err: [] };
   } catch (error) {
     if (error instanceof Refusal) return { code: 1, out: [], err: [error.message] };
@@ -65,7 +71,7 @@ export async function init(givenName: string | undefined, flags: InitFlags): Pro
   }
 }
 
-function adopt(home: string, name: string): string[] {
+function adopt(home: string, name: string, address: string | undefined): string[] {
   const { gitName, gitEmail, sshHost } = readHome(home);
   const missing = (field: string) =>
     new Refusal(
@@ -73,8 +79,13 @@ function adopt(home: string, name: string): string[] {
     );
   if (gitName === undefined) throw missing('name');
   if (gitEmail === undefined) throw missing('email');
-  const ssh = sshHost === undefined ? undefined : resolveSshHost(sshHost);
-  return [`adopted ${home}`, ...setUpRepository(home, { gitName, gitEmail, ssh })];
+  const ssh = sshHost === undefined ? undefined : resolveSshHost(sshHost, OR_NO_ALIAS);
+  const remote = address === undefined ? undefined : checkRemote(address, ssh);
+  return [
+    `adopted ${home}`,
+    ...setUpRepository(home, { gitName, gitEmail, ssh }),
+    ...(remote ? attachRemote(home, remote, ssh) : []),
+  ];
 }
 
 async function create(
@@ -93,6 +104,8 @@ async function create(
     gitEmail: await settle('email', flags.gitEmail, ask && askGitEmail),
     ssh: await settleSshHost(flags.sshHost, ask),
   };
+  const address = flags.remote ?? ((ask && (await askRemote())) || undefined);
+  const remote = address === undefined ? undefined : checkRemote(address, identity.ssh);
 
   mkdirSync(home, { recursive: true });
   const setUp = setUpRepository(home, identity);
@@ -116,6 +129,7 @@ async function create(
     `created ${HOME_FILE}`,
     'created .gitignore',
     `committed ${message}`,
+    ...(remote ? attachRemote(home, remote, identity.ssh) : []),
   ];
 }
 
@@ -143,21 +157,7 @@ async function settleSshHost(
   ask: boolean,
 ): Promise<SshHost | undefined> {
   const alias = given ?? (ask ? await askSshHost([...readSshHosts().keys()]) : 'none');
-  return alias === 'none' ? undefined : resolveSshHost(alias);
-}
-
-function resolveSshHost(alias: string): SshHost {
-  const hosts = readSshHosts();
-  if (!hosts.has(alias)) {
-    throw new Refusal(`error: no Host ${alias} in ~/.ssh/config — add it, or pass --ssh-host none`);
-  }
-  const hostName = hosts.get(alias);
-  if (hostName === undefined) {
-    throw new Refusal(
-      `error: Host ${alias} in ~/.ssh/config has no HostName — add one, or pass --ssh-host none`,
-    );
-  }
-  return { alias, hostName };
+  return alias === 'none' ? undefined : resolveSshHost(alias, OR_NO_ALIAS);
 }
 
 /** What git does not copy to a clone: the settings and the hook. */
@@ -203,11 +203,4 @@ function nextStep(home: string): string {
 
 function isMissingOrEmpty(path: string): boolean {
   return !existsSync(path) || (statSync(path).isDirectory() && readdirSync(path).length === 0);
-}
-
-function mustGit(home: string, args: readonly string[], env?: Record<string, string>): void {
-  const { code, stdout, stderr } = git(home, args, env);
-  if (code !== 0) {
-    throw new Refusal(`${stderr}${stdout}`.trim() || `error: git ${args[0]} failed`);
-  }
 }

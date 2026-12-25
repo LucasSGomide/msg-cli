@@ -6,6 +6,9 @@ export interface GitResult {
   readonly stderr: string;
 }
 
+/** Understood, but not possible with what is on the machine. */
+export class Refusal extends Error {}
+
 /** Never through a shell: an argument is passed to git exactly as given. */
 export function git(
   cwd: string,
@@ -19,4 +22,11 @@ export function git(
   });
   if (error) throw error;
   return { code: status ?? 1, stdout, stderr };
+}
+
+export function mustGit(home: string, args: readonly string[], env?: Record<string, string>): void {
+  const { code, stdout, stderr } = git(home, args, env);
+  if (code !== 0) {
+    throw new Refusal(`${stderr}${stdout}`.trim() || `error: git ${args[0]} failed`);
+  }
 }

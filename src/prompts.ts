@@ -87,6 +87,17 @@ export async function askSshHost(aliases: readonly string[]): Promise<string> {
   );
 }
 
+export async function askRemote(): Promise<string> {
+  return unwrap(
+    await text({
+      message: 'Address of a remote copy? Leave empty to stay local only.',
+      // Also what the terminal shows for an empty answer, which is `undefined` without it.
+      placeholder: 'local only',
+      defaultValue: '',
+    }),
+  );
+}
+
 async function askText(message: string, initialValue?: string): Promise<string> {
   // Without a defaultValue, an empty answer comes back as undefined.
   return unwrap(await text({ message, initialValue, defaultValue: '' }));

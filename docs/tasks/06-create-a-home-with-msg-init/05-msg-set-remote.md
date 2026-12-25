@@ -31,15 +31,15 @@ It is its own slice because a home is complete without a remote copy.
 
 ## Acceptance criteria
 
-- [ ] `(integration)` in a home with no remote, `msg set-remote git@example.com:owner/repo.git` stores exactly that address as `origin` and prints `origin is …` and `pushes go to …`; run from a subfolder of the home it does the same
-- [ ] `(integration)` in a home that has a remote it replaces the address and prints `origin was <old address>` first, with the old address as it was stored even when a rewrite rule covers it
-- [ ] `(integration)` `git@host:owner/repo`, `git@host:owner/repo.git` and `ssh://git@host/owner/repo` are accepted; `https://host/owner/repo`, a local path and `host:owner/repo` each return `2` with `error: use the SSH address, git@host:owner/repo`, and no address returns `2` with its line
-- [ ] `(integration)` outside every home it returns `1` with `error: not inside a home — cd into one of the homes that msg homes lists`
-- [ ] `(integration)` in a home with an alias, an address on the alias's `HostName` is stored as typed and `pushes go to` shows it through `git@<alias>:`; an address on the alias is accepted; another host returns `1` with the line that names the alias and its `HostName`, and `origin` is unchanged; when the alias is not in the SSH config, or has no `HostName`, it returns `1` with the line that names it
-- [ ] `(integration)` in a home with an alias, the `ssh://` form is stored and the output adds `the pre-push check will refuse this address — use git@<alias>:<path>`
-- [ ] `(integration)` `msg init <name> --remote <address> …` creates the home with that `origin` and prints the `origin is` and `pushes go to` lines before the `next:` line, and does the same for an adopted home; with an address `set-remote` would refuse it returns the same error and exit code and creates no folder
-- [ ] `(unit)` on a terminal and without `-y`, the remote is asked when no flag gave it, and an empty answer leaves the home local only; adopting a home does not ask
-- [ ] `(read)` the usage text lists `msg set-remote <address>` and `--remote <address>`
+- [x] `(integration)` in a home with no remote, `msg set-remote git@example.com:owner/repo.git` stores exactly that address as `origin` and prints `origin is …` and `pushes go to …`; run from a subfolder of the home it does the same
+- [x] `(integration)` in a home that has a remote it replaces the address and prints `origin was <old address>` first, with the old address as it was stored even when a rewrite rule covers it
+- [x] `(integration)` `git@host:owner/repo`, `git@host:owner/repo.git` and `ssh://git@host/owner/repo` are accepted; `https://host/owner/repo`, a local path and `host:owner/repo` each return `2` with `error: use the SSH address, git@host:owner/repo`, and no address returns `2` with its line
+- [x] `(integration)` outside every home it returns `1` with `error: not inside a home — cd into one of the homes that msg homes lists`
+- [x] `(integration)` in a home with an alias, an address on the alias's `HostName` is stored as typed and `pushes go to` shows it through `git@<alias>:`; an address on the alias is accepted; another host returns `1` with the line that names the alias and its `HostName`, and `origin` is unchanged; when the alias is not in the SSH config, or has no `HostName`, it returns `1` with the line that names it
+- [x] `(integration)` in a home with an alias, the `ssh://` form is stored and the output adds `the pre-push check will refuse this address — use git@<alias>:<path>`
+- [x] `(integration)` `msg init <name> --remote <address> …` creates the home with that `origin` and prints the `origin is` and `pushes go to` lines before the `next:` line, and does the same for an adopted home; with an address `set-remote` would refuse it returns the same error and exit code and creates no folder
+- [x] `(unit)` on a terminal and without `-y`, the remote is asked when no flag gave it, and an empty answer leaves the home local only; adopting a home does not ask
+- [x] `(read)` the usage text lists `msg set-remote <address>` and `--remote <address>`
 
 ## References
 

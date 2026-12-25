@@ -48,6 +48,20 @@ Every step runs in one shell, started at the repository root.
 - [x] Run `git clone -q $MSG_HOMES/aliased $MSG_HOMES/second && node $REPO/dist/cli.js init second --ssh-host none -y` — exits 0 and starts with `adopted <$MSG_HOMES>/second`; `git -C $MSG_HOMES/second ls-remote --get-url git@github.com:owner/repo.git` prints `git@github-work:owner/repo.git`.
 - [x] On a terminal, run `node $REPO/dist/cli.js init picked --git-name Ada --git-email ada@work.example` — it lists `none`, `github-work` and `bare` in that order; pick `github-work`, and `grep sshHost $MSG_HOMES/picked/home.yml` prints `  sshHost: github-work`.
 
+## 05 — Attach a remote with msg set-remote
+
+- [x] Run `cd $MSG_HOMES/plans && node $REPO/dist/cli.js set-remote git@example.com:owner/repo.git` — exits 0 and prints `origin is git@example.com:owner/repo.git`, then `pushes go to git@example.com:owner/repo.git`.
+- [x] Run `node $REPO/dist/cli.js set-remote ssh://git@example.com/owner/other` — exits 0 and prints `origin was git@example.com:owner/repo.git` before the `origin is` and `pushes go to` lines.
+- [x] Run `node $REPO/dist/cli.js set-remote https://example.com/owner/repo` — exits 2 with `error: use the SSH address, git@host:owner/repo`.
+- [x] Run `node $REPO/dist/cli.js set-remote` — exits 2 with `error: set-remote needs an address — msg set-remote git@host:owner/repo`.
+- [x] Run `cd $MSG_HOMES/aliased && node $REPO/dist/cli.js set-remote git@github.com:owner/repo.git` — exits 0 and prints `origin is git@github.com:owner/repo.git`, then `pushes go to git@github-work:owner/repo.git`.
+- [x] Run `node $REPO/dist/cli.js set-remote git@example.com:owner/repo` — exits 1 with `error: example.com is neither the SSH alias github-work nor its HostName github.com — use git@github-work:owner/repo`, and `git config remote.origin.url` still prints `git@github.com:owner/repo.git`.
+- [x] Run `node $REPO/dist/cli.js set-remote ssh://git@github.com/owner/repo` — exits 0 and ends with `the pre-push check will refuse this address — use git@github-work:owner/repo`.
+- [x] Run `cd $T && node $REPO/dist/cli.js set-remote git@example.com:owner/repo; cd $REPO` — prints `error: not inside a home — cd into one of the homes that msg homes lists`.
+- [x] Run `node $REPO/dist/cli.js init remote --git-name Ada --git-email ada@work.example --ssh-host github-work --remote git@github.com:owner/repo -y` — exits 0 and ends with `origin is git@github.com:owner/repo`, `pushes go to git@github-work:owner/repo` and the `next:` line.
+- [x] Run `node $REPO/dist/cli.js init refused --git-name Ada --git-email ada@work.example --remote https://github.com/owner/repo -y` — exits 2 with `error: use the SSH address, git@host:owner/repo`, and `ls $MSG_HOMES` shows no `refused`.
+- [x] On a terminal, run `node $REPO/dist/cli.js init local --git-name Ada --git-email ada@work.example --ssh-host none` and leave the address empty — it creates the home, and `git -C $MSG_HOMES/local remote` prints nothing.
+
 ## Teardown
 
 - [x] Run `rm -rf "$T"` — `ls "$T"` then finds no such folder.

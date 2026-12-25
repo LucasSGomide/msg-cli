@@ -6,6 +6,7 @@ import { select, text } from '@clack/prompts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from '../../src/cli';
+import { git } from '../../src/core/git';
 import { readHome } from '../../src/core/homes';
 
 vi.mock('@clack/prompts', async (original) => ({
@@ -17,6 +18,7 @@ vi.mock('@clack/prompts', async (original) => ({
 const NAME = 'Name of the home?';
 const GIT_NAME = 'Git name to commit with?';
 const GIT_EMAIL = 'Git email to commit with?';
+const REMOTE = 'Address of a remote copy? Leave empty to stay local only.';
 const ANSWERS: Record<string, string> = {
   [NAME]: 'work',
   [GIT_NAME]: 'Asked',
@@ -66,12 +68,16 @@ describe('msg init on a terminal', () => {
         [NAME, undefined],
         [GIT_NAME, 'Ada'],
         [GIT_EMAIL, 'ada@me.example'],
+        [REMOTE, undefined],
       ],
       identity: { gitName: 'Asked', gitEmail: 'asked@work.example' },
     },
     {
       args: ['work', '--git-name', 'Flag'],
-      questions: [[GIT_EMAIL, 'ada@me.example']],
+      questions: [
+        [GIT_EMAIL, 'ada@me.example'],
+        [REMOTE, undefined],
+      ],
       identity: { gitName: 'Flag', gitEmail: 'asked@work.example' },
     },
     {
@@ -84,6 +90,21 @@ describe('msg init on a terminal', () => {
 
     expect(asked()).toEqual(questions);
     expect(readHome(work)).toMatchObject(identity);
+  });
+
+  it.each([
+    { args: [], answer: '', times: 1, origin: '' },
+    { args: [], answer: 'git@host:asked/repo', times: 1, origin: 'git@host:asked/repo' },
+    { args: ['--remote', 'git@host:a/b'], answer: 'unused', times: 0, origin: 'git@host:a/b' },
+  ])('attaches $origin for $args and the answer "$answer"', async (row) => {
+    vi.mocked(text).mockImplementation(async ({ message }) =>
+      message === REMOTE ? row.answer : (ANSWERS[message] ?? ''),
+    );
+
+    expect(await run(['init', 'work', ...row.args])).toBe(0);
+
+    expect(asked().filter(([message]) => message === REMOTE)).toHaveLength(row.times);
+    expect(git(work, ['config', '--get', 'remote.origin.url']).stdout.trim()).toBe(row.origin);
   });
 
   it('asks nothing when it adopts a home', async () => {
