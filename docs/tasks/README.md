@@ -15,3 +15,4 @@ item's header carries `Landed:` or `Merged:`. Items 01–07 are `done`.
 | [05](05-remove-the-in-repo-commands/) | Remove the in-repo commands | 5 | 5/5 | done |
 | [06](06-create-a-home-with-msg-init/) | Create a home with msg init | 6 | 6/6 | done |
 | [07](07-register-a-repository-with-msg-add-repo/) | Register a repository with msg add-repo | 5 | 5/5 | done |
+| [08](08-run-sync-and-check-against-the-project-in-a-home/) | Run sync and check against the project in a home | 3 | 0/3 | not-started |
