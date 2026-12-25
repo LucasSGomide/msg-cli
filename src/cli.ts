@@ -17,6 +17,7 @@ const OPTIONS = {
   root: { type: 'string' },
   'git-name': { type: 'string' },
   'git-email': { type: 'string' },
+  'ssh-host': { type: 'string' },
   yes: { type: 'boolean', short: 'y' },
 } as const;
 
@@ -49,6 +50,7 @@ export async function run(argv: string[]): Promise<ExitCode> {
           await init(positionals[0], {
             gitName: values['git-name'],
             gitEmail: values['git-email'],
+            sshHost: values['ssh-host'],
             yes: values.yes,
           }),
         );

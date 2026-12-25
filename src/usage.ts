@@ -11,6 +11,9 @@ Options for init
   --git-name <name>     the name the home commits with
   --git-email <email>   the email the home commits with
                         (both default to what git reports in the current folder)
+  --ssh-host <alias|none>
+                        the Host of ~/.ssh/config the home pushes through
+                        (defaults to none)
   -y, --yes             ask nothing and take the defaults
 
   -h, --help      show this

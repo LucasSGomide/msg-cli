@@ -250,3 +250,63 @@ describe('msg init, refused', () => {
     expect(readFileSync(join(work, file), 'utf8')).toBe(content);
   });
 });
+
+describe('msg init, the SSH alias', () => {
+  const HOSTS =
+    'Host github-work\n  HostName github.example\n\nHost bare\n  User git\n\nHost other\n  HostName other.example\n';
+  const NO_HOST = 'error: no Host gone in ~/.ssh/config — add it, or pass --ssh-host none\n';
+  const NO_HOST_NAME =
+    'error: Host bare in ~/.ssh/config has no HostName — add one, or pass --ssh-host none\n';
+
+  beforeEach(() => write(join(root, 'user', '.ssh'), 'config', HOSTS));
+
+  it('records the alias and rewrites the ordinary address to it', async () => {
+    const { code, out } = await init('work', '--ssh-host', 'github-work', ...IDENTITY);
+
+    expect(code).toBe(0);
+    expect(out).toContain('set git url.git@github-work:.insteadOf to git@github.example:');
+    expect(readFileSync(join(work, 'home.yml'), 'utf8')).toContain('\n  sshHost: github-work\n');
+    expect(git(work, 'ls-remote', '--get-url', 'git@github.example:owner/repo.git')).toBe(
+      'git@github-work:owner/repo.git',
+    );
+  });
+
+  it.each([[['--ssh-host', 'none']], [[]]])('sets no alias with %j', async (args) => {
+    expect((await init('work', ...args, ...IDENTITY)).code).toBe(0);
+
+    expect(readFileSync(join(work, 'home.yml'), 'utf8')).not.toContain('sshHost');
+    expect(git(work, 'config', '--local', '--list')).not.toContain('insteadof');
+  });
+
+  it.each([
+    ['gone', NO_HOST],
+    ['bare', NO_HOST_NAME],
+  ])('refuses the alias %s before it writes anything', async (alias, err) => {
+    expect(await init('work', '--ssh-host', alias, ...IDENTITY)).toEqual({ code: 1, out: [], err });
+
+    expect(existsSync(homes)).toBe(false);
+  });
+
+  it('applies the alias of an adopted home in place of an older value', async () => {
+    write(work, 'home.yml', `${HOME_YML}  sshHost: github-work\n`);
+    git(work, 'init', '--quiet');
+    git(work, 'config', 'url.git@github-work:.insteadOf', 'git@old.example:');
+
+    expect((await init('work', '--ssh-host', 'other', '-y')).code).toBe(0);
+
+    expect(git(work, 'config', '--local', '--get-regexp', '^url\\.')).toBe(
+      'url.git@github-work:.insteadof git@github.example:',
+    );
+  });
+
+  it.each([
+    ['gone', NO_HOST],
+    ['bare', NO_HOST_NAME],
+  ])('sets nothing in an adopted home with the alias %s', async (alias, err) => {
+    write(work, 'home.yml', `${HOME_YML}  sshHost: ${alias}\n`);
+
+    expect(await init('work', '--ssh-host', 'other', '-y')).toEqual({ code: 1, out: [], err });
+
+    expect(readdirSync(work)).toEqual(['home.yml']);
+  });
+});

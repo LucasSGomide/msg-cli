@@ -28,14 +28,14 @@ It is its own slice because reading the SSH settings is a piece of its own, and 
 
 ## Acceptance criteria
 
-- [ ] `(unit)` the reader lists the `Host` entries that are one plain name, in file order, and leaves out an entry with a wildcard, a negation or several names; a missing file gives none; `host` and `HOST` read like `Host`
-- [ ] `(unit)` the `HostName` of an alias is the first one in its block, a block ends at the next `Host` or `Match` line, and an `Include` line is not followed
-- [ ] `(integration)` `msg init work --ssh-host <alias> …` writes `sshHost: <alias>` into `home.yml`, and in the new home `git ls-remote --get-url git@<HostName>:owner/repo.git` prints `git@<alias>:owner/repo.git`
-- [ ] `(integration)` with `--ssh-host none`, and with no such flag off a terminal, `home.yml` has no `sshHost` line and the home has no rewrite rule
-- [ ] `(integration)` an alias that is not in the SSH config, and one whose entry has no `HostName`, each return `1` with their `error:` line, and no home folder is created
-- [ ] `(integration)` adopting a home whose `home.yml` names an alias sets the rewrite rule from this machine's SSH config in place of an older value, whatever `--ssh-host` says, and returns `1` with nothing set when the alias is not there or has no `HostName`
-- [ ] `(unit)` on a terminal and without `-y`, the alias is asked as a list that holds `none` first and then each entry of the SSH config
-- [ ] `(read)` the usage text names `--ssh-host <alias|none>`
+- [x] `(unit)` the reader lists the `Host` entries that are one plain name, in file order, and leaves out an entry with a wildcard, a negation or several names; a missing file gives none; `host` and `HOST` read like `Host`
+- [x] `(unit)` the `HostName` of an alias is the first one in its block, a block ends at the next `Host` or `Match` line, and an `Include` line is not followed
+- [x] `(integration)` `msg init work --ssh-host <alias> …` writes `sshHost: <alias>` into `home.yml`, and in the new home `git ls-remote --get-url git@<HostName>:owner/repo.git` prints `git@<alias>:owner/repo.git`
+- [x] `(integration)` with `--ssh-host none`, and with no such flag off a terminal, `home.yml` has no `sshHost` line and the home has no rewrite rule
+- [x] `(integration)` an alias that is not in the SSH config, and one whose entry has no `HostName`, each return `1` with their `error:` line, and no home folder is created
+- [x] `(integration)` adopting a home whose `home.yml` names an alias sets the rewrite rule from this machine's SSH config in place of an older value, whatever `--ssh-host` says, and returns `1` with nothing set when the alias is not there or has no `HostName`
+- [x] `(unit)` on a terminal and without `-y`, the alias is asked as a list that holds `none` first and then each entry of the SSH config
+- [x] `(read)` the usage text names `--ssh-host <alias|none>`
 
 ## References
 

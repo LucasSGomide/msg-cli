@@ -38,6 +38,16 @@ Every step runs in one shell, started at the repository root.
 - [x] Run `mkdir $MSG_HOMES/full && touch $MSG_HOMES/full/notes.txt; node $REPO/dist/cli.js init full --git-name Ada --git-email ada@work.example -y` — exits 1 with `error: <$MSG_HOMES>/full is not empty and holds no home.yml — pick another name, or empty the folder`.
 - [x] On a terminal, run `node $REPO/dist/cli.js init` and answer `asked`, `Ada` and `ada@me.example` — it asks for the name of the home, the git name and the git email, and `$MSG_HOMES/asked/home.yml` then holds the three answers.
 
+## 04 — Pick the SSH alias of a home
+
+- [x] Write an SSH config: `mkdir -p $HOME/.ssh && printf 'Host github-work\n  HostName github.com\n\nHost bare\n  User git\n\nHost *\n  User git\n' > $HOME/.ssh/config` — exits 0.
+- [x] Run `node $REPO/dist/cli.js init aliased --git-name Ada --git-email ada@work.example --ssh-host github-work -y` — exits 0 and prints `set git url.git@github-work:.insteadOf to git@github.com:`; `grep sshHost $MSG_HOMES/aliased/home.yml` prints `  sshHost: github-work`.
+- [x] Run `git -C $MSG_HOMES/aliased ls-remote --get-url git@github.com:owner/repo.git` — prints `git@github-work:owner/repo.git`.
+- [x] Run `node $REPO/dist/cli.js init gone --git-name Ada --git-email ada@work.example --ssh-host nobody -y` — exits 1 with `error: no Host nobody in ~/.ssh/config — add it, or pass --ssh-host none`, and `ls $MSG_HOMES` shows no `gone`.
+- [x] Run `node $REPO/dist/cli.js init gone --git-name Ada --git-email ada@work.example --ssh-host bare -y` — exits 1 with `error: Host bare in ~/.ssh/config has no HostName — add one, or pass --ssh-host none`, and `ls $MSG_HOMES` shows no `gone`.
+- [x] Run `git clone -q $MSG_HOMES/aliased $MSG_HOMES/second && node $REPO/dist/cli.js init second --ssh-host none -y` — exits 0 and starts with `adopted <$MSG_HOMES>/second`; `git -C $MSG_HOMES/second ls-remote --get-url git@github.com:owner/repo.git` prints `git@github-work:owner/repo.git`.
+- [x] On a terminal, run `node $REPO/dist/cli.js init picked --git-name Ada --git-email ada@work.example` — it lists `none`, `github-work` and `bare` in that order; pick `github-work`, and `grep sshHost $MSG_HOMES/picked/home.yml` prints `  sshHost: github-work`.
+
 ## Teardown
 
 - [x] Run `rm -rf "$T"` — `ls "$T"` then finds no such folder.

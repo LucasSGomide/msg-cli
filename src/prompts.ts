@@ -78,6 +78,15 @@ export function askGitEmail(reported: string): Promise<string> {
   return askText('Git email to commit with?', reported);
 }
 
+export async function askSshHost(aliases: readonly string[]): Promise<string> {
+  return unwrap(
+    await select({
+      message: 'SSH alias to push through?',
+      options: ['none', ...aliases].map((value) => ({ value, label: value })),
+    }),
+  );
+}
+
 async function askText(message: string, initialValue?: string): Promise<string> {
   // Without a defaultValue, an empty answer comes back as undefined.
   return unwrap(await text({ message, initialValue, defaultValue: '' }));

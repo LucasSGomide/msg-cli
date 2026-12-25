@@ -13,4 +13,4 @@ item's header carries `Landed:` or `Merged:`. Items 01–05 are `done`.
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
 | [05](05-remove-the-in-repo-commands/) | Remove the in-repo commands | 5 | 5/5 | done |
-| [06](06-create-a-home-with-msg-init/) | Create a home with msg init | 6 | 3/6 | in-progress |
+| [06](06-create-a-home-with-msg-init/) | Create a home with msg init | 6 | 4/6 | in-progress |
