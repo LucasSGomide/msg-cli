@@ -16,3 +16,4 @@ item's header carries `Landed:` or `Merged:`. Items 01–08 are `done`.
 | [06](06-create-a-home-with-msg-init/) | Create a home with msg init | 6 | 6/6 | done |
 | [07](07-register-a-repository-with-msg-add-repo/) | Register a repository with msg add-repo | 5 | 5/5 | done |
 | [08](08-run-sync-and-check-against-the-project-in-a-home/) | Run sync and check against the project in a home | 3 | 3/3 | done |
+| [09](09-list-what-is-half-done-with-msg-status/) | List what is half done with msg status | 3 | 0/3 | not-started |
