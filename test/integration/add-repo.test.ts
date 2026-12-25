@@ -65,13 +65,18 @@ function git(cwd: string, ...args: string[]): string {
   return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 }
 
-function repository(path: string, files: Record<string, string> = {}): string {
+function emptyRepository(path: string, files: Record<string, string> = {}): string {
   const dir = join(root, path);
   mkdirSync(dir, { recursive: true });
   git(dir, 'init', '--quiet');
   git(dir, 'config', 'user.name', 'Local');
   git(dir, 'config', 'user.email', EMAIL);
   for (const [file, content] of Object.entries(files)) write(join(dir, file), content);
+  return dir;
+}
+
+function repository(path: string, files: Record<string, string> = {}): string {
+  const dir = emptyRepository(path, files);
   git(dir, 'add', '.');
   git(dir, 'commit', '--quiet', '--allow-empty', '--message', 'first');
   return dir;
@@ -218,6 +223,95 @@ describe('msg add-repo', () => {
       'signs none',
       'rule docs empty',
     ]);
+  });
+});
+
+describe('msg add-repo, new or existing', () => {
+  const read = (file: string) => readFileSync(file, 'utf8');
+  const template = (name: string) => read(join(import.meta.dirname, '../../templates/docs', name));
+
+  async function expectWrongArguments(args: string[], message: string): Promise<void> {
+    const before = snapshot(root);
+
+    expect(await addRepo(...args)).toEqual({ code: 2, out: [], err: `error: ${message}\n` });
+
+    expect(snapshot(root)).toEqual(before);
+  }
+
+  it('registers a repository with no commit as new', async () => {
+    const { code, out } = await addRepo(emptyRepository('code/fresh'));
+
+    expect(code).toBe(0);
+    expect(out.slice(1, 4)).toEqual(['shape docs-only', 'areas Design, Naming', 'rule docs empty']);
+  });
+
+  it('creates the areas of the chosen shape and seeds the rule docs', async () => {
+    const { code, out } = await addRepo(shop, '--new', '--shape', 'api', '--no-auth', '--seed');
+
+    expect(code).toBe(0);
+    expect(out).toContain('areas Back-end, API stack, Naming');
+    expect(out).toContain('rule docs seeded with the defaults');
+    for (const doc of API_DOCS) {
+      expect(read(join(work, 'shop', doc))).toBe(template(basename(doc)));
+    }
+  });
+
+  it('includes auth and leaves the rule docs empty by default', async () => {
+    const { code, out } = await addRepo(shop, '--new', '--shape', 'web');
+
+    expect(code).toBe(0);
+    expect(out).toContain('areas Front-end, Web stack, Auth, Design, Naming');
+    expect(read(join(work, 'shop', 'docs/auth.md'))).toContain('<!-- Nothing here yet.');
+  });
+
+  it('takes the shape found in a new repository and prints no signs', async () => {
+    write(join(shop, 'apps/admin/package.json'), 'not json');
+
+    const { code, out } = await addRepo(shop, '--new');
+
+    expect(code).toBe(0);
+    expect(out.slice(1, 4)).toEqual([
+      'shape api',
+      'areas Back-end, API stack, Auth, Naming',
+      'rule docs empty',
+    ]);
+    expect(out.filter((line) => /^(signs?|skipped) /.test(line))).toEqual([]);
+  });
+
+  it('infers the shape of an existing repository with no commit', async () => {
+    const { code, out } = await addRepo(emptyRepository('code/fresh'), '--existing');
+
+    expect(code).toBe(0);
+    expect(out).toContain('shape docs-only (inferred)');
+  });
+
+  it.each([
+    [['--existing', '--shape', 'api']],
+    [['--existing', '--auth']],
+    [['--existing', '--no-auth']],
+    [['--existing', '--seed']],
+    [['--existing', '--no-seed']],
+    [['--shape', 'api']],
+  ])('returns 2 for %j on an existing repository', async (args) => {
+    const path = args.includes('--existing') ? emptyRepository('code/fresh') : shop;
+
+    await expectWrongArguments(
+      [path, ...args],
+      '--shape, --auth and --seed describe a new project — pass --new, or leave them out',
+    );
+  });
+
+  it.each([
+    [['--new', '--existing'], '--new and --existing contradict each other'],
+    [['--auth', '--no-auth'], '--auth and --no-auth contradict each other'],
+    [['--seed', '--no-seed'], '--seed and --no-seed contradict each other'],
+    [['--shape', 'cli'], "unknown shape 'cli'. Known: api, web, both, docs-only"],
+    [
+      ['--new', '--shape', 'docs-only', '--auth'],
+      '--auth and --no-auth mean nothing for the shape docs-only',
+    ],
+  ])('returns 2 for %j', async (args, message) => {
+    await expectWrongArguments([shop, ...args], message);
   });
 });
 

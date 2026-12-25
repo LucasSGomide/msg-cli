@@ -23,6 +23,13 @@ const OPTIONS = {
   'ssh-host': { type: 'string' },
   remote: { type: 'string' },
   name: { type: 'string' },
+  new: { type: 'boolean' },
+  existing: { type: 'boolean' },
+  shape: { type: 'string' },
+  auth: { type: 'boolean' },
+  'no-auth': { type: 'boolean' },
+  seed: { type: 'boolean' },
+  'no-seed': { type: 'boolean' },
   yes: { type: 'boolean', short: 'y' },
 } as const;
 
@@ -47,7 +54,19 @@ export async function run(argv: string[]): Promise<ExitCode> {
 
     switch (command) {
       case 'add-repo':
-        return emit(await addRepo(positionals[0], { name: values.name, yes: values.yes }));
+        return emit(
+          await addRepo(positionals[0], {
+            name: values.name,
+            new: values.new,
+            existing: values.existing,
+            shape: values.shape,
+            auth: values.auth,
+            noAuth: values['no-auth'],
+            seed: values.seed,
+            noSeed: values['no-seed'],
+            yes: values.yes,
+          }),
+        );
       case 'check':
         return emit(check(resolveRoot(values.root)));
       case 'homes':

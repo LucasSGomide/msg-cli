@@ -26,6 +26,14 @@ Options for init
 Options for add-repo
   --name <name>         the name of the project
                         (defaults to the name of the repository's folder)
+  --new, --existing     whether the repository is new
+                        (defaults to existing when it has a commit, else new)
+  --shape <api|web|both|docs-only>
+                        the shape of a new project
+                        (defaults to what its code shows)
+  --auth, --no-auth     whether a new project has sign-in (defaults to --auth)
+  --seed, --no-seed     whether a new project's rule docs start from the defaults
+                        msg ships (defaults to --no-seed)
   -y, --yes             ask nothing and take the defaults
 
   -h, --help      show this

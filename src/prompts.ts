@@ -24,6 +24,18 @@ export function isCancellation(error: unknown): boolean {
   return error instanceof Cancelled;
 }
 
+export async function askNewProject(unborn: boolean): Promise<boolean> {
+  const answer = await select({
+    message: 'Is this repository new or existing?',
+    initialValue: unborn ? 'new' : 'existing',
+    options: [
+      { value: 'new', label: 'New', hint: 'you choose its shape' },
+      { value: 'existing', label: 'Existing', hint: 'its shape is read from the code' },
+    ],
+  });
+  return unwrap(answer) === 'new';
+}
+
 export async function askShape(detected: Shape): Promise<Shape> {
   return unwrap(
     await select({

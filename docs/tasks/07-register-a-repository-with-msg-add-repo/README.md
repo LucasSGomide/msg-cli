@@ -9,5 +9,5 @@ The two parts that stand alone come first: finding the project that belongs to a
 | [01](01-find-the-current-project-and-msg-where.md) | Find the current project and print it with msg where | back-end | — | 10/10 | done |
 | [02](02-infer-the-shape-of-a-repository.md) | Infer the shape and areas of a repository | back-end | — | 7/7 | done |
 | [03](03-msg-add-repo-registers-a-repository.md) | Register a repository with msg add-repo | back-end | 01, 02 | 10/10 | done |
-| [04](04-new-or-existing.md) | Ask whether a repository is new or existing | back-end | 03 | 0/9 | not-started |
+| [04](04-new-or-existing.md) | Ask whether a repository is new or existing | back-end | 03 | 9/9 | done |
 | [05](05-projects-in-the-readme.md) | Describe projects in the README | back-end | 04 | 0/5 | not-started |

@@ -18,12 +18,33 @@ import {
   recordProject,
 } from '../core/projects';
 import { scaffold } from '../core/scaffold';
-import { areasForShape, inferProject } from '../core/shapes';
-import { askProjectName, isInteractive } from '../prompts';
+import {
+  areasForShape,
+  inferProject,
+  isShape,
+  SHAPE_NAMES,
+  supportsAuth,
+  type Shape,
+} from '../core/shapes';
+import {
+  askAuth,
+  askNewProject,
+  askProjectName,
+  askSeed,
+  askShape,
+  isInteractive,
+} from '../prompts';
 import { readVersion } from '../version';
 
 export interface AddRepoFlags {
   readonly name?: string;
+  readonly new?: boolean;
+  readonly existing?: boolean;
+  readonly shape?: string;
+  readonly auth?: boolean;
+  readonly noAuth?: boolean;
+  readonly seed?: boolean;
+  readonly noSeed?: boolean;
   readonly yes?: boolean;
 }
 
@@ -38,6 +59,7 @@ export async function addRepo(
   flags: AddRepoFlags,
 ): Promise<AddRepoResult> {
   if (path === undefined) throw new UsageError('add-repo needs a path — msg add-repo <path>');
+  checkFlags(flags);
 
   // Kept outside the try: a commit that fails still reports what was written before it.
   const out: string[] = [];
@@ -55,25 +77,21 @@ export async function addRepo(
     if (existsSync(folder)) {
       throw new Refusal(`error: ${folder} already exists — pick another name with --name <name>`);
     }
-    const { shape, auth, signs, skipped } = inferProject(repository);
-    const areas = areasForShape(shape, auth);
+    const isNew = await settleNew(repository, flags);
+    const { areas, seed, report } = isNew
+      ? await describeNew(repository, flags)
+      : describeExisting(repository, flags);
     if (isLocalUnreadable(home)) {
       throw new Refusal(
         `error: ${join(home, LOCAL_FILE)} cannot be read — fix it or delete it, then run msg add-repo again`,
       );
     }
 
-    const { changes } = scaffold({ root: folder, areas, seed: false, version: readVersion() });
+    const { changes } = scaffold({ root: folder, areas, seed, version: readVersion() });
     recordProject(home, name, repository);
     out.push(
       `repository ${repository}`,
-      `shape ${shape} (inferred)`,
-      `areas ${areas.map((slug) => AREAS[slug].label).join(', ')}`,
-      ...(signs.length > 0
-        ? signs.map(({ kind, where }) => `sign ${kind}: ${where}`)
-        : ['signs none']),
-      ...skipped.map((file) => `skipped ${file} — cannot be read`),
-      'rule docs empty',
+      ...report,
       `created project ${folder}`,
       ...changes.map((change) => `created ${change.path}`),
       `recorded ${repository} in ${LOCAL_FILE}`,
@@ -90,6 +108,92 @@ export async function addRepo(
     if (error instanceof Refusal) return { code: 1, out, err: [error.message] };
     throw error;
   }
+}
+
+function checkFlags(flags: AddRepoFlags): void {
+  for (const [one, other, given] of [
+    ['--new', '--existing', flags.new && flags.existing],
+    ['--auth', '--no-auth', flags.auth && flags.noAuth],
+    ['--seed', '--no-seed', flags.seed && flags.noSeed],
+  ] as const) {
+    if (given) throw new UsageError(`${one} and ${other} contradict each other`);
+  }
+  if (flags.shape !== undefined && !isShape(flags.shape)) {
+    throw new UsageError(`unknown shape '${flags.shape}'. Known: ${SHAPE_NAMES.join(', ')}`);
+  }
+}
+
+/** The answer a flag gave, `undefined` when neither of the pair was passed. */
+function answered(yes: boolean | undefined, no: boolean | undefined): boolean | undefined {
+  if (yes) return true;
+  return no ? false : undefined;
+}
+
+async function settleNew(repository: string, flags: AddRepoFlags): Promise<boolean> {
+  const given = answered(flags.new, flags.existing);
+  if (given !== undefined) return given;
+  const unborn = git(repository, ['rev-parse', '--verify', 'HEAD']).code !== 0;
+  return isInteractive() && !flags.yes ? askNewProject(unborn) : unborn;
+}
+
+interface Plan {
+  readonly areas: ReturnType<typeof areasForShape>;
+  readonly seed: boolean;
+  /** The lines that tell what was decided, from the shape to the rule docs. */
+  readonly report: string[];
+}
+
+function describeExisting(repository: string, flags: AddRepoFlags): Plan {
+  const chosen = [flags.shape, flags.auth, flags.noAuth, flags.seed, flags.noSeed];
+  if (chosen.some((flag) => flag !== undefined)) {
+    throw new UsageError(
+      '--shape, --auth and --seed describe a new project — pass --new, or leave them out',
+    );
+  }
+  const { shape, auth, signs, skipped } = inferProject(repository);
+  const areas = areasForShape(shape, auth);
+  return {
+    areas,
+    seed: false,
+    report: [
+      `shape ${shape} (inferred)`,
+      areasLine(areas),
+      ...(signs.length > 0
+        ? signs.map(({ kind, where }) => `sign ${kind}: ${where}`)
+        : ['signs none']),
+      ...skipped.map((file) => `skipped ${file} — cannot be read`),
+      'rule docs empty',
+    ],
+  };
+}
+
+async function describeNew(repository: string, flags: AddRepoFlags): Promise<Plan> {
+  const ask = isInteractive() && !flags.yes;
+  let shape = flags.shape as Shape | undefined;
+  if (shape === undefined) {
+    const inferred = inferProject(repository).shape;
+    shape = ask ? await askShape(inferred) : inferred;
+  }
+  let auth = answered(flags.auth, flags.noAuth);
+  if (!supportsAuth(shape) && auth !== undefined) {
+    throw new UsageError(`--auth and --no-auth mean nothing for the shape ${shape}`);
+  }
+  if (supportsAuth(shape)) auth ??= ask ? await askAuth() : true;
+  const seed = answered(flags.seed, flags.noSeed) ?? (ask ? await askSeed() : false);
+  const areas = areasForShape(shape, auth);
+  return {
+    areas,
+    seed,
+    report: [
+      `shape ${shape}`,
+      areasLine(areas),
+      seed ? 'rule docs seeded with the defaults' : 'rule docs empty',
+    ],
+  };
+}
+
+function areasLine(areas: Plan['areas']): string {
+  return `areas ${areas.map((slug) => AREAS[slug].label).join(', ')}`;
 }
 
 function findRepository(path: string): string {

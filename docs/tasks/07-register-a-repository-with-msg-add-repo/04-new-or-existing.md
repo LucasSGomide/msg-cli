@@ -32,15 +32,15 @@ It is its own slice because the command is complete and useful for existing repo
 
 ## Acceptance criteria
 
-- [ ] `(integration)` with `-y`, a repository with no commit is registered as new, with `shape docs-only` and no `(inferred)`, `sign` or `signs` line, and a repository with a commit is registered as existing
-- [ ] `(integration)` `--new --shape api --no-auth --seed -y` creates the areas of `api` without auth, writes each rule doc with the content of its file under `templates/docs/`, and prints `rule docs seeded with the defaults`
-- [ ] `(integration)` `--new --shape web -y` includes auth and leaves the rule docs empty
-- [ ] `(integration)` `--new -y` without `--shape`, on a repository that declares a server framework, takes the shape `api` found there, prints `shape api` without `(inferred)`, and prints no `sign`, `signs` or `skipped` line
-- [ ] `(integration)` `--existing` on a repository with no commit infers the shape and prints `(inferred)`; `--existing` with `--shape`, with `--auth`, with `--no-auth`, with `--seed` and with `--no-seed` each return `2` with the line that names `--new`, and create nothing; so does a repository with a commit, `-y` and `--shape`
-- [ ] `(integration)` `--new --existing`, `--auth --no-auth`, `--seed --no-seed`, an unknown `--shape`, and `--new --shape docs-only --auth` each return `2` with their line and create nothing
-- [ ] `(unit)` on a terminal and without `-y`, new or existing is asked with the default that the repository's commits give; for a new repository the shape is asked with the inferred shape selected, auth is asked only where the shape has it, and seeding is asked; a flag answers its question in advance
-- [ ] `(unit)` on a terminal, an existing repository is asked nothing about shape, auth or seeding
-- [ ] `(read)` the usage text lists `--new`, `--existing`, `--shape`, `--auth`, `--no-auth`, `--seed` and `--no-seed` for `add-repo`
+- [x] `(integration)` with `-y`, a repository with no commit is registered as new, with `shape docs-only` and no `(inferred)`, `sign` or `signs` line, and a repository with a commit is registered as existing
+- [x] `(integration)` `--new --shape api --no-auth --seed -y` creates the areas of `api` without auth, writes each rule doc with the content of its file under `templates/docs/`, and prints `rule docs seeded with the defaults`
+- [x] `(integration)` `--new --shape web -y` includes auth and leaves the rule docs empty
+- [x] `(integration)` `--new -y` without `--shape`, on a repository that declares a server framework, takes the shape `api` found there, prints `shape api` without `(inferred)`, and prints no `sign`, `signs` or `skipped` line
+- [x] `(integration)` `--existing` on a repository with no commit infers the shape and prints `(inferred)`; `--existing` with `--shape`, with `--auth`, with `--no-auth`, with `--seed` and with `--no-seed` each return `2` with the line that names `--new`, and create nothing; so does a repository with a commit, `-y` and `--shape`
+- [x] `(integration)` `--new --existing`, `--auth --no-auth`, `--seed --no-seed`, an unknown `--shape`, and `--new --shape docs-only --auth` each return `2` with their line and create nothing
+- [x] `(unit)` on a terminal and without `-y`, new or existing is asked with the default that the repository's commits give; for a new repository the shape is asked with the inferred shape selected, auth is asked only where the shape has it, and seeding is asked; a flag answers its question in advance
+- [x] `(unit)` on a terminal, an existing repository is asked nothing about shape, auth or seeding
+- [x] `(read)` the usage text lists `--new`, `--existing`, `--shape`, `--auth`, `--no-auth`, `--seed` and `--no-seed` for `add-repo`
 
 ## References
 

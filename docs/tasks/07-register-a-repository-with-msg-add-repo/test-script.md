@@ -43,6 +43,17 @@ Every step runs in one shell, started at the repository root.
 - [x] Run `(cd $MSG_HOMES/acme; node $REPO/dist/cli.js add-repo)` — exits 2 with `error: add-repo needs a path — msg add-repo <path>`.
 - [x] Run `node $REPO/dist/cli.js --help` — the usage has a `msg add-repo <path>` line and `--name <name>` under `Options for add-repo`.
 
+## 04 — Ask whether a repository is new or existing
+
+These steps use the home `acme` that the first step of 03 creates.
+
+- [x] Run `git init -q $T/code/fresh && git -C $T/code/fresh config user.email ada@work.example; (cd $MSG_HOMES/acme; node $REPO/dist/cli.js add-repo $T/code/fresh -y)` — exits 0 and prints `shape docs-only`, `areas Design, Naming` and `rule docs empty`, with no `(inferred)`, `sign` or `signs` line.
+- [x] Run `git init -q $T/code/blank && git -C $T/code/blank config user.email ada@work.example; (cd $MSG_HOMES/acme; node $REPO/dist/cli.js add-repo $T/code/blank --new --shape api --no-auth --seed -y)` — exits 0 and prints `shape api`, `areas Back-end, API stack, Naming` and `rule docs seeded with the defaults`.
+- [x] Run `for f in architecture-api stack-api naming; do cmp $REPO/templates/docs/$f.md $MSG_HOMES/acme/blank/docs/$f.md; echo $?; done` — prints only `0` lines.
+- [x] Run `git init -q $T/code/no && git -C $T/code/no config user.email ada@work.example; (cd $MSG_HOMES/acme; node $REPO/dist/cli.js add-repo $T/code/no --existing --shape api -y)` — exits 2 with `error: --shape, --auth and --seed describe a new project — pass --new, or leave them out`, and `$MSG_HOMES/acme` gains no `no` folder.
+- [x] Run the same command with `--new --existing`, `--auth --no-auth`, `--seed --no-seed`, `--shape cli` and `--new --shape docs-only --auth` in place of `--existing --shape api` — each exits 2, with `error: --new and --existing contradict each other`, the same line for the other two pairs, `error: unknown shape 'cli'. Known: api, web, both, docs-only` and `error: --auth and --no-auth mean nothing for the shape docs-only`.
+- [x] Run `node $REPO/dist/cli.js --help` — `Options for add-repo` lists `--new, --existing`, `--shape <api|web|both|docs-only>`, `--auth, --no-auth` and `--seed, --no-seed`.
+
 ## Teardown
 
 - [x] Run `rm -rf "$T"` — `ls "$T"` then finds no such folder.
