@@ -26,11 +26,11 @@ It is its own slice because it changes a document only, and because it has to be
 
 ## Acceptance criteria
 
-- [ ] `(read)` "Commands" in `README.md` lists `msg add-repo <path>` with `--name`, `--new`, `--existing`, `--shape`, `--auth`, `--no-auth`, `--seed`, `--no-seed` and `-y`, and `msg where [--root <dir>]`
-- [ ] `(read)` `README.md` has a "Projects" section that says what a project is, that it is a folder of a home, and that `msg add-repo <path>` is run inside the home
-- [ ] `(read)` the section says what `add-repo` asks, that an existing repository's shape and areas are inferred from its `package.json` files and paths, and what it creates
-- [ ] `(read)` the section names `.msg-local.json` as where the repository's path is recorded, says that nothing is written into the repository, and says that a repository whose git email differs from the home's is refused
-- [ ] `(read)` the section says that `msg where` prints the project's folder from inside the repository, a worktree of it, or the project folder in the home
+- [x] `(read)` "Commands" in `README.md` lists `msg add-repo <path>` with `--name`, `--new`, `--existing`, `--shape`, `--auth`, `--no-auth`, `--seed`, `--no-seed` and `-y`, and `msg where [--root <dir>]`
+- [x] `(read)` `README.md` has a "Projects" section that says what a project is, that it is a folder of a home, and that `msg add-repo <path>` is run inside the home
+- [x] `(read)` the section says what `add-repo` asks, that an existing repository's shape and areas are inferred from its `package.json` files and paths, and what it creates
+- [x] `(read)` the section names `.msg-local.json` as where the repository's path is recorded, says that nothing is written into the repository, and says that a repository whose git email differs from the home's is refused
+- [x] `(read)` the section says that `msg where` prints the project's folder from inside the repository, a worktree of it, or the project folder in the home
 
 ## References
 

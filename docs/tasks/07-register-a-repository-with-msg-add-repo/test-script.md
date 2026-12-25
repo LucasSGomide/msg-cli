@@ -54,6 +54,16 @@ These steps use the home `acme` that the first step of 03 creates.
 - [x] Run the same command with `--new --existing`, `--auth --no-auth`, `--seed --no-seed`, `--shape cli` and `--new --shape docs-only --auth` in place of `--existing --shape api` — each exits 2, with `error: --new and --existing contradict each other`, the same line for the other two pairs, `error: unknown shape 'cli'. Known: api, web, both, docs-only` and `error: --auth and --no-auth mean nothing for the shape docs-only`.
 - [x] Run `node $REPO/dist/cli.js --help` — `Options for add-repo` lists `--new, --existing`, `--shape <api|web|both|docs-only>`, `--auth, --no-auth` and `--seed, --no-seed`.
 
+## 05 — Describe projects in the README
+
+These steps use the home `acme` and the project `my-shop-js` that the first step of 03 and its add-repo step create.
+
+- [x] Run `grep -n 'msg add-repo <path> \[--name <name>\]' $REPO/README.md` — prints the `msg add-repo <path>` line of the Commands block, with its options, and exits 0.
+- [x] Run `grep -n '^## Homes$\|^## Projects$\|^## The workflow$' $REPO/README.md` — prints the Homes, Projects and The workflow headings, in that order, and exits 0.
+- [x] Run `git -C $MSG_HOMES/acme check-ignore .msg-local.json` — prints `.msg-local.json` and exits 0.
+- [x] Run `(cd $MSG_HOMES/acme/my-shop-js; node $REPO/dist/cli.js where)` — prints `<$MSG_HOMES>/acme/my-shop-js` and exits 0.
+- [x] Run `git -C $T/code/My_Shop.js worktree add -q $T/code/My_Shop-fix; (cd $T/code/My_Shop-fix; node $REPO/dist/cli.js where)` — prints `<$MSG_HOMES>/acme/my-shop-js` and exits 0.
+
 ## Teardown
 
 - [x] Run `rm -rf "$T"` — `ls "$T"` then finds no such folder.

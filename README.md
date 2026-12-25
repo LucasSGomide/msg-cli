@@ -14,7 +14,9 @@ engine under `templates/` are the source a later version delivers another way.
 msg check [--root <dir>]
 msg init <name> [--git-name <name>] [--git-email <email>] [--ssh-host <alias|none>] [--remote <address>] [-y]
 msg set-remote <address>
+msg add-repo <path> [--name <name>] [--new | --existing] [--shape <api|web|both|docs-only>] [--auth | --no-auth] [--seed | --no-seed] [-y]
 msg homes
+msg where [--root <dir>]
 msg -h, --help
 msg -v, --version
 ```
@@ -30,8 +32,15 @@ described there too.
 `msg set-remote <address>` attaches a remote to the home you are in. The address
 is an SSH address, `git@host:owner/repo`.
 
+`msg add-repo <path>` creates a project for a git repository in the home you are
+in, as described under [Projects](#projects). Its options are described there too.
+
 `msg homes` lists the homes on this machine, with the git email, SSH alias,
 remote and projects of each.
+
+`msg where [--root <dir>]` prints the folder of the project you are in, as
+described under [Projects](#projects). `--root` picks the folder to start from;
+it defaults to the current folder.
 
 ## Homes
 
@@ -73,6 +82,58 @@ A home copied from its remote, on another machine, does not carry these
 settings, because git does not copy them. Clone it into `$MSG_HOMES` and run
 `msg init <name>` with the name of its folder: that applies the git settings,
 the rewrite rule and the pre-push check again, read from its `home.yml`.
+
+## Projects
+
+A project is the folder of a code repository inside a home, at `<home>/<name>`.
+It holds the planning documents of that repository. `msg add-repo <path>` creates
+one: run it inside a home, with the path of a git repository.
+
+It reads the repository first. It refuses a repository that is already registered
+in a home, and one whose `git config user.email` is not the home's email; the
+message names both emails. Set `user.email` in the repository, or register it in
+a home that commits with that email.
+
+Then it asks for the name of the project. The name defaults to the name of the
+repository's folder, in lowercase, with every character other than a letter, a
+digit or a dash turned into a dash. A name is lowercase letters, digits and
+dashes, and no folder of that name may exist in the home yet.
+
+Next it asks whether the repository is new or existing. It defaults to existing
+when the repository has a commit, and to new when it has none.
+
+- An existing repository is not asked about its shape. Its shape and areas are
+  inferred from the dependencies of its `package.json` files and from paths such
+  as `apps/api` or `index.html`. Its rule docs start empty.
+- A new repository is asked for its shape (`api`, `web`, `both` or `docs-only`,
+  defaulting to what its code shows), for sign-in where the shape can have it
+  (defaulting to yes), and for whether its rule docs start from the defaults msg
+  ships (defaulting to no).
+
+The options answer these questions in advance: `--name`, `--new` or `--existing`,
+`--shape`, `--auth` or `--no-auth`, and `--seed` or `--no-seed`. The shape,
+sign-in and seed options describe a new project, so `--existing` refuses them.
+`-y` asks nothing and takes the defaults, and so does any run outside a terminal.
+
+It then creates the project: a `project.yml` with the areas of the shape, a
+`README.md` in each of `docs/roadmap`, `docs/explorations`, `docs/ditched`,
+`docs/tasks` and `docs/prompts`, `docs/requirements.md`, and one rule doc for each
+area, such as `docs/naming.md`. The rule docs are empty unless `--seed` gives them
+the defaults.
+
+It records the repository's path in the home's `.msg-local.json`, under the name of
+the project. That path belongs to this machine, so the file stays out of git: the
+home's `.gitignore` lists it, and the pre-push check refuses a push that adds or
+changes it.
+
+Last, it commits the project folder alone, as `chore: add project <name>`, under
+the home's git identity. Anything else staged in the home stays staged. Nothing is
+written into the repository.
+
+`msg where [--root <dir>]` finds the project from the folder it starts in, which
+defaults to the current folder. From inside the repository, from a worktree of it,
+or from the project folder in the home, it prints that project's folder. A
+repository that is not registered is refused, with the command that registers it.
 
 ## The workflow
 

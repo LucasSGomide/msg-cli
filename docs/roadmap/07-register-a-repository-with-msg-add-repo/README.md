@@ -1,6 +1,6 @@
 # 07 — Register a repository with msg add-repo
 
-**Depends on:** 06 · **Status:** in-progress · **Estimate:** 5
+**Depends on:** 06 · **Status:** done · **Estimate:** 5
 
 ## Context
 
