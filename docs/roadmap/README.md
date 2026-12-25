@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 06.** 05 removed the commands that write into a code repository. 06 creates the home the plan moves to, and the items after it put projects into a home.
+**Next up: 07.** 06 built the command that creates a home. 07 puts projects into it: one folder for each code repository, found from the code with `msg where`. The items after it run sync, check and status against that folder.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [07](07-register-a-repository-with-msg-add-repo/README.md) | Register a repository with msg add-repo | 5 | 06 | not-started |
 
 ## Blocked
 
