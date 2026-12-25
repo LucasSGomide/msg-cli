@@ -1,9 +1,9 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import { git } from '../core/git';
 import { homesDir, listHomes, readHome } from '../core/homes';
-import { readLocal } from '../core/projects';
+import { listProjects, readLocal } from '../core/projects';
 
 export interface HomesResult {
   readonly code: 0;
@@ -34,9 +34,7 @@ function describeHome(dir: string): string[] {
 }
 
 function describeProjects(dir: string): string[] {
-  const projects = readdirSync(dir)
-    .filter((name) => existsSync(join(dir, name, 'project.yml')))
-    .sort();
+  const projects = listProjects(dir);
   if (projects.length === 0) return ['  projects  none'];
 
   const local = readLocal(dir);

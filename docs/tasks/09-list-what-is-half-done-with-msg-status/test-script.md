@@ -21,6 +21,16 @@ Every step runs in one shell, started at the repository root.
 - [x] Run `git init -q $T/code/other; (cd $T/code/other; node $REPO/dist/cli.js status)` — exits 1 with `error: <$T>/code/other is not registered in a home — cd into a home and run msg add-repo <$T>/code/other`.
 - [x] Run `node $REPO/dist/cli.js --help` — the usage has a `msg status [--root <dir>]` line that says it lists what is half done.
 
+## 02 — List what is half done in every project with --all
+
+- [x] Run `node $REPO/dist/cli.js status --all` — prints `acme/shop`, then `  cannot read the docs — 01-first: status 'paused' not one of not-started, in-progress, parked, done`, and exits 0.
+- [x] Run `sed -i 's/Status:\*\* paused/Status:** not-started/' $P/docs/roadmap/01-first/README.md; node $REPO/dist/cli.js status --all` — prints `acme/shop`, then `  docs/tasks/01-first/01-half.md  3/5`, then `  docs/tasks/01-first/test-script.md  2 open`, and exits 0.
+- [x] Add a second home with a project: `node $REPO/dist/cli.js init play --git-name Ada --git-email ada@work.example -y && git init -q $T/code/blog && git -C $T/code/blog config user.name Ada && git -C $T/code/blog config user.email ada@work.example && git -C $T/code/blog commit -q --allow-empty -m first && (cd $MSG_HOMES/play; node $REPO/dist/cli.js add-repo $T/code/blog -y)` — ends with `next: cd <$T>/code/blog && msg where`.
+- [x] Run `node $REPO/dist/cli.js status --all | tee $T/all` — prints the three lines for `acme/shop`, then `play/blog`, then `  nothing half done`.
+- [x] Run `rm -rf $T/code/shop $T/code/shop-fix; node $REPO/dist/cli.js status --all --root $T/gone | diff $T/all -` — prints nothing and exits 0.
+- [x] Run `MSG_HOMES=$T/none node $REPO/dist/cli.js status --all` — prints `no project in <$T>/none — register a repository with msg add-repo <path>` and exits 0.
+- [x] Run `node $REPO/dist/cli.js --help` — the usage has a `msg status [--all] [--root <dir>]` line, and says that `--all` covers every project of every home.
+
 ## Teardown
 
 - [x] Run `cd "$REPO"; rm -rf "$T"` — `ls "$T"` then finds no such folder.

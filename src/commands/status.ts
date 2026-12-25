@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import {
   DocError,
@@ -10,7 +10,8 @@ import {
   splitLines,
   taskStatus,
 } from '../../templates/scripts/roadmap-sync.mjs';
-import { withProject } from '../core/projects';
+import { homesDir, listHomes } from '../core/homes';
+import { listProjects, withProject } from '../core/projects';
 
 export interface StatusResult {
   readonly code: number;
@@ -28,6 +29,20 @@ export function status(root: string): StatusResult {
     const out = lines.length ? lines : [`nothing half done in ${name}`];
     return { code: 0, out, err: [] };
   });
+}
+
+export function statusAll(): StatusResult {
+  const out = listHomes().flatMap((home) =>
+    listProjects(home).flatMap((name) => {
+      const lines = halfDone(join(home, name));
+      const body = lines.length ? lines : ['nothing half done'];
+      return [`${basename(home)}/${name}`, ...body.map((line) => `  ${line}`)];
+    }),
+  );
+  if (out.length === 0) {
+    out.push(`no project in ${homesDir()} — register a repository with msg add-repo <path>`);
+  }
+  return { code: 0, out, err: [] };
 }
 
 export function halfDone(folder: string): string[] {

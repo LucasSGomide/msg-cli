@@ -1,4 +1,11 @@
-import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 import { git, Refusal } from './git';
@@ -117,6 +124,13 @@ export function projectsOf(home: string, repository: string): Project[] {
       return typeof path === 'string' && existsSync(path) && realpathSync(path) === repository;
     })
     .map(([name]) => ({ home, name, folder: resolve(home, name) }));
+}
+
+/** The names of the projects of a home, sorted. */
+export function listProjects(home: string): string[] {
+  return readdirSync(home)
+    .filter((name) => holdsProject(join(home, name)))
+    .sort();
 }
 
 function holdsProject(folder: string): boolean {

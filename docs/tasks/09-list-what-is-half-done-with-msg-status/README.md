@@ -7,5 +7,5 @@ The command for the current project comes first, with the function that reads wh
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
 | [01](01-msg-status-for-the-current-project.md) | List what is half done in the current project | back-end | — | 10/10 | done |
-| [02](02-msg-status-all.md) | List what is half done in every project with --all | back-end | 01 | 0/8 | not-started |
+| [02](02-msg-status-all.md) | List what is half done in every project with --all | back-end | 01 | 8/8 | done |
 | [03](03-status-in-the-readme.md) | Describe msg status in the README | back-end | 02 | 0/4 | not-started |

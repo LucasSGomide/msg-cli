@@ -178,3 +178,80 @@ describe('msg status', () => {
     });
   });
 });
+
+describe('msg status --all', () => {
+  async function addProject(name: string, homeName = 'work'): Promise<string> {
+    const folder = join(root, 'code', name);
+    mkdirSync(folder);
+    git(folder, 'init', '--quiet');
+    git(folder, 'config', 'user.name', 'Ada');
+    git(folder, 'config', 'user.email', EMAIL);
+    await msg(join(root, 'homes', homeName), 'add-repo', folder, '-y');
+    return folder;
+  }
+
+  it('heads each project of each home, homes first and then projects by name', async () => {
+    await msg(root, 'init', 'play', '--git-name', 'Ada', '--git-email', EMAIL, '-y');
+    await addProject('blog', 'play');
+    await addProject('api');
+
+    const { code, out } = await msg(root, 'status', '--all');
+
+    expect(code).toBe(0);
+    expect(out.split('\n').filter((line) => /^\S/.test(line))).toEqual([
+      'play/blog',
+      'work/api',
+      'work/shop',
+    ]);
+  });
+
+  it('indents the lines of a project under its heading by two spaces', async () => {
+    addHalfDoneTask();
+    write('docs/tasks/01-first/test-script.md', boxes(1, 2));
+
+    expect((await msg(root, 'status', '--all')).out).toBe(
+      `work/shop\n  ${HALF}  docs/tasks/01-first/test-script.md  2 open\n`,
+    );
+  });
+
+  it('says so under a project with nothing half done', async () => {
+    expect((await msg(root, 'status', '--all')).out).toBe('work/shop\n  nothing half done\n');
+  });
+
+  it('lists a project whose repository folder was deleted', async () => {
+    addHalfDoneTask();
+    rmSync(repo, { recursive: true, force: true });
+
+    expect((await msg(root, 'status', '--all')).out).toBe(`work/shop\n  ${HALF}`);
+  });
+
+  it('prints the same from any folder, also with a --root that does not exist', async () => {
+    addHalfDoneTask();
+    const inside = await msg(home, 'status', '--all');
+
+    expect(inside).toEqual({ code: 0, out: `work/shop\n  ${HALF}`, err: '' });
+    expect(await msg(root, 'status', '--all')).toEqual(inside);
+    expect(await msg(root, 'status', '--all', '--root', join(root, 'gone'))).toEqual(inside);
+  });
+
+  it('names the homes folder and add-repo when there is no project', async () => {
+    rmSync(project, { recursive: true, force: true });
+
+    expect(await msg(root, 'status', '--all')).toEqual({
+      code: 0,
+      out: `no project in ${join(root, 'homes')} — register a repository with msg add-repo <path>\n`,
+      err: '',
+    });
+  });
+
+  it('lists the projects after one whose docs it cannot read', async () => {
+    addItem('01-first', 'paused');
+    await addProject('zoo');
+
+    expect(await msg(root, 'status', '--all')).toEqual({
+      code: 0,
+      out: "work/shop\n  cannot read the docs — 01-first: status 'paused' not one of not-started, in-progress, parked, done\nwork/zoo\n  nothing half done\n",
+      err: '',
+    });
+  });
+});

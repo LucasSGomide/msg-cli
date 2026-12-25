@@ -29,14 +29,14 @@ This is its own slice because it adds a way of choosing projects and a way of pr
 
 ## Acceptance criteria
 
-- [ ] `(integration)` with two homes that hold three projects between them, `msg status --all` prints one `<home's folder name>/<project name>` heading for each project, homes in the order `msg homes` lists them and projects by name, and returns `0`
-- [ ] `(integration)` under a project's heading it prints the lines `msg status` prints for that project, each indented by two spaces
-- [ ] `(integration)` a project with nothing half done prints its heading followed by `  nothing half done`
-- [ ] `(integration)` a project whose registered repository folder was deleted is listed with its heading and its lines
-- [ ] `(integration)` run from a folder that is in no home and no git repository, also with a `--root` that does not exist, it prints the same output as from inside a home, nothing on standard error, and returns `0`
-- [ ] `(integration)` with no project in any home it prints `no project in <homes folder> — register a repository with msg add-repo <path>` and returns `0`
-- [ ] `(integration)` when one project's roadmap cannot be read, its heading is followed by the `cannot read the docs — ` line, the projects after it are still listed, and it returns `0`
-- [ ] `(read)` the usage text lists `msg status [--all] [--root <dir>]` and says that `--all` covers every project of every home
+- [x] `(integration)` with two homes that hold three projects between them, `msg status --all` prints one `<home's folder name>/<project name>` heading for each project, homes in the order `msg homes` lists them and projects by name, and returns `0`
+- [x] `(integration)` under a project's heading it prints the lines `msg status` prints for that project, each indented by two spaces
+- [x] `(integration)` a project with nothing half done prints its heading followed by `  nothing half done`
+- [x] `(integration)` a project whose registered repository folder was deleted is listed with its heading and its lines
+- [x] `(integration)` run from a folder that is in no home and no git repository, also with a `--root` that does not exist, it prints the same output as from inside a home, nothing on standard error, and returns `0`
+- [x] `(integration)` with no project in any home it prints `no project in <homes folder> — register a repository with msg add-repo <path>` and returns `0`
+- [x] `(integration)` when one project's roadmap cannot be read, its heading is followed by the `cannot read the docs — ` line, the projects after it are still listed, and it returns `0`
+- [x] `(read)` the usage text lists `msg status [--all] [--root <dir>]` and says that `--all` covers every project of every home
 
 ## References
 
