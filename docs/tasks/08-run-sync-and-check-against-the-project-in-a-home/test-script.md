@@ -24,6 +24,18 @@ Every step runs in one shell, started at the repository root.
 - [x] Run `node $REPO/dist/cli.js sync --root $T/gone` — exits 1 with `error: <$T>/gone does not exist — pass --root an existing folder`.
 - [x] Run `node $REPO/dist/cli.js --help` — the usage has a `msg sync [--check] [--root <dir>]` line.
 
+## 02 — Run msg check on the current project
+
+Uses the home, the repository and the worktree made in the steps of 01.
+
+- [x] Run `(cd $T/code/shop; node $REPO/dist/cli.js check)` — prints `msg_version`, then each path under `structure`, `areas` and `requirementsFile` marked `ok`, then the autopilot settings, ends with `project.yml is consistent` and exits 0.
+- [x] Run `(cd $T/code/shop; node $REPO/dist/cli.js check) > $T/report; (cd $T/code/shop-fix; node $REPO/dist/cli.js check) | diff $T/report -` — prints nothing and exits 0.
+- [x] Run `(cd $MSG_HOMES/acme/shop/docs; node $REPO/dist/cli.js check) | diff $T/report -` — prints nothing and exits 0.
+- [x] Run `(cd $T; node $REPO/dist/cli.js check --root $T/code/shop) | diff $T/report -` — prints nothing and exits 0.
+- [x] Run `mv $MSG_HOMES/acme/shop/docs/naming.md $T/naming.md; (cd $T/code/shop; node $REPO/dist/cli.js check); echo $?; mv $T/naming.md $MSG_HOMES/acme/shop/docs/naming.md` — prints `areas.Naming -> docs/naming.md  MISSING` in the report, `1 path(s) in project.yml point at nothing.`, then `1`.
+- [x] Run `mkdir $T/loose && cp $MSG_HOMES/acme/shop/project.yml $T/loose && (cd $T/loose; node $REPO/dist/cli.js check)` — exits 1 with `error: <$T>/loose is not in a git repository — cd into a registered repository, or into a project folder of a home`, and prints no report.
+- [x] Run `(cd $T; node $REPO/dist/cli.js --help)` — the `msg check [--root <dir>]` line says it reports on the `project.yml` of the project the working folder belongs to.
+
 ## Teardown
 
 - [x] Run `rm -rf "$T"` — `ls "$T"` then finds no such folder.

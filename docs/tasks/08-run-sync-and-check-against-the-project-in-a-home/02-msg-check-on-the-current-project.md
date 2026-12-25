@@ -30,12 +30,12 @@ It is its own slice because the command that recomputes the tables is complete w
 
 ## Acceptance criteria
 
-- [ ] `(integration)` in a registered repository, `msg check` prints the report of its project's `project.yml`, with a line for each path under `structure` and `areas` marked `ok` and the last line `project.yml is consistent`, and returns `0`
-- [ ] `(integration)` run inside the project folder of a home, and run elsewhere with `--root <a folder of the repository>`, it reports on that project
-- [ ] `(integration)` when a rule doc that the project's `project.yml` names is deleted, it marks that path `MISSING` and returns `1`
-- [ ] `(integration)` in a folder that holds a `project.yml` but is in no home and in no registered repository, it returns `1` with the line of finding the current project, and prints no report
-- [ ] `(read)` `src/commands/check.ts` no longer holds the `no project.yml in` line, and no test asserts it
-- [ ] `(read)` the usage text says that `msg check` reports on the project the working folder belongs to
+- [x] `(integration)` in a registered repository, `msg check` prints the report of its project's `project.yml`, with a line for each path under `structure` and `areas` marked `ok` and the last line `project.yml is consistent`, and returns `0`
+- [x] `(integration)` run inside the project folder of a home, and run elsewhere with `--root <a folder of the repository>`, it reports on that project
+- [x] `(integration)` when a rule doc that the project's `project.yml` names is deleted, it marks that path `MISSING` and returns `1`
+- [x] `(integration)` in a folder that holds a `project.yml` but is in no home and in no registered repository, it returns `1` with the line of finding the current project, and prints no report
+- [x] `(read)` `src/commands/check.ts` no longer holds the `no project.yml in` line, and no test asserts it
+- [x] `(read)` the usage text says that `msg check` reports on the project the working folder belongs to
 
 ## References
 

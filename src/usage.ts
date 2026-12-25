@@ -1,8 +1,8 @@
 export const USAGE = `msg — check a project's planning docs
 
 Usage
-  msg check [--root <dir>]      verify every path named in project.yml exists
-                                (--root defaults to the current folder)
+  msg check [--root <dir>]      report on the project.yml of the project the working
+                                folder belongs to; --root stands in for that folder
   msg init <name>               create a home, a git repository for planning docs, or
                                 set up one that was cloned
   msg set-remote <address>      set the remote of the home you are in, an SSH address

@@ -21,13 +21,6 @@ export function check(root: string): CheckResult {
   const err: string[] = [];
   const manifest = join(root, MANIFEST);
 
-  if (!existsSync(manifest)) {
-    err.push(
-      `error: no ${MANIFEST} in ${root} — run msg check from a folder that holds one, or pass --root <dir>`,
-    );
-    return { code: 1, out, err };
-  }
-
   const text = readFileSync(manifest, 'utf8');
   const raw = parseSimpleYaml(text.replace(/\r\n?/g, '\n')) as Map<string, unknown>;
 

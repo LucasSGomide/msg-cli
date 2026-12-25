@@ -7,5 +7,5 @@ The command that runs the sync engine comes first, and with it the shared steps 
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
 | [01](01-msg-sync.md) | Run the sync engine with msg sync | back-end | — | 10/10 | done |
-| [02](02-msg-check-on-the-current-project.md) | Run msg check on the current project | back-end | 01 | 0/6 | not-started |
+| [02](02-msg-check-on-the-current-project.md) | Run msg check on the current project | back-end | 01 | 6/6 | done |
 | [03](03-sync-and-check-in-the-readme.md) | Describe sync and check in the README | back-end | 02 | 0/5 | not-started |

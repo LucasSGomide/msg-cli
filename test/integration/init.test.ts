@@ -208,17 +208,6 @@ describe('check', () => {
     expect(result.out.join('\n')).toContain('areas.API stack -> docs/stack-api.md  MISSING');
   });
 
-  it('fails when there is no manifest at all', () => {
-    const root = project();
-
-    const result = check(root);
-    expect(result.code).toBe(1);
-    expect(result.out).toEqual([]);
-    expect(result.err).toEqual([
-      `error: no project.yml in ${root} — run msg check from a folder that holds one, or pass --root <dir>`,
-    ]);
-  });
-
   it('prints the recorded version in the two-space report format', () => {
     const root = project();
     write(root, 'api', false);

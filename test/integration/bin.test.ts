@@ -8,6 +8,7 @@ import {
   readdirSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -51,6 +52,7 @@ describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () =
       HOME: dir,
       MSG_HOMES: join(dir, 'homes'),
       GIT_CONFIG_GLOBAL: join(dir, 'gitconfig'),
+      GIT_CONFIG_NOSYSTEM: '1',
     };
     return spawnSync(process.execPath, [link, ...args], { encoding: 'utf8', env });
   }
@@ -68,7 +70,9 @@ describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () =
   });
 
   it('passes check on a scaffolded project, which a second scaffold leaves alone', () => {
-    const root = temp();
+    const home = temp();
+    writeFileSync(join(home, 'home.yml'), 'name: work\n');
+    const root = join(home, 'shop');
     const options = { root, areas: areasForShape('both'), seed: false, version: '9.9.9' };
     const paths = [
       'project.yml',

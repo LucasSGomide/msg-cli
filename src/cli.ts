@@ -10,6 +10,7 @@ import { setRemote } from './commands/set-remote';
 import { sync } from './commands/sync';
 import { where } from './commands/where';
 import { UsageError } from './core/areas';
+import { withProject } from './core/projects';
 import { isCancellation } from './prompts';
 import { USAGE } from './usage';
 import { readVersion } from './version';
@@ -70,7 +71,7 @@ export async function run(argv: string[]): Promise<ExitCode> {
           }),
         );
       case 'check':
-        return emit(check(resolveRoot(values.root)));
+        return emit(withProject(resolveRoot(values.root), ({ folder }) => check(folder)));
       case 'homes':
         return emit(homes());
       case 'init':
