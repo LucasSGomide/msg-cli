@@ -6,6 +6,8 @@ Usage
   msg init <name>               create a home, a git repository for planning docs, or
                                 set up one that was cloned
   msg set-remote <address>      set the remote of the home you are in, an SSH address
+  msg add-repo <path>           create a project for a git repository in the home you
+                                are in, and write nothing into the repository
   msg homes                     list the homes on this machine and their projects
   msg where [--root <dir>]      print the folder of the project you are in, from its
                                 repository or from its home
@@ -19,6 +21,11 @@ Options for init
                         (defaults to none)
   --remote <address>    the SSH address of the home's remote, git@host:owner/repo
                         (defaults to local only)
+  -y, --yes             ask nothing and take the defaults
+
+Options for add-repo
+  --name <name>         the name of the project
+                        (defaults to the name of the repository's folder)
   -y, --yes             ask nothing and take the defaults
 
   -h, --help      show this

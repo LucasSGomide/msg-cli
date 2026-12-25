@@ -1,8 +1,10 @@
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 import { git, Refusal } from './git';
 import { findCurrentHome, listHomes } from './homes';
+
+export const LOCAL_FILE = '.msg-local.json';
 
 export interface Local {
   readonly projects?: Record<string, { path?: unknown } | undefined>;
@@ -17,10 +19,20 @@ export interface Project {
 /** A file that is absent or cannot be parsed records nothing. */
 export function readLocal(home: string): Local | null {
   try {
-    return JSON.parse(readFileSync(join(home, '.msg-local.json'), 'utf8')) as Local | null;
+    return JSON.parse(readFileSync(join(home, LOCAL_FILE), 'utf8')) as Local | null;
   } catch {
     return null;
   }
+}
+
+export function isLocalUnreadable(home: string): boolean {
+  return existsSync(join(home, LOCAL_FILE)) && readLocal(home) === null;
+}
+
+export function recordProject(home: string, name: string, path: string): void {
+  const local = readLocal(home);
+  const recorded = { ...local, projects: { ...local?.projects, [name]: { path } } };
+  writeFileSync(join(home, LOCAL_FILE), `${JSON.stringify(recorded, null, 2)}\n`);
 }
 
 /** The repository `dir` belongs to: for a linked worktree, the one it was made from. */
@@ -75,13 +87,13 @@ function findRegisteredProject(start: string): Project {
   }
   if (!holdsProject(project.folder)) {
     throw new Refusal(
-      `error: ${project.folder} holds no project.yml — restore the folder, or remove ${project.name} from ${join(project.home, '.msg-local.json')}`,
+      `error: ${project.folder} holds no project.yml — restore the folder, or remove ${project.name} from ${join(project.home, LOCAL_FILE)}`,
     );
   }
   return project;
 }
 
-function projectsOf(home: string, repository: string): Project[] {
+export function projectsOf(home: string, repository: string): Project[] {
   return Object.entries(readLocal(home)?.projects ?? {})
     .filter(([, entry]) => {
       const path = entry?.path;

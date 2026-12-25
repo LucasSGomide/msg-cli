@@ -42,16 +42,16 @@ In this slice every repository is treated as one that already has code. The ques
 
 ## Acceptance criteria
 
-- [ ] `(integration)` in a home, `msg add-repo <path> -y` for a repository that declares a server framework creates `<home>/<name>/` with a `project.yml` that has no `harnesses` key and lists the areas of `api`, the READMEs of the roadmap, tasks, explorations, ditched and prompts folders, `docs/requirements.md`, and one unseeded rule doc for each area, and returns `0`
-- [ ] `(integration)` it records the repository's path under the project name in the home's `.msg-local.json` and keeps the entries already there; for a `<path>` that is a subfolder, or a linked worktree, the recorded path is the main repository; `msg where` in the repository then prints `<home>/<name>`
-- [ ] `(integration)` it commits the project folder alone as `chore: add project <name>`, with the name and email of `home.yml` as author and committer; a staged change and an unstaged change elsewhere in the home are left as they were, and `.msg-local.json` is in no commit; when git refuses the commit, it returns `1` with git's own message, and the folder and the record stay
-- [ ] `(integration)` it writes nothing into the repository: `git status --porcelain` there prints nothing afterwards, and no file in it is new or changed
-- [ ] `(integration)` when the repository's `user.email` differs from the home's, and when it is not set, it returns `1` with one line that holds both, with `no email` for the one not set, and creates nothing
-- [ ] `(integration)` it returns `1` with its line and creates nothing: outside a home; in a home whose `home.yml` holds no git name or no git email; for a path that does not exist; for a path that is in no git working tree; for a repository that is a home; for a repository already registered in this home or in another one, naming `<home>/<project>`; for a `<home>/<name>` that exists; for a `.msg-local.json` that cannot be parsed
-- [ ] `(integration)` `--name` sets the project name, the default for a folder `My_App.js` is `my-app-js`, a name that does not fit and a missing `<path>` each return `2` with their line
-- [ ] `(integration)` the output holds, in order, the `repository`, `shape … (inferred)` and `areas` lines, one `sign` line for each sign or `signs none`, a `skipped` line for a `package.json` that is not JSON, `rule docs empty`, the `created project` line, the `created` lines, the `recorded` and `committed` lines, and `next: cd <repository> && msg where`
-- [ ] `(unit)` on a terminal and without `-y` the name is asked with the default filled in; with `--name` or `-y` nothing is asked
-- [ ] `(read)` the usage text lists `msg add-repo <path>` and `--name <name>`
+- [x] `(integration)` in a home, `msg add-repo <path> -y` for a repository that declares a server framework creates `<home>/<name>/` with a `project.yml` that has no `harnesses` key and lists the areas of `api`, the READMEs of the roadmap, tasks, explorations, ditched and prompts folders, `docs/requirements.md`, and one unseeded rule doc for each area, and returns `0`
+- [x] `(integration)` it records the repository's path under the project name in the home's `.msg-local.json` and keeps the entries already there; for a `<path>` that is a subfolder, or a linked worktree, the recorded path is the main repository; `msg where` in the repository then prints `<home>/<name>`
+- [x] `(integration)` it commits the project folder alone as `chore: add project <name>`, with the name and email of `home.yml` as author and committer; a staged change and an unstaged change elsewhere in the home are left as they were, and `.msg-local.json` is in no commit; when git refuses the commit, it returns `1` with git's own message, and the folder and the record stay
+- [x] `(integration)` it writes nothing into the repository: `git status --porcelain` there prints nothing afterwards, and no file in it is new or changed
+- [x] `(integration)` when the repository's `user.email` differs from the home's, and when it is not set, it returns `1` with one line that holds both, with `no email` for the one not set, and creates nothing
+- [x] `(integration)` it returns `1` with its line and creates nothing: outside a home; in a home whose `home.yml` holds no git name or no git email; for a path that does not exist; for a path that is in no git working tree; for a repository that is a home; for a repository already registered in this home or in another one, naming `<home>/<project>`; for a `<home>/<name>` that exists; for a `.msg-local.json` that cannot be parsed
+- [x] `(integration)` `--name` sets the project name, the default for a folder `My_App.js` is `my-app-js`, a name that does not fit and a missing `<path>` each return `2` with their line
+- [x] `(integration)` the output holds, in order, the `repository`, `shape … (inferred)` and `areas` lines, one `sign` line for each sign or `signs none`, a `skipped` line for a `package.json` that is not JSON, `rule docs empty`, the `created project` line, the `created` lines, the `recorded` and `committed` lines, and `next: cd <repository> && msg where`
+- [x] `(unit)` on a terminal and without `-y` the name is asked with the default filled in; with `--name` or `-y` nothing is asked
+- [x] `(read)` the usage text lists `msg add-repo <path>` and `--name <name>`
 
 ## References
 

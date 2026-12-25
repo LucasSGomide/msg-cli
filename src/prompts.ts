@@ -98,6 +98,10 @@ export async function askRemote(): Promise<string> {
   );
 }
 
+export function askProjectName(fallback: string): Promise<string> {
+  return askText('Name of the project?', fallback);
+}
+
 async function askText(message: string, initialValue?: string): Promise<string> {
   // Without a defaultValue, an empty answer comes back as undefined.
   return unwrap(await text({ message, initialValue, defaultValue: '' }));

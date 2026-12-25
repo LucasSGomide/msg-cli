@@ -11,7 +11,15 @@ import { join, resolve } from 'node:path';
 
 import { UsageError } from '../core/areas';
 import { git, mustGit, Refusal } from '../core/git';
-import { HOME_FILE, homesDir, isHome, readHome, renderHome } from '../core/homes';
+import {
+  committerEnv,
+  HOME_FILE,
+  homesDir,
+  isHome,
+  readCommittingHome,
+  renderHome,
+  type Committer,
+} from '../core/homes';
 import { PRE_PUSH_HOOK } from '../core/prePushHook';
 import { readSshHosts, resolveSshHost, type SshHost } from '../core/sshConfig';
 import {
@@ -38,9 +46,7 @@ export interface InitResult {
   readonly err: string[];
 }
 
-interface Identity {
-  readonly gitName: string;
-  readonly gitEmail: string;
+interface Identity extends Committer {
   readonly ssh?: SshHost;
 }
 
@@ -61,9 +67,7 @@ export async function init(givenName: string | undefined, flags: InitFlags): Pro
 
   const home = resolve(homesDir(), name);
   try {
-    const out = isHome(home)
-      ? adopt(home, name, flags.remote)
-      : await create(home, name, flags, ask);
+    const out = isHome(home) ? adopt(home, flags.remote) : await create(home, name, flags, ask);
     return { code: 0, out: [...out, ...hooksPathWarning(home), nextStep(home)], err: [] };
   } catch (error) {
     if (error instanceof Refusal) return { code: 1, out: [], err: [error.message] };
@@ -71,14 +75,8 @@ export async function init(givenName: string | undefined, flags: InitFlags): Pro
   }
 }
 
-function adopt(home: string, name: string, address: string | undefined): string[] {
-  const { gitName, gitEmail, sshHost } = readHome(home);
-  const missing = (field: string) =>
-    new Refusal(
-      `error: ${join(home, HOME_FILE)} holds no git ${field} — add git.${field} to it and run msg init ${name} again`,
-    );
-  if (gitName === undefined) throw missing('name');
-  if (gitEmail === undefined) throw missing('email');
+function adopt(home: string, address: string | undefined): string[] {
+  const { gitName, gitEmail, sshHost } = readCommittingHome(home);
   const ssh = sshHost === undefined ? undefined : resolveSshHost(sshHost, OR_NO_ALIAS);
   const remote = address === undefined ? undefined : checkRemote(address, ssh);
   return [
@@ -116,13 +114,7 @@ async function create(
   writeFileSync(join(home, '.gitignore'), `${IGNORED.join('\n')}\n`);
   const message = `chore: create home ${name}`;
   mustGit(home, ['add', HOME_FILE, '.gitignore']);
-  // The environment wins over author.* and committer.* settings, and over its own old values.
-  mustGit(home, ['commit', '--quiet', '--message', message], {
-    GIT_AUTHOR_NAME: identity.gitName,
-    GIT_AUTHOR_EMAIL: identity.gitEmail,
-    GIT_COMMITTER_NAME: identity.gitName,
-    GIT_COMMITTER_EMAIL: identity.gitEmail,
-  });
+  mustGit(home, ['commit', '--quiet', '--message', message], committerEnv(identity));
   return [
     `created home ${home}`,
     ...setUp,

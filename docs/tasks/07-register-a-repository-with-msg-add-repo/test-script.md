@@ -30,6 +30,19 @@ Every step runs in one shell, started at the repository root.
 - [x] Run `npx vitest run test/unit/core.test.ts -t inferProject` — exits 0 and every test that runs passes: each builds a repository in a temporary folder and reads its shape, auth, signs and skipped files.
 - [x] Run `grep -rn detectShape $REPO/src $REPO/test` — prints nothing and exits 1.
 
+## 03 — Register a repository with msg add-repo
+
+- [x] Run `node $REPO/dist/cli.js init acme --git-name Ada --git-email ada@work.example -y` — exits 0 and ends with `next: cd <$MSG_HOMES>/acme && msg add-repo <path>`.
+- [x] Make a repository: `mkdir -p $T/code/My_Shop.js/src && cd $T/code/My_Shop.js && git init -q && git config user.name Ada && printf '{"dependencies":{"express":"5"}}' > package.json && touch src/index.js && git add . && git -c user.email=ada@work.example commit -qm first; cd $REPO` — exits 0.
+- [x] Run `(cd $MSG_HOMES/acme; node $REPO/dist/cli.js add-repo $T/code/My_Shop.js -y); ls $MSG_HOMES/acme` — prints `error: <$T>/code/My_Shop.js commits as no email, the home acme commits as ada@work.example — register it in a home with that email, or set user.email in the repository`, and lists no file but `home.yml`.
+- [x] Run `git -C $T/code/My_Shop.js config user.email ada@me.example; (cd $MSG_HOMES/acme; node $REPO/dist/cli.js add-repo $T/code/My_Shop.js -y); ls $MSG_HOMES/acme` — prints the same line with `commits as ada@me.example`, and lists no file but `home.yml`.
+- [x] Run `git -C $T/code/My_Shop.js config user.email ada@work.example; touch $MSG_HOMES/acme/draft.md; git -C $MSG_HOMES/acme add draft.md; (cd $MSG_HOMES/acme; node $REPO/dist/cli.js add-repo $T/code/My_Shop.js/src -y)` — exits 0 and prints `repository <$T>/code/My_Shop.js`, `shape api (inferred)`, `areas Back-end, API stack, Naming`, `sign api: express in package.json`, `rule docs empty`, `created project <$MSG_HOMES>/acme/my-shop-js`, the `created` lines, `recorded <$T>/code/My_Shop.js in .msg-local.json`, `committed chore: add project my-shop-js` and `next: cd <$T>/code/My_Shop.js && msg where`.
+- [x] Run `(cd $T/code/My_Shop.js; node $REPO/dist/cli.js where; git status --porcelain)` — prints `<$MSG_HOMES>/acme/my-shop-js` and nothing else.
+- [x] Run `git -C $MSG_HOMES/acme show --stat --format='%s %ae %ce'; git -C $MSG_HOMES/acme status --porcelain` — the commit is `chore: add project my-shop-js ada@work.example ada@work.example` and holds only files under `my-shop-js/`; the status prints only `A  draft.md`.
+- [x] Run `(cd $MSG_HOMES/acme; node $REPO/dist/cli.js add-repo $T/code/My_Shop.js --name again -y)` — exits 1 with `error: <$T>/code/My_Shop.js is already registered as acme/my-shop-js — run msg where in it to see its folder`.
+- [x] Run `(cd $MSG_HOMES/acme; node $REPO/dist/cli.js add-repo)` — exits 2 with `error: add-repo needs a path — msg add-repo <path>`.
+- [x] Run `node $REPO/dist/cli.js --help` — the usage has a `msg add-repo <path>` line and `--name <name>` under `Options for add-repo`.
+
 ## Teardown
 
 - [x] Run `rm -rf "$T"` — `ls "$T"` then finds no such folder.

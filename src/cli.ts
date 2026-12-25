@@ -2,6 +2,7 @@ import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { addRepo } from './commands/add-repo';
 import { check } from './commands/check';
 import { homes } from './commands/homes';
 import { init } from './commands/init';
@@ -21,6 +22,7 @@ const OPTIONS = {
   'git-email': { type: 'string' },
   'ssh-host': { type: 'string' },
   remote: { type: 'string' },
+  name: { type: 'string' },
   yes: { type: 'boolean', short: 'y' },
 } as const;
 
@@ -44,6 +46,8 @@ export async function run(argv: string[]): Promise<ExitCode> {
     });
 
     switch (command) {
+      case 'add-repo':
+        return emit(await addRepo(positionals[0], { name: values.name, yes: values.yes }));
       case 'check':
         return emit(check(resolveRoot(values.root)));
       case 'homes':
