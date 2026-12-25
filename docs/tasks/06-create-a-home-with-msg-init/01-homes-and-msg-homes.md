@@ -27,14 +27,14 @@ It is its own slice because it can be built and checked with homes written by ha
 
 ## Acceptance criteria
 
-- [ ] `(unit)` `homesDir()` is `$MSG_HOMES` when that is set, and `msg` under the home directory when it is not set or empty
-- [ ] `(unit)` `listHomes()` gives only the direct children that hold `home.yml`, sorted by name, and nothing when the homes folder does not exist
-- [ ] `(unit)` `findCurrentHome` from a folder deep inside a home gives that home, and nothing from a folder outside every home
-- [ ] `(unit)` what `renderHome` writes, `readHome` reads back: name, git name, email and alias; without an alias the file has no `sshHost` line
-- [ ] `(integration)` `msg homes` with two homes prints, for each, its name, folder, email, alias or `none`, and remote or `local only`, and returns `0`; the remote is the stored address even when a rewrite rule covers it; a `home.yml` with no name or no email prints the folder's name and `not set`
-- [ ] `(integration)` a project's line shows its recorded path, adds `missing` when the path is gone, and says `not registered on this machine` when none is recorded, or when `.msg-local.json` is absent or cannot be parsed; a home with no project prints `projects  none`
-- [ ] `(integration)` with no home, `msg homes` prints `no home in <homes folder> — create one with msg init <name>` and returns `0`
-- [ ] `(read)` the usage text lists `msg homes`
+- [x] `(unit)` `homesDir()` is `$MSG_HOMES` when that is set, and `msg` under the home directory when it is not set or empty
+- [x] `(unit)` `listHomes()` gives only the direct children that hold `home.yml`, sorted by name, and nothing when the homes folder does not exist
+- [x] `(unit)` `findCurrentHome` from a folder deep inside a home gives that home, and nothing from a folder outside every home
+- [x] `(unit)` what `renderHome` writes, `readHome` reads back: name, git name, email and alias; without an alias the file has no `sshHost` line
+- [x] `(integration)` `msg homes` with two homes prints, for each, its name, folder, email, alias or `none`, and remote or `local only`, and returns `0`; the remote is the stored address even when a rewrite rule covers it; a `home.yml` with no name or no email prints the folder's name and `not set`
+- [x] `(integration)` a project's line shows its recorded path, adds `missing` when the path is gone, and says `not registered on this machine` when none is recorded, or when `.msg-local.json` is absent or cannot be parsed; a home with no project prints `projects  none`
+- [x] `(integration)` with no home, `msg homes` prints `no home in <homes folder> — create one with msg init <name>` and returns `0`
+- [x] `(read)` the usage text lists `msg homes`
 
 ## References
 

@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { check } from './commands/check';
+import { homes } from './commands/homes';
 import { UsageError } from './core/areas';
 import { isCancellation } from './prompts';
 import { USAGE } from './usage';
@@ -37,6 +38,8 @@ export async function run(argv: string[]): Promise<ExitCode> {
     switch (command) {
       case 'check':
         return emit(check(resolveRoot(values.root)));
+      case 'homes':
+        return emit(homes());
       default:
         process.stderr.write(`error: unknown command \`${command}\`\n\n${USAGE}`);
         return 2;

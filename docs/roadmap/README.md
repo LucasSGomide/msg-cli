@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [06](06-create-a-home-with-msg-init/README.md) | Create a home with msg init | 8 | 05 | not-started |
+| [06](06-create-a-home-with-msg-init/README.md) | Create a home with msg init | 8 | 05 | in-progress |
 
 ## Blocked
 

@@ -1,0 +1,21 @@
+# 06 — Test script
+
+Every step runs in one shell, started at the repository root.
+
+## Setup
+
+- [x] Run `export REPO=$PWD T=$(mktemp -d); export HOME=$T/user MSG_HOMES=$T/homes GIT_CONFIG_GLOBAL=$T/gitconfig GIT_CONFIG_NOSYSTEM=1; mkdir -p "$HOME"; echo "$MSG_HOMES"` — prints `homes` inside a new temporary folder.
+- [x] Run `npm run build` — exits 0.
+
+## 01 — Find homes and list them with msg homes
+
+- [x] Run `node $REPO/dist/cli.js homes` — prints `no home in <$MSG_HOMES> — create one with msg init <name>` and exits 0.
+- [x] Write two homes by hand: `mkdir -p $MSG_HOMES/work $MSG_HOMES/mine && git init -q $MSG_HOMES/work && git init -q $MSG_HOMES/mine && printf 'name: work\n\ngit:\n  name: Ada\n  email: ada@work.example\n  sshHost: github-work\n' > $MSG_HOMES/work/home.yml && printf 'name: mine\n\ngit:\n  name: Ada\n  email: ada@me.example\n' > $MSG_HOMES/mine/home.yml && git -C $MSG_HOMES/work remote add origin git@github.com:acme/plans.git && git -C $MSG_HOMES/work config url.git@github-work:.insteadOf git@github.com:` — exits 0.
+- [x] Run `node $REPO/dist/cli.js homes` — lists `mine` then `work`, each with its folder under `$MSG_HOMES` and `projects  none`; `mine` shows `ada@me.example`, alias `none`, remote `local only`; `work` shows `ada@work.example`, alias `github-work`, remote `git@github.com:acme/plans.git`.
+- [x] Add three projects: `mkdir -p $MSG_HOMES/work/web $MSG_HOMES/work/api $MSG_HOMES/work/cli $T/code/web && touch $MSG_HOMES/work/web/project.yml $MSG_HOMES/work/api/project.yml $MSG_HOMES/work/cli/project.yml && printf '{"projects":{"web":{"path":"%s"},"api":{"path":"%s"}}}\n' $T/code/web $T/code/gone > $MSG_HOMES/work/.msg-local.json` — exits 0.
+- [x] Run `node $REPO/dist/cli.js homes` — under `work`, `api` shows `<$T>/code/gone  missing`, `cli` shows `not registered on this machine`, `web` shows `<$T>/code/web`.
+- [x] Run `node $REPO/dist/cli.js --help` — the usage has a `msg homes` line.
+
+## Teardown
+
+- [x] Run `rm -rf "$T"` — `ls "$T"` then finds no such folder.

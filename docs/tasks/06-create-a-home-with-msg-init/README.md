@@ -6,7 +6,7 @@ The parts that stand alone come first: what a home is and how to list homes, and
 
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
-| [01](01-homes-and-msg-homes.md) | Find homes and list them with msg homes | back-end | — | 0/8 | not-started |
+| [01](01-homes-and-msg-homes.md) | Find homes and list them with msg homes | back-end | — | 8/8 | done |
 | [02](02-the-pre-push-check.md) | The pre-push check | back-end | — | 0/10 | not-started |
 | [03](03-msg-init-creates-and-adopts-a-home.md) | msg init creates and adopts a home | back-end | 01, 02 | 0/10 | not-started |
 | [04](04-the-ssh-alias.md) | Pick the SSH alias of a home | back-end | 03 | 0/8 | not-started |
