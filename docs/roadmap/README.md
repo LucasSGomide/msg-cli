@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 08.** 07 put projects into a home and built the lookup that finds a project from the code. 08 runs the sync engine and the check of `project.yml` against that project, so a repository that holds no msg files can still keep its plan in step. 09 then lists what was left half done.
+**Next up: 09.** 08 runs sync and check against the project in a home. 09 is the last item of this round: with acceptance no longer gated at the merge, `msg status` lists the tasks that were left half accepted.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [09](09-list-what-is-half-done-with-msg-status/README.md) | List what is half done with msg status | 3 | 08 | not-started |
 
 ## Blocked
 
