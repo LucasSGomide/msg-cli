@@ -36,6 +36,11 @@ Uses the home, the repository and the worktree made in the steps of 01.
 - [x] Run `mkdir $T/loose && cp $MSG_HOMES/acme/shop/project.yml $T/loose && (cd $T/loose; node $REPO/dist/cli.js check)` — exits 1 with `error: <$T>/loose is not in a git repository — cd into a registered repository, or into a project folder of a home`, and prints no report.
 - [x] Run `(cd $T; node $REPO/dist/cli.js --help)` — the `msg check [--root <dir>]` line says it reports on the `project.yml` of the project the working folder belongs to.
 
+## 03 — Describe sync and check in the README
+
+- [x] Run `grep -nF 'make roadmap-sync' "$REPO/README.md"; echo $?` — prints `1` and no line before it.
+- [x] Run `grep -nF 'msg sync [--check] [--root <dir>]' "$REPO/README.md"; echo $?` — prints the Commands line `msg sync [--check] [--root <dir>]` and the paragraph line that starts with it, then `0`.
+
 ## Teardown
 
 - [x] Run `rm -rf "$T"` — `ls "$T"` then finds no such folder.

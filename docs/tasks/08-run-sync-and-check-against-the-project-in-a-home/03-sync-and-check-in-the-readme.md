@@ -28,11 +28,11 @@ It is its own slice because it changes a document only, and because it is writte
 
 ## Acceptance criteria
 
-- [ ] `(read)` "Commands" in `README.md` lists `msg sync [--check] [--root <dir>]` and `msg check [--root <dir>]`
-- [ ] `(read)` `README.md` says that `msg sync` rewrites the tables and statuses of the current project's planning docs and commits nothing, and that `msg sync --check` writes nothing and exits `1` when something is stale or the docs have a problem
-- [ ] `(read)` step 4 of "The workflow" in `README.md` names `msg sync`, and no sentence tells the reader to run `make roadmap-sync`
-- [ ] `(read)` `README.md` says that `msg check` reports on the `project.yml` of the current project, and no sentence still says it works on the folder it is run in
-- [ ] `(read)` `README.md` says that the three commands find the project from a registered repository, a worktree of it or a project folder of a home, and that `--root` stands in for the working folder
+- [x] `(read)` "Commands" in `README.md` lists `msg sync [--check] [--root <dir>]` and `msg check [--root <dir>]`
+- [x] `(read)` `README.md` says that `msg sync` rewrites the tables and statuses of the current project's planning docs and commits nothing, and that `msg sync --check` writes nothing and exits `1` when something is stale or the docs have a problem
+- [x] `(read)` step 4 of "The workflow" in `README.md` names `msg sync`, and no sentence tells the reader to run `make roadmap-sync`
+- [x] `(read)` `README.md` says that `msg check` reports on the `project.yml` of the current project, and no sentence still says it works on the folder it is run in
+- [x] `(read)` `README.md` says that the three commands find the project from a registered repository, a worktree of it or a project folder of a home, and that `--root` stands in for the working folder
 
 ## References
 

@@ -17,13 +17,15 @@ msg set-remote <address>
 msg add-repo <path> [--name <name>] [--new | --existing] [--shape <api|web|both|docs-only>] [--auth | --no-auth] [--seed | --no-seed] [-y]
 msg homes
 msg where [--root <dir>]
+msg sync [--check] [--root <dir>]
 msg -h, --help
 msg -v, --version
 ```
 
-`msg check` verifies that every path named in `project.yml` exists, and prints
-the `autopilot` settings in force. `--root` picks the project; it defaults to the
-current folder.
+`msg check` reports on the `project.yml` of the current project, found as
+[Projects](#projects) describes. It verifies that every path named in it exists,
+and prints the `autopilot` settings in force. `--root` stands in for the working
+folder.
 
 `msg init <name>` creates a home, the planning repository described under
 [Homes](#homes), or sets one up again when it was cloned. Its options are
@@ -41,6 +43,10 @@ remote and projects of each.
 `msg where [--root <dir>]` prints the folder of the project you are in, as
 described under [Projects](#projects). `--root` picks the folder to start from;
 it defaults to the current folder.
+
+`msg sync [--check] [--root <dir>]` recomputes the tables and derived statuses of
+the current project's planning docs, as described under [Projects](#projects).
+With `--check` it writes nothing and only reports what is stale.
 
 ## Homes
 
@@ -135,6 +141,14 @@ defaults to the current folder. From inside the repository, from a worktree of i
 or from the project folder in the home, it prints that project's folder. A
 repository that is not registered is refused, with the command that registers it.
 
+`msg sync`, `msg sync --check` and `msg check` act on the current project, found
+the way `msg where` finds it: from inside its registered repository or a worktree
+of it, or from its folder in a home. `--root <dir>` stands in for the current
+folder. `msg sync` rewrites the tables and derived statuses of the project's
+planning docs and commits nothing, so the rewritten files are yours to commit.
+`msg sync --check` writes nothing, and exits `1` when a table is stale or the
+docs have a problem.
+
 ## The workflow
 
 Claude invokes skills as `/msg-*`; Codex invokes them as `$msg-*`. For example:
@@ -146,7 +160,7 @@ Claude invokes skills as `/msg-*`; Codex invokes them as `$msg-*`. For example:
    its tests.
 3. `/msg-roadmap-task-review` or `$msg-roadmap-task-review` audits the breakdown
    against its parent item.
-4. `make roadmap-sync` recomputes every derived status and table from the docs.
+4. `msg sync` recomputes every derived status and table from the docs.
 
 The engine is the only thing that writes tables; humans and skills write prose and
 tick checkboxes. That split is what keeps the derived state real.

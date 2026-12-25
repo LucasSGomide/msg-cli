@@ -1,6 +1,6 @@
 # 08 — Run sync and check against the project in a home
 
-**Depends on:** 07 · **Status:** in-progress · **Estimate:** 3
+**Depends on:** 07 · **Status:** done · **Estimate:** 3
 
 ## Context
 
