@@ -5,9 +5,8 @@ import { join } from 'node:path';
 // never disagree about what a manifest says.
 import { parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
 import { readAutopilot } from '../core/autopilot';
-import { getHarness, type Harness } from '../core/harness';
+import type { Harness } from '../core/harness';
 import { MANIFEST, readRecordedHarnesses, readRecordedVersion } from '../core/manifest';
-import { ROLES } from '../core/templates';
 import { TIERS } from '../core/tiers';
 import { readVersion } from '../version';
 
@@ -24,16 +23,15 @@ export function check(root: string): CheckResult {
   const manifest = join(root, MANIFEST);
 
   if (!existsSync(manifest)) {
-    err.push(`error: no ${MANIFEST} — run \`msg init\``);
+    err.push(
+      `error: no ${MANIFEST} in ${root} — run msg check from a folder that holds one, or pass --root <dir>`,
+    );
     return { code: 1, out, err };
   }
 
   const text = readFileSync(manifest, 'utf8');
   const raw = parseSimpleYaml(text.replace(/\r\n?/g, '\n')) as Map<string, unknown>;
 
-  // Printed before anything else because `uninstall` refuses on a version
-  // mismatch, and this is how a user finds the version to run without opening
-  // the manifest.
   const { recorded } = readRecordedVersion(text, readVersion());
   out.push(`  msg_version -> ${recorded ?? 'not recorded'}`);
 
@@ -55,8 +53,6 @@ export function check(root: string): CheckResult {
     if (!ok) missing.push(`requirementsFile -> ${requirementsFile}`);
   }
 
-  // The role agents are not manifest paths, but msg-autopilot spawns them by
-  // name, so one gone missing breaks a run as surely as a missing doc.
   let harnesses: ReturnType<typeof readRecordedHarnesses> = [];
   try {
     harnesses = readRecordedHarnesses(text);
@@ -64,30 +60,15 @@ export function check(root: string): CheckResult {
     err.push(`error: ${(error as Error).message}`);
     return { code: 1, out, err };
   }
-  const missingAgents: string[] = [];
-  for (const harness of harnesses) {
-    for (const role of ROLES) {
-      const path = getHarness(harness).agentPath(role);
-      const ok = existsSync(join(root, path));
-      out.push(`  agents.${role} -> ${path}  ${ok ? 'ok' : 'MISSING'}`);
-      if (!ok) missingAgents.push(path);
-    }
-  }
-
   const autopilot = reportAutopilot(text, harnesses);
   out.push(...autopilot.lines);
 
-  if (missing.length || missingAgents.length || autopilot.errors.length) {
+  if (missing.length || autopilot.errors.length) {
     if (autopilot.errors.length) {
       err.push(`\nthe \`autopilot\` block in ${MANIFEST} cannot be read:`);
       for (const error of autopilot.errors) err.push(`  ${error}`);
     }
     if (missing.length) err.push(`\n${missing.length} path(s) in ${MANIFEST} point at nothing.`);
-    if (missingAgents.length) {
-      err.push(
-        `\n${missingAgents.length} role agent(s) are missing — run \`msg init\` to restore them.`,
-      );
-    }
     return { code: 1, out, err };
   }
 

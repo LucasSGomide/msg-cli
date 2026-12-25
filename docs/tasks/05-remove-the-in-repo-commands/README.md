@@ -7,7 +7,7 @@ The tests that prove what the template files say are freed from the installer fi
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
 | [01](01-template-tests-read-the-templates.md) | Template tests read the templates directly | back-end | — | 9/9 | done |
-| [02](02-check-without-role-agents.md) | Check without the role agents and the installer advice | back-end | — | 0/5 | not-started |
+| [02](02-check-without-role-agents.md) | Check without the role agents and the installer advice | back-end | — | 5/5 | done |
 | [03](03-remove-update-uninstall-add-area-migrate.md) | Remove update, uninstall, add-area and migrate-roadmap | back-end | 02 | 0/6 | not-started |
 | [04](04-remove-init-and-the-harness-layer.md) | Remove init and the harness layer | back-end | 01, 03 | 0/10 | not-started |
 | [05](05-version-and-readme.md) | Version 0.3.0 and a README for what is left | back-end | 04 | 0/5 | not-started |

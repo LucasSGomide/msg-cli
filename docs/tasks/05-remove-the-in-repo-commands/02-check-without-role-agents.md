@@ -26,11 +26,11 @@ It is its own slice because the command must stop using the code of the installe
 
 ## Acceptance criteria
 
-- [ ] `(integration)` `check` on a project whose role agent files were deleted prints no line that starts with `  agents.`, prints `project.yml is consistent` and returns `0`
-- [ ] `(integration)` `check` on a folder with no `project.yml` puts exactly `error: no project.yml in <root> — run msg check from a folder that holds one, or pass --root <dir>` on stderr, prints nothing on stdout and returns `1`
-- [ ] `(integration)` `check` on a project with a path that points at nothing still prints that path with `MISSING` and returns `1`
-- [ ] `(integration)` `check` on a project whose manifest records `harnesses: [claude, codex]` prints the `autopilot.claude.<tier>` and the `autopilot.codex.<tier>` lines
-- [ ] `(read)` `src/commands/check.ts` imports neither `getHarness` nor `ROLES`, and no text in it names `msg init` or `uninstall`
+- [x] `(integration)` `check` on a project whose role agent files were deleted prints no line that starts with `  agents.`, prints `project.yml is consistent` and returns `0`
+- [x] `(integration)` `check` on a folder with no `project.yml` puts exactly `error: no project.yml in <root> — run msg check from a folder that holds one, or pass --root <dir>` on stderr, prints nothing on stdout and returns `1`
+- [x] `(integration)` `check` on a project with a path that points at nothing still prints that path with `MISSING` and returns `1`
+- [x] `(integration)` `check` on a project whose manifest records `harnesses: [claude, codex]` prints the `autopilot.claude.<tier>` and the `autopilot.codex.<tier>` lines
+- [x] `(read)` `src/commands/check.ts` imports neither `getHarness` nor `ROLES`, and no text in it names `msg init` or `uninstall`
 
 ## References
 

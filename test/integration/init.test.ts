@@ -19,6 +19,7 @@ import { check } from '../../src/commands/check';
 import { init } from '../../src/commands/init';
 import { AREAS } from '../../src/core/areas';
 import { readDocTemplate } from '../../src/core/templates';
+import { TIERS } from '../../src/core/tiers';
 
 const VERSION = '9.9.9';
 const dirs: string[] = [];
@@ -469,10 +470,14 @@ describe('check', () => {
   });
 
   it('fails when there is no manifest at all', () => {
-    const result = check(project());
+    const root = project();
+
+    const result = check(root);
     expect(result.code).toBe(1);
-    expect(result.err.join('\n')).toContain('no project.yml');
-    expect(result.err.join('\n')).toContain('run `msg init`');
+    expect(result.out).toEqual([]);
+    expect(result.err).toEqual([
+      `error: no project.yml in ${root} — run msg check from a folder that holds one, or pass --root <dir>`,
+    ]);
   });
 
   // `uninstall` refuses on a version mismatch, so the recorded version has to be
@@ -505,31 +510,25 @@ describe('check', () => {
     expect(check(root).out).toContain('  msg_version -> not recorded');
   });
 
-  it('reports every role agent of every recorded harness', async () => {
+  it('passes a project whose role agent files were deleted, without listing them', async () => {
     const root = project();
-    await init({ root, harness: 'claude,codex', shape: 'docs-only', seed: false }, VERSION);
+    await init({ root, shape: 'docs-only', seed: false }, VERSION);
+    rmSync(join(root, '.claude/agents'), { recursive: true });
 
     const result = check(root);
     expect(result.code).toBe(0);
-    expect(result.out).toContain(
-      '  agents.msg-implementer -> .claude/agents/msg-implementer.md  ok',
-    );
-    expect(result.out).toContain(
-      '  agents.msg-implementer -> .codex/agents/msg-implementer.toml  ok',
-    );
+    expect(result.out.filter((line) => line.startsWith('  agents.'))).toEqual([]);
+    expect(result.out).toContain('  project.yml is consistent');
   });
 
-  it('fails and names a role agent that went missing', async () => {
+  it('prints the autopilot models of every recorded harness', async () => {
     const root = project();
-    await init({ root, shape: 'docs-only', seed: false }, VERSION);
-    rmSync(join(root, '.claude/agents/msg-verifier.md'));
+    await init({ root, harness: 'claude,codex', shape: 'docs-only', seed: false }, VERSION);
 
-    const result = check(root);
-    expect(result.code).toBe(1);
-    expect(result.out).toContain(
-      '  agents.msg-verifier -> .claude/agents/msg-verifier.md  MISSING',
-    );
-    expect(result.err.join('\n')).toContain('run `msg init` to restore them');
+    const out = check(root).out.join('\n');
+    for (const harness of ['claude', 'codex']) {
+      for (const tier of TIERS) expect(out).toContain(`  autopilot.${harness}.${tier} -> `);
+    }
   });
 });
 
