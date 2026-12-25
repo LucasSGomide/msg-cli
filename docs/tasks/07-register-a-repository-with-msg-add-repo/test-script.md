@@ -25,6 +25,11 @@ Every step runs in one shell, started at the repository root.
 - [x] Run `git init -q --separate-git-dir $T/store $T/code/separate && mkdir $T/code/separate/src $MSG_HOMES/mine/separate && touch $MSG_HOMES/mine/separate/project.yml && printf '{"projects":{"separate":{"path":"%s"}}}\n' $T/code/separate > $MSG_HOMES/mine/.msg-local.json; node $REPO/dist/cli.js where --root $T/code/separate/src` — prints `<$MSG_HOMES>/mine/separate` and exits 0.
 - [x] Run `node $REPO/dist/cli.js --help` — the usage has a `msg where [--root <dir>]` line.
 
+## 02 — Infer the shape and areas of a repository
+
+- [x] Run `npx vitest run test/unit/core.test.ts -t inferProject` — exits 0 and every test that runs passes: each builds a repository in a temporary folder and reads its shape, auth, signs and skipped files.
+- [x] Run `grep -rn detectShape $REPO/src $REPO/test` — prints nothing and exits 1.
+
 ## Teardown
 
 - [x] Run `rm -rf "$T"` — `ls "$T"` then finds no such folder.

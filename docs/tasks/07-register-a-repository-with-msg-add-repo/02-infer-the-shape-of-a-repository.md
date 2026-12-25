@@ -31,13 +31,13 @@ It is its own slice because it reads a folder and returns a value. It needs no h
 
 ## Acceptance criteria
 
-- [ ] `(unit)` a server framework in the `dependencies` of the root `package.json` gives `api`, a front-end framework in its `devDependencies` gives `web`, both give `both`, and a repository with neither gives `docs-only`
-- [ ] `(unit)` a framework in the `package.json` of a direct child of `apps/`, `packages/` or `libs/` counts, and one a level deeper does not
-- [ ] `(unit)` each of `apps/api`, `packages/api` and `src/main.ts` alone gives `api`, and each of `apps/web`, `packages/web` and `index.html` alone gives `web`
-- [ ] `(unit)` auth is included when the shape has it and a sign-in library is found, a package under `@clerk/` or `@auth0/` included; it is not included without one, nor for `docs-only`
-- [ ] `(unit)` the signs name the kind and the place of each match, such as `api` with `express in package.json` and `web` with `the path apps/web`, in the order found, and hold no auth sign for `docs-only`
-- [ ] `(unit)` a `package.json` that is not JSON is skipped, its relative path is returned, and the other files still decide the shape
-- [ ] `(read)` the lists of frameworks, sign-in libraries and paths are constants in `src/core/shapes.ts` and appear nowhere else under `src/`, and `detectShape` is gone
+- [x] `(unit)` a server framework in the `dependencies` of the root `package.json` gives `api`, a front-end framework in its `devDependencies` gives `web`, both give `both`, and a repository with neither gives `docs-only`
+- [x] `(unit)` a framework in the `package.json` of a direct child of `apps/`, `packages/` or `libs/` counts, and one a level deeper does not
+- [x] `(unit)` each of `apps/api`, `packages/api` and `src/main.ts` alone gives `api`, and each of `apps/web`, `packages/web` and `index.html` alone gives `web`
+- [x] `(unit)` auth is included when the shape has it and a sign-in library is found, a package under `@clerk/` or `@auth0/` included; it is not included without one, nor for `docs-only`
+- [x] `(unit)` the signs name the kind and the place of each match, such as `api` with `express in package.json` and `web` with `the path apps/web`, in the order found, and hold no auth sign for `docs-only`
+- [x] `(unit)` a `package.json` that is not JSON is skipped, its relative path is returned, and the other files still decide the shape
+- [x] `(read)` the lists of frameworks, sign-in libraries and paths are constants in `src/core/shapes.ts` and appear nowhere else under `src/`, and `detectShape` is gone
 
 ## References
 

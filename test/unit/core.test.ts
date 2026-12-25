@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -8,7 +8,7 @@ import { AREA_SLUGS, parseAreas, UsageError } from '../../src/core/areas';
 import { readRecordedHarnesses, renderManifest } from '../../src/core/manifest';
 import {
   areasForShape,
-  detectShape,
+  inferProject,
   isShape,
   SHAPE_NAMES,
   supportsAuth,
@@ -88,28 +88,92 @@ describe('shapes', () => {
   });
 });
 
-describe('detectShape', () => {
-  it('reads a monorepo with both packages as both', () => {
-    const root = tempDir();
-    mkdirSync(join(root, 'packages', 'api'), { recursive: true });
-    mkdirSync(join(root, 'packages', 'web'), { recursive: true });
-    expect(detectShape(root)).toBe('both');
+function repository(files: Record<string, unknown>): string {
+  const root = tempDir();
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    const text = typeof content === 'string' ? content : JSON.stringify(content);
+    writeFileSync(join(root, path), text, 'utf8');
+  }
+  return root;
+}
+
+const uses = (...names: string[]) => ({
+  dependencies: Object.fromEntries(names.map((name) => [name, '1.0.0'])),
+});
+
+describe('inferProject', () => {
+  it('reads the shape from the dependencies of the root package.json', () => {
+    const shapeOf = (manifest: object) =>
+      inferProject(repository({ 'package.json': manifest })).shape;
+    expect(shapeOf(uses('express'))).toBe('api');
+    expect(shapeOf({ devDependencies: { react: '1.0.0' } })).toBe('web');
+    expect(shapeOf({ ...uses('express'), devDependencies: { react: '1.0.0' } })).toBe('both');
+    expect(shapeOf(uses('zod'))).toBe('docs-only');
   });
 
-  it('reads an api-only package layout as api', () => {
-    const root = tempDir();
-    mkdirSync(join(root, 'packages', 'api'), { recursive: true });
-    expect(detectShape(root)).toBe('api');
+  it('reads one level into apps, packages and libs, and no deeper', () => {
+    for (const parent of ['apps', 'packages', 'libs']) {
+      const child = repository({ [`${parent}/one/package.json`]: uses('koa') });
+      expect(inferProject(child).shape, parent).toBe('api');
+      const deeper = repository({ [`${parent}/one/two/package.json`]: uses('koa') });
+      expect(inferProject(deeper).shape, parent).toBe('docs-only');
+    }
   });
 
-  it('reads an index.html as web', () => {
+  it.each([
+    ['apps/api', 'api'],
+    ['packages/api', 'api'],
+    ['src/main.ts', 'api'],
+    ['apps/web', 'web'],
+    ['packages/web', 'web'],
+    ['index.html', 'web'],
+  ])('reads the path %s alone as %s', (path, shape) => {
     const root = tempDir();
-    writeFileSync(join(root, 'index.html'), '', 'utf8');
-    expect(detectShape(root)).toBe('web');
+    if (path.includes('.')) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), '', 'utf8');
+    } else {
+      mkdirSync(join(root, path), { recursive: true });
+    }
+    expect(inferProject(root).shape).toBe(shape);
   });
 
-  it('falls back to docs-only for an empty directory', () => {
-    expect(detectShape(tempDir())).toBe('docs-only');
+  it('includes auth only for a shape that has it and a sign-in library', () => {
+    const authOf = (...names: string[]) =>
+      inferProject(repository({ 'package.json': uses(...names) })).auth;
+    expect(authOf('express', 'passport')).toBe(true);
+    expect(authOf('next', '@clerk/nextjs')).toBe(true);
+    expect(authOf('react', '@auth0/auth0-react')).toBe(true);
+    expect(authOf('express')).toBe(false);
+    expect(authOf('passport')).toBe(false);
+  });
+
+  it('lists each match as a sign, in the order found', () => {
+    const root = repository({
+      'package.json': uses('jose', 'express'),
+      'apps/web/package.json': uses('vue'),
+      'packages/b/package.json': uses('fastify'),
+      'packages/a/package.json': uses('hono'),
+    });
+    expect(inferProject(root).signs).toEqual([
+      { kind: 'auth', where: 'jose in package.json' },
+      { kind: 'api', where: 'express in package.json' },
+      { kind: 'web', where: 'vue in apps/web/package.json' },
+      { kind: 'api', where: 'hono in packages/a/package.json' },
+      { kind: 'api', where: 'fastify in packages/b/package.json' },
+      { kind: 'web', where: 'the path apps/web' },
+    ]);
+    const signInOnly = repository({ 'package.json': uses('passport') });
+    expect(inferProject(signInOnly).signs).toEqual([]);
+  });
+
+  it('skips a package.json that is not JSON and reads the others', () => {
+    const root = repository({
+      'package.json': '{ not json',
+      'apps/server/package.json': uses('express'),
+    });
+    expect(inferProject(root)).toMatchObject({ shape: 'api', skipped: ['package.json'] });
   });
 });
 
