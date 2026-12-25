@@ -1,6 +1,6 @@
 # 09 — List what is half done with msg status
 
-**Depends on:** 08 · **Status:** not-started · **Estimate:** 3
+**Depends on:** 08 · **Status:** in-progress · **Estimate:** 3
 
 ## Context
 

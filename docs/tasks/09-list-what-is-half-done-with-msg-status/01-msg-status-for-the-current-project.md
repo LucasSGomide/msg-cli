@@ -32,16 +32,16 @@ This is its own slice because the mode that covers every home, which comes next,
 
 ## Acceptance criteria
 
-- [ ] `(integration)` in a registered repository whose project has a task file with three of five acceptance boxes ticked, `msg status` prints that file's path relative to the project folder followed by `3/5`, and returns `0`
-- [ ] `(integration)` a task file with no box ticked and a task file with every box ticked are not listed
-- [ ] `(integration)` a ticked or unticked box above the `## Acceptance criteria` heading of a task file does not change its count
-- [ ] `(integration)` a `test-script.md` with two unticked steps is listed with its path and `2 open`, after the task files of its folder and before those of the next item's folder, and one with every step ticked is not listed
-- [ ] `(integration)` with nothing half done, also when the project has no tasks folder, it prints `nothing half done in <project name>` and returns `0`
-- [ ] `(integration)` run in a linked worktree of the repository, run inside the project folder of a home, and run elsewhere with `--root <a folder of the repository>`, it lists the same lines as from the repository
-- [ ] `(integration)` in a git repository that no home has registered it returns `1` with the `error:` line of finding the current project and prints nothing on standard output
-- [ ] `(integration)` when a roadmap item of the project has a status the engine does not know, it prints `cannot read the docs — ` followed by the engine's message and returns `0`
-- [ ] `(read)` nothing under `templates/` changed, and `src/commands/status.ts` reads task files only through the engine's `loadTasks`
-- [ ] `(read)` the usage text lists `msg status [--root <dir>]` and says what it lists
+- [x] `(integration)` in a registered repository whose project has a task file with three of five acceptance boxes ticked, `msg status` prints that file's path relative to the project folder followed by `3/5`, and returns `0`
+- [x] `(integration)` a task file with no box ticked and a task file with every box ticked are not listed
+- [x] `(integration)` a ticked or unticked box above the `## Acceptance criteria` heading of a task file does not change its count
+- [x] `(integration)` a `test-script.md` with two unticked steps is listed with its path and `2 open`, after the task files of its folder and before those of the next item's folder, and one with every step ticked is not listed
+- [x] `(integration)` with nothing half done, also when the project has no tasks folder, it prints `nothing half done in <project name>` and returns `0`
+- [x] `(integration)` run in a linked worktree of the repository, run inside the project folder of a home, and run elsewhere with `--root <a folder of the repository>`, it lists the same lines as from the repository
+- [x] `(integration)` in a git repository that no home has registered it returns `1` with the `error:` line of finding the current project and prints nothing on standard output
+- [x] `(integration)` when a roadmap item of the project has a status the engine does not know, it prints `cannot read the docs — ` followed by the engine's message and returns `0`
+- [x] `(read)` nothing under `templates/` changed, and `src/commands/status.ts` reads task files only through the engine's `loadTasks`
+- [x] `(read)` the usage text lists `msg status [--root <dir>]` and says what it lists
 
 ## References
 

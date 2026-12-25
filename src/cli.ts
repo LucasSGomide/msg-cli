@@ -7,6 +7,7 @@ import { check } from './commands/check';
 import { homes } from './commands/homes';
 import { init } from './commands/init';
 import { setRemote } from './commands/set-remote';
+import { status } from './commands/status';
 import { sync } from './commands/sync';
 import { where } from './commands/where';
 import { UsageError } from './core/areas';
@@ -86,6 +87,8 @@ export async function run(argv: string[]): Promise<ExitCode> {
         );
       case 'set-remote':
         return emit(setRemote(positionals[0]));
+      case 'status':
+        return emit(status(resolveRoot(values.root)));
       case 'sync':
         return emit(sync(resolveRoot(values.root), values.check === true));
       case 'where':

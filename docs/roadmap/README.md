@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [09](09-list-what-is-half-done-with-msg-status/README.md) | List what is half done with msg status | 3 | 08 | not-started |
+| [09](09-list-what-is-half-done-with-msg-status/README.md) | List what is half done with msg status | 3 | 08 | in-progress |
 
 ## Blocked
 
