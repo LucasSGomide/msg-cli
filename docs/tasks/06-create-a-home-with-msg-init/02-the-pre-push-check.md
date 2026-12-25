@@ -27,16 +27,16 @@ It is its own slice because the script can be written and tried on its own, agai
 
 ## Acceptance criteria
 
-- [ ] `(integration)` a push from a repository whose settings and commits match `home.yml`, its values quoted or not, is let through and reaches the bare repository
-- [ ] `(integration)` with no `home.yml`, and with one that holds no email, the push is refused with `msg: push refused — home.yml is missing or holds no git email` and no other line
-- [ ] `(integration)` when `git config user.email` differs from the home's email, the push is refused with the line that names both, and `not set` stands for a missing value
-- [ ] `(integration)` a pushed commit with another author email, and one with another committer email, is refused with the line that names its short hash and the address; with two such commits the line ends in ` (and 1 more)`
-- [ ] `(integration)` only the commits a push adds are checked: one with another email that the remote already has does not stop a later push, to the same branch or to a new one, and a forced push over a remote commit this repository does not hold is still checked
-- [ ] `(integration)` a pushed commit that adds `.msg-local.json`, `.env` or `docs/.env.work`, the first commit of the repository included, or that changes one, is refused with the line that names the commit and the path; a commit that only deletes one is let through
-- [ ] `(integration)` with an `sshHost`, an address that does not start with `git@<sshHost>:` is refused with the line that names the address, and one that does is let through
-- [ ] `(integration)` a push that only deletes a remote branch is let through, even from a repository with the wrong `user.email` or no `home.yml`; a deletion pushed together with a branch is skipped and the branch is still checked
-- [ ] `(integration)` a push with two different reasons prints one line for each
-- [ ] `(read)` the script calls no program other than git; everything else is a shell builtin
+- [x] `(integration)` a push from a repository whose settings and commits match `home.yml`, its values quoted or not, is let through and reaches the bare repository
+- [x] `(integration)` with no `home.yml`, and with one that holds no email, the push is refused with `msg: push refused — home.yml is missing or holds no git email` and no other line
+- [x] `(integration)` when `git config user.email` differs from the home's email, the push is refused with the line that names both, and `not set` stands for a missing value
+- [x] `(integration)` a pushed commit with another author email, and one with another committer email, is refused with the line that names its short hash and the address; with two such commits the line ends in ` (and 1 more)`
+- [x] `(integration)` only the commits a push adds are checked: one with another email that the remote already has does not stop a later push, to the same branch or to a new one, and a forced push over a remote commit this repository does not hold is still checked
+- [x] `(integration)` a pushed commit that adds `.msg-local.json`, `.env` or `docs/.env.work`, the first commit of the repository included, or that changes one, is refused with the line that names the commit and the path; a commit that only deletes one is let through
+- [x] `(integration)` with an `sshHost`, an address that does not start with `git@<sshHost>:` is refused with the line that names the address, and one that does is let through
+- [x] `(integration)` a push that only deletes a remote branch is let through, even from a repository with the wrong `user.email` or no `home.yml`; a deletion pushed together with a branch is skipped and the branch is still checked
+- [x] `(integration)` a push with two different reasons prints one line for each
+- [x] `(read)` the script calls no program other than git; everything else is a shell builtin
 
 ## References
 

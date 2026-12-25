@@ -16,6 +16,17 @@ Every step runs in one shell, started at the repository root.
 - [x] Run `node $REPO/dist/cli.js homes` — under `work`, `api` shows `<$T>/code/gone  missing`, `cli` shows `not registered on this machine`, `web` shows `<$T>/code/web`.
 - [x] Run `node $REPO/dist/cli.js --help` — the usage has a `msg homes` line.
 
+## 02 — The pre-push check
+
+- [x] Write a home with the check and a bare remote: `git init -q --bare $T/guard.git && git init -q -b main $T/guard && cd $T/guard && git config user.name Ada && git config user.email ada@work.example && git remote add origin $T/guard.git && printf 'name: guard\n\ngit:\n  name: Ada\n  email: ada@work.example\n' > home.yml && $REPO/node_modules/.bin/esbuild $REPO/src/core/prePushHook.ts --format=esm --log-level=error --outfile=$T/hook.mjs && node -e 'import(process.argv[1]).then((m) => process.stdout.write(m.PRE_PUSH_HOOK))' $T/hook.mjs > .git/hooks/pre-push && chmod 755 .git/hooks/pre-push` — exits 0.
+- [x] Run `git add home.yml && git commit -qm first && git push -q origin main` — prints nothing and exits 0; `git ls-remote origin main` shows the commit.
+- [x] Run `GIT_AUTHOR_EMAIL=ada@me.example git commit -q --allow-empty -m other; git push -q origin main` — exits 1 with `msg: push refused — commit <short hash> has the email ada@me.example, this home commits as ada@work.example`.
+- [x] Run `git reset -q --hard origin/main && echo KEY=1 > .env && git add -f .env && git commit -qm env; git push -q origin main` — exits 1 with `msg: push refused — commit <short hash> adds or changes .env, which must never be pushed`.
+- [x] Run `git reset -q --hard origin/main && git config user.email ada@me.example; git push -q origin main:copy` — exits 1 with `msg: push refused — git user.email is ada@me.example, this home commits as ada@work.example`.
+- [x] Run `git config user.email ada@work.example && echo '  sshHost: github-work' >> home.yml; git push -q origin main:copy` — exits 1 with `msg: push refused — the push goes to <$T>/guard.git, this home pushes through git@github-work:`.
+- [x] Run `rm home.yml; git push -q origin main:copy` — exits 1 with `msg: push refused — home.yml is missing or holds no git email`.
+- [x] Run `git push -q --no-verify origin main:copy && git push -q origin :copy; cd $REPO` — prints no `msg:` line, and `git ls-remote $T/guard.git copy` prints nothing.
+
 ## Teardown
 
 - [x] Run `rm -rf "$T"` — `ls "$T"` then finds no such folder.
