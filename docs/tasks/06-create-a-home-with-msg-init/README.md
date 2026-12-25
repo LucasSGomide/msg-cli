@@ -11,4 +11,4 @@ The parts that stand alone come first: what a home is and how to list homes, and
 | [03](03-msg-init-creates-and-adopts-a-home.md) | msg init creates and adopts a home | back-end | 01, 02 | 10/10 | done |
 | [04](04-the-ssh-alias.md) | Pick the SSH alias of a home | back-end | 03 | 8/8 | done |
 | [05](05-msg-set-remote.md) | Attach a remote with msg set-remote | back-end | 04 | 9/9 | done |
-| [06](06-homes-in-the-readme.md) | Describe homes in the README | back-end | 05 | 0/5 | not-started |
+| [06](06-homes-in-the-readme.md) | Describe homes in the README | back-end | 05 | 5/5 | done |

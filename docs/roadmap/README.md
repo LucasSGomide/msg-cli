@@ -23,9 +23,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 ## Ready
 
-| # | Item | Est | Depends on | Status |
-|---|---|---|---|---|
-| [06](06-create-a-home-with-msg-init/README.md) | Create a home with msg init | 8 | 05 | in-progress |
+_(none)_
 
 ## Blocked
 
@@ -44,3 +42,4 @@ _(none)_
 | [03](03-update-the-msg-sections-in-shared-files/README.md) | Update the msg sections in shared files | 5 | 02 | done |
 | [04](04-catch-duplication-stale-docs-and-redundant-tests/README.md) | Catch duplication, stale docs and redundant tests | 8 | — | done |
 | [05](05-remove-the-in-repo-commands/README.md) | Remove the in-repo commands | 8 | — | done |
+| [06](06-create-a-home-with-msg-init/README.md) | Create a home with msg init | 8 | 05 | done |

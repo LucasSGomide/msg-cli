@@ -62,6 +62,17 @@ Every step runs in one shell, started at the repository root.
 - [x] Run `node $REPO/dist/cli.js init refused --git-name Ada --git-email ada@work.example --remote https://github.com/owner/repo -y` — exits 2 with `error: use the SSH address, git@host:owner/repo`, and `ls $MSG_HOMES` shows no `refused`.
 - [x] On a terminal, run `node $REPO/dist/cli.js init local --git-name Ada --git-email ada@work.example --ssh-host none` and leave the address empty — it creates the home, and `git -C $MSG_HOMES/local remote` prints nothing.
 
+## 06 — Describe homes in the README
+
+- [x] Run `grep -nE '^msg (init <name> \[--git-name|set-remote <address>$|homes$)' README.md` — exits 0 and prints the `msg init <name> [--git-name <name>] …` line, then `msg set-remote <address>` and `msg homes`, all above `## Homes`.
+- [x] Run `node $REPO/dist/cli.js init readme --git-name Ada --git-email ada@work.example -y` — exits 0 and its first line is `created home <$MSG_HOMES>/readme`; `ls -A $MSG_HOMES/readme` lists `.git`, `.gitignore` and `home.yml`.
+- [x] Run `cat $MSG_HOMES/readme/.gitignore; git -C $MSG_HOMES/readme config --local user.email` — prints `.msg-local.json`, `.env` and `.env.*`, then `ada@work.example`.
+- [x] Run `(unset MSG_HOMES; node $REPO/dist/cli.js homes)` — exits 0 and prints `no home in <$T/user>/msg — create one with msg init <name>`.
+- [x] Run `mkdir -p $HOME/.ssh && printf 'Host github-work\n  HostName github.com\n' > $HOME/.ssh/config && node $REPO/dist/cli.js init aliased --git-name Ada --git-email ada@work.example --ssh-host github-work -y && git -C $MSG_HOMES/aliased ls-remote --get-url git@github.com:owner/repo.git` — exits 0 and prints `git@github-work:owner/repo.git`; `git -C $MSG_HOMES/aliased config --local 'url.git@github-work:.insteadOf'` prints `git@github.com:`.
+- [x] Run `git init -q --bare $T/alias.git && git -C $MSG_HOMES/aliased remote add origin $T/alias.git && git -C $MSG_HOMES/aliased push -q origin HEAD:main` — exits 1 with `msg: push refused — the push goes to <$T>/alias.git, this home pushes through git@github-work:`.
+- [x] Run `git init -q --bare $T/readme.git && git -C $MSG_HOMES/readme remote add origin $T/readme.git && GIT_AUTHOR_EMAIL=eve@me.example git -C $MSG_HOMES/readme commit -q --allow-empty -m other && git -C $MSG_HOMES/readme push -q origin HEAD:main` — exits 1 with `msg: push refused — commit <short hash> has the email eve@me.example, this home commits as ada@work.example`.
+- [x] Run `git clone -q $MSG_HOMES/readme $MSG_HOMES/readme-copy && node $REPO/dist/cli.js init readme-copy -y` — exits 0 and starts with `adopted <$MSG_HOMES>/readme-copy`; `git -C $MSG_HOMES/readme-copy config --local user.email` prints `ada@work.example`, and `test -x $MSG_HOMES/readme-copy/.git/hooks/pre-push` exits 0.
+
 ## Teardown
 
 - [x] Run `rm -rf "$T"` — `ls "$T"` then finds no such folder.

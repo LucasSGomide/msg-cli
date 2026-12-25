@@ -24,11 +24,11 @@ It is its own slice because it can only be written once the three commands exist
 
 ## Acceptance criteria
 
-- [ ] `(read)` the "Commands" section of `README.md` lists `msg init <name>` with its five options, `msg set-remote <address>` and `msg homes`
-- [ ] `(read)` `README.md` has a "Homes" section that says what a home is and that homes live in `$MSG_HOMES`, or `~/msg` when it is not set
-- [ ] `(read)` the section names `home.yml` and `.gitignore`, what `init` asks, and what it sets in the home's git settings, the rewrite rule for an SSH alias included
-- [ ] `(read)` the section says what the pre-push check refuses, and that running `msg init <name>` on a cloned home sets it up again
-- [ ] `(read)` the paragraph near the top says that `0.2.0` is the last version whose `init` writes into a repository
+- [x] `(read)` the "Commands" section of `README.md` lists `msg init <name>` with its five options, `msg set-remote <address>` and `msg homes`
+- [x] `(read)` `README.md` has a "Homes" section that says what a home is and that homes live in `$MSG_HOMES`, or `~/msg` when it is not set
+- [x] `(read)` the section names `home.yml` and `.gitignore`, what `init` asks, and what it sets in the home's git settings, the rewrite rule for an SSH alias included
+- [x] `(read)` the section says what the pre-push check refuses, and that running `msg init <name>` on a cloned home sets it up again
+- [x] `(read)` the paragraph near the top says that `0.2.0` is the last version whose `init` writes into a repository
 
 ## References
 

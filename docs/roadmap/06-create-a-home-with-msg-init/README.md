@@ -1,6 +1,6 @@
 # 06 — Create a home with msg init
 
-**Depends on:** 05 · **Status:** in-progress · **Estimate:** 8
+**Depends on:** 05 · **Status:** done · **Estimate:** 8
 
 ## Context
 

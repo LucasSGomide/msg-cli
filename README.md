@@ -6,12 +6,15 @@ keeps every derived table honest.
 
 This version installs nothing into a repository. The skills, agents, hooks and
 engine under `templates/` are the source a later version delivers another way.
-`0.2.0` is the last version with `init`.
+`0.2.0` is the last version whose `init` writes into a repository.
 
 ## Commands
 
 ```sh
 msg check [--root <dir>]
+msg init <name> [--git-name <name>] [--git-email <email>] [--ssh-host <alias|none>] [--remote <address>] [-y]
+msg set-remote <address>
+msg homes
 msg -h, --help
 msg -v, --version
 ```
@@ -19,6 +22,57 @@ msg -v, --version
 `msg check` verifies that every path named in `project.yml` exists, and prints
 the `autopilot` settings in force. `--root` picks the project; it defaults to the
 current folder.
+
+`msg init <name>` creates a home, the planning repository described under
+[Homes](#homes), or sets one up again when it was cloned. Its options are
+described there too.
+
+`msg set-remote <address>` attaches a remote to the home you are in. The address
+is an SSH address, `git@host:owner/repo`.
+
+`msg homes` lists the homes on this machine, with the git email, SSH alias,
+remote and projects of each.
+
+## Homes
+
+A home is a git repository of your own for your planning documents. It is kept
+outside every code repository and tied to one git identity, so a personal
+planning tool stays out of the history a team shares, and on a machine with two
+identities each plan is committed and pushed under the right one.
+
+Homes live in the folder named by `$MSG_HOMES`, or in `~/msg` when that is not
+set.
+
+`msg init <name>` creates a home there. It asks for what it is missing: the git
+name and email the home commits with, the SSH alias it pushes through, and an
+optional remote. With `-y` it asks nothing and takes the defaults: the git name
+and email that git reports in the current folder, no alias, and no remote. Each
+question has an option that answers it in advance:
+
+- `--git-name` and `--git-email` set the identity the home commits with;
+- `--ssh-host <alias|none>` names a `Host` of `~/.ssh/config` that the home
+  pushes through, and that `Host` must have a `HostName`;
+- `--remote <address>` attaches the remote, as `msg set-remote` does.
+
+`init` writes two files: `home.yml`, with the name of the home, the git name,
+the git email and the SSH alias, and `.gitignore`, which keeps `.msg-local.json`,
+`.env` and `.env.*` out of the home. It commits both, then sets the home's git
+`user.name` and `user.email`. With an alias it also adds a rewrite rule,
+`url.git@<alias>:.insteadOf`, so that a push to `git@<HostName>:owner/repo` goes
+to `git@<alias>:owner/repo`. Last, it installs the pre-push check.
+
+The pre-push check runs before each push from a home and refuses a push that:
+
+- sends a commit whose author or committer email is not the home's email, or
+  whose git `user.email` in the home is not that email;
+- adds or changes `.msg-local.json`, `.env` or `.env.*`;
+- goes to a remote that is not reached through the home's SSH alias, when the
+  home has one.
+
+A home copied from its remote, on another machine, does not carry these
+settings, because git does not copy them. Clone it into `$MSG_HOMES` and run
+`msg init <name>` with the name of its folder: that applies the git settings,
+the rewrite rule and the pre-push check again, read from its `home.yml`.
 
 ## The workflow
 
