@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [07](07-register-a-repository-with-msg-add-repo/README.md) | Register a repository with msg add-repo | 5 | 06 | not-started |
+| [07](07-register-a-repository-with-msg-add-repo/README.md) | Register a repository with msg add-repo | 5 | 06 | in-progress |
 
 ## Blocked
 

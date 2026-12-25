@@ -6,6 +6,7 @@ import { check } from './commands/check';
 import { homes } from './commands/homes';
 import { init } from './commands/init';
 import { setRemote } from './commands/set-remote';
+import { where } from './commands/where';
 import { UsageError } from './core/areas';
 import { isCancellation } from './prompts';
 import { USAGE } from './usage';
@@ -59,6 +60,8 @@ export async function run(argv: string[]): Promise<ExitCode> {
         );
       case 'set-remote':
         return emit(setRemote(positionals[0]));
+      case 'where':
+        return emit(where(resolveRoot(values.root)));
       default:
         process.stderr.write(`error: unknown command \`${command}\`\n\n${USAGE}`);
         return 2;

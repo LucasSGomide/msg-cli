@@ -1,8 +1,9 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import { git } from '../core/git';
 import { homesDir, listHomes, readHome } from '../core/homes';
+import { readLocal } from '../core/projects';
 
 export interface HomesResult {
   readonly code: 0;
@@ -47,17 +48,4 @@ function describeProjects(dir: string): string[] {
       return `    ${name}  ${path}${existsSync(path) ? '' : '  missing'}`;
     }),
   ];
-}
-
-interface Local {
-  readonly projects?: Record<string, { path?: unknown } | undefined>;
-}
-
-/** A file that is absent or cannot be parsed records nothing. */
-function readLocal(dir: string): Local | null {
-  try {
-    return JSON.parse(readFileSync(join(dir, '.msg-local.json'), 'utf8')) as Local | null;
-  } catch {
-    return null;
-  }
 }

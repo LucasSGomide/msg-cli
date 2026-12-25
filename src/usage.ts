@@ -7,6 +7,8 @@ Usage
                                 set up one that was cloned
   msg set-remote <address>      set the remote of the home you are in, an SSH address
   msg homes                     list the homes on this machine and their projects
+  msg where [--root <dir>]      print the folder of the project you are in, from its
+                                repository or from its home
 
 Options for init
   --git-name <name>     the name the home commits with

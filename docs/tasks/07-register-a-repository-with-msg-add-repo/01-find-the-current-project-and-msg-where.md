@@ -38,16 +38,16 @@ It is its own slice because the commands of the next items, which recompute the 
 
 ## Acceptance criteria
 
-- [ ] `(integration)` in a project folder of a home, and in a subfolder of it, `msg where` prints `<home>/<name>` as one line and returns `0`
-- [ ] `(integration)` at the root of a home, and in a folder of a home that holds no `project.yml`, it returns `1` with the line that says the folder is not inside a project of the home
-- [ ] `(integration)` in a repository that a home's `.msg-local.json` records, in a subfolder of it, and when the repository is reached through a symbolic link, it prints the folder of that project
-- [ ] `(integration)` in a linked worktree of a recorded repository it prints the same folder as in the repository
-- [ ] `(integration)` in a subfolder of a recorded repository whose common git folder is not named `.git`, such as one made with `git init --separate-git-dir`, it prints the folder of that project
-- [ ] `(integration)` outside every git repository it returns `1` with the line that says so; in a repository no home records it returns `1` with the line that names `msg add-repo <repository>`
-- [ ] `(integration)` a repository that two homes record returns `1` with one line that names both as `<home>/<project>`
-- [ ] `(integration)` a recorded path that no longer exists matches nothing, and a recorded project whose folder holds no `project.yml` returns `1` with the line that names the folder
-- [ ] `(integration)` `msg where --root <dir>` answers for `<dir>` and not for the working folder, and a `<dir>` that does not exist returns `1` with its line
-- [ ] `(read)` the usage text lists `msg where [--root <dir>]`
+- [x] `(integration)` in a project folder of a home, and in a subfolder of it, `msg where` prints `<home>/<name>` as one line and returns `0`
+- [x] `(integration)` at the root of a home, and in a folder of a home that holds no `project.yml`, it returns `1` with the line that says the folder is not inside a project of the home
+- [x] `(integration)` in a repository that a home's `.msg-local.json` records, in a subfolder of it, and when the repository is reached through a symbolic link, it prints the folder of that project
+- [x] `(integration)` in a linked worktree of a recorded repository it prints the same folder as in the repository
+- [x] `(integration)` in a subfolder of a recorded repository whose common git folder is not named `.git`, such as one made with `git init --separate-git-dir`, it prints the folder of that project
+- [x] `(integration)` outside every git repository it returns `1` with the line that says so; in a repository no home records it returns `1` with the line that names `msg add-repo <repository>`
+- [x] `(integration)` a repository that two homes record returns `1` with one line that names both as `<home>/<project>`
+- [x] `(integration)` a recorded path that no longer exists matches nothing, and a recorded project whose folder holds no `project.yml` returns `1` with the line that names the folder
+- [x] `(integration)` `msg where --root <dir>` answers for `<dir>` and not for the working folder, and a `<dir>` that does not exist returns `1` with its line
+- [x] `(read)` the usage text lists `msg where [--root <dir>]`
 
 ## References
 
