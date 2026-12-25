@@ -37,3 +37,9 @@
 - [x] Run `node dist/cli.js --help`: it exits 0 and lists `msg check [--root <dir>]`, `-h, --help` and `-v, --version`, and no other command.
 - [x] Run `mkdir -p $T/s/docs && touch $T/s/docs/naming.md && printf 'areas:\n  Naming: docs/naming.md\nautopilot:\n  claude.heavy: fable\n' > $T/s/project.yml && node dist/cli.js check --root $T/s`: it exits 0 and prints `autopilot.claude.heavy -> fable` and no `autopilot.codex.` line.
 - [x] Run `grep -rnE "(core/|\./)(blocks|classify|gitignore|hookConfig|settingsJson|harness|roles)'|commands/init'" src test`: it prints nothing and exits 1.
+
+## 05 — Version and README
+
+- [x] Run `node dist/cli.js --version` and `node -p "require('./package.json').version"`: both exit 0 and print the same version, `0.3.0` or later.
+- [x] Run `node -e 'const p=require("./package.json"),l=require("./package-lock.json");console.log(l.version===p.version&&l.packages[""].version===p.version,p.keywords.includes("scaffold"),p.description)'`: it prints `true false The msg planning workflow from the command line — check a project's planning docs.`
+- [x] Run `grep -nE '^## (What it installs|If your project uses a formatter|Installing from this checkout)|^### Ignoring the generated paths|msg (init|update|uninstall|add-area|migrate-roadmap)' README.md`: it prints nothing and exits 1.

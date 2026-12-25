@@ -1,14 +1,13 @@
 {
   "name": "@lucas-gomide/msg-cli",
-  "version": "0.2.0",
-  "description": "Scaffold the msg planning workflow — skills, standards docs and the roadmap sync engine — into any project.",
+  "version": "0.3.0",
+  "description": "The msg planning workflow from the command line — check a project's planning docs.",
   "keywords": [
     "claude",
     "claude-code",
     "codex",
     "openai-codex",
     "skills",
-    "scaffold",
     "roadmap",
     "planning"
   ],

@@ -1,106 +1,24 @@
 # msg-cli
 
-Scaffold an AI-assisted planning and development workflow into any project: the
-Claude Code or Codex skills that drive it, the standards docs they read, and the
-sync engine that keeps every derived table honest.
+An AI-assisted planning and development workflow: the Claude Code or Codex
+skills that drive it, the standards docs they read, and the sync engine that
+keeps every derived table honest.
 
-```sh
-npx @lucas-gomide/msg-cli init --harness codex
-```
-
-## What it installs
-
-| Path                                                               | What it is                                                                  |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `.claude/skills/` and/or `.agents/skills/`                         | The `msg-*` planning skills, `msg-autopilot` among them                     |
-| `.claude/agents/` and/or `.codex/agents/`                          | The four role agents `msg-autopilot` spawns                                 |
-| `CLAUDE.md` and/or `AGENTS.md`                                     | The marked planning-workflow instructions                                   |
-| `.claude/hooks/` and/or `.codex/hooks/`                            | Branch, acceptance, and retirement guards                                   |
-| `.claude/settings.json` and/or `.codex/hooks.json`                 | Structurally merged lifecycle hook configuration                            |
-| `project.yml`                                                      | The manifest every skill reads — folders and the area→doc map               |
-| `docs/roadmap/` `docs/tasks/` `docs/explorations/` `docs/ditched/` | The planning tree                                                           |
-| `docs/prompts/`                                                    | Structured prompts written by `msg-write-prompt`, not engine-managed        |
-| `docs/<area>.md`                                                   | One rule doc per area, empty by default or seeded with opinionated defaults |
-| `scripts/roadmap-sync.mjs`                                         | The sync engine, vendored — the project owns its copy                       |
-| `Makefile`                                                         | `roadmap-sync` and `roadmap-check` targets                                  |
-
-Nothing you write is ever overwritten. Re-running `init` fills only the gaps,
-and reports as `kept (yours)` anything it left alone. For newer versions of msg's
-own files, run `msg update`.
-
-The one exception is the selected harnesses' `msg-*` skill and agent paths,
-which msg owns. Those track the installed CLI: `init` replaces them when they have drifted (reported as
-`updated (ours)`), and `uninstall` removes them whether or not they were edited.
-That is what makes upgrading work — the skills call each other by name, so a
-project holding one generation of them and another of the CLI runs a pipeline
-with missing steps. To add a skill or an agent of your own, give it its own
-name; anything not called `msg-*` is yours and is never touched.
+This version installs nothing into a repository. The skills, agents, hooks and
+engine under `templates/` are the source a later version delivers another way.
+`0.2.0` is the last version with `init`.
 
 ## Commands
 
 ```sh
-msg init [--harness claude|codex|claude,codex] [--shape api|web|both|docs-only|skills-only] [--areas a,b] [--auth|--no-auth] [--seed|--no-seed] [--gitignore docs,skills,agents,hooks,makefile|all] [--no-gitignore] [--root .] [-y]
-msg check [--root .]
-msg add-area <slug> [--seed] [--root .]
-msg update [--dry-run] [--root .]
-msg uninstall [--harness claude|codex|claude,codex] [--dry-run] [--root .] [-y]
+msg check [--root <dir>]
+msg -h, --help
+msg -v, --version
 ```
 
-For a new interactive install, `init` offers Claude Code and Codex as a
-checklist, with both selected. `--harness` accepts one or both as a
-comma-separated list; non-interactive runs and `-y` default to Claude for
-compatibility. A full scaffold records the selected harnesses in `project.yml`,
-and later init/uninstall runs use it automatically. Manifests created before the
-field existed are treated as Claude projects and are not silently rewritten.
-
-Re-running init can add another harness without replacing the existing one. To
-remove a harness, use uninstall and select it from the checklist.
-
-Codex loads repository hooks only from a trusted project layer and asks you to
-review new or changed hooks. Use `/hooks` in Codex after init to inspect and
-trust the four installed guards.
-
-`init` detects the project shape from its layout and offers that as the default.
-Run it with `--shape` or `--areas` to answer the project-shape question directly.
-
-Not every project has something to sign in to, so **auth is a question, not a
-given**: `init` asks whether the project needs it (for any shape but
-`docs-only`), and answering no leaves out the `auth` area entirely — no sessions,
-guards or sign-in in the seeded docs. `--no-auth` answers it up front; the
-default is to include it. Add it later with `msg add-area auth`.
-
-### Ignoring the generated paths
-
-Inside a git repository, `init` also offers to add what it just wrote to
-`.gitignore` — a checklist of five groups (`docs`, `skills`, `agents`, `hooks`,
-`makefile`), nothing checked by default, so checking nothing ignores nothing.
-`--shape skills-only` only ever offers the skills it installed, all or
-nothing. `--gitignore docs,skills` (or `--gitignore all`) answers it without a
-prompt; `--no-gitignore` skips the step entirely.
-
-Everything msg adds lives inside one marker block appended to the end of the
-file — the same mechanism the Makefile and project-instructions block use — so
-re-running `init` with different picks rewrites the block rather than piling
-lines up, and a block you've edited by hand is left alone completely.
-`uninstall` asks about it separately from the rest of the scaffold, since you
-may want to keep the ignores, or drop them, independently of everything else.
-
-Full-scaffold uninstall reads harnesses from `project.yml`; if more than one is
-installed it offers a checklist with both selected by default. A skills-only
-install has no manifest, so uninstall infers harnesses from installed `msg-*`
-skills and offers the same checklist when both are present.
-
-`msg update` brings the files msg installed up to the version that is running.
-It replaces the `msg-*` skills and agents, and each hook, the sync engine and
-the msg sections of `CLAUDE.md`, `AGENTS.md` and the `Makefile` that nobody
-edited, and it creates any skill, agent, hook or engine file that is missing.
-The `msg-*` skills and agents are msg's own, so `update` replaces one you edited
-too. A hook, the sync engine or a msg section you changed is listed as `kept`
-with the reason and stays as it is, and so does everything you wrote around a
-msg section. A msg section you removed, or a `Makefile` you deleted, is not put
-back: run `msg init` for them. It asks nothing. `--dry-run` prints the plan and
-writes nothing, and `--root` picks the project, as it does for the other
-commands. In a skills-only install it updates only the skills that install has.
+`msg check` verifies that every path named in `project.yml` exists, and prints
+the `autopilot` settings in force. `--root` picks the project; it defaults to the
+current folder.
 
 ## The workflow
 
@@ -119,9 +37,7 @@ The engine is the only thing that writes tables; humans and skills write prose a
 tick checkboxes. That split is what keeps the derived state real.
 
 Rule docs start empty by default. A rule gets written the first time a decision
-repeats — not up front. Pass `--seed` to start from an opinionated default
-standard instead; those docs are a copy the project then owns outright, with
-nothing reconciling them upstream later.
+repeats — not up front.
 
 When the defaults are close but not right — a different framework, database or
 design baseline — run `/msg-docs-adapt` (Claude) or `$msg-docs-adapt` (Codex).
@@ -310,8 +226,7 @@ one sentence each, for people, and a folded **Additional Context** with the plac
 and the proof, for the agent that will work on it. The validator checks the
 solution too, and replaces one that would not work.
 The report after both rounds is short: which comments were posted, and each
-must-fix still in dispute. It edits no code. The skill is portable:
-`msg init --shape skills-only --skills msg-code-review` installs it alone.
+must-fix still in dispute. It edits no code.
 
 ### A stack of pull requests
 
@@ -337,7 +252,6 @@ already fixed there.
 
 A later run replaces the comments an earlier one left on the stack, and leaves
 those of `/msg-code-review` alone.
-`msg init --shape skills-only --skills msg-stack-review` installs it alone.
 
 ### Answering a review
 
@@ -357,49 +271,7 @@ or nothing at all.
 - **It leaves alone each comment you already replied to**, also in a later round.
 
 The branch guard hook lets it edit without a new branch, on the branches it checked
-out and no other. A project set up by an earlier version gets this one from `msg update`.
-`msg init --shape skills-only --skills msg-address-review` installs it alone.
-
-## If your project uses a formatter
-
-The engine writes the tables under `docs/` and then checks them for drift. A
-formatter rewrapping one is indistinguishable from a stale table, so
-`make roadmap-check` fails. Exclude the four planning folders:
-
-```
-docs/roadmap/
-docs/tasks/
-docs/explorations/
-docs/ditched/
-```
-
-## Installing from this checkout
-
-`npx @lucas-gomide/msg-cli` only works once a version is published to npm.
-Until `0.2.0` is (it is tagged `v0.2.0` but was not published when this was
-written), `npx` finds nothing, and the unattended-run features — the
-`msg-autopilot` skill and the four role agents — come only from a local build.
-
-On the maintainer's machine `msg` is a symlink to this checkout's `dist/cli.js`,
-so it runs whatever was last built:
-
-```sh
-readlink -f "$(which msg)"   # → …/msg-cli/dist/cli.js
-npm run build                # rebuild after pulling or changing anything
-msg init -y --root <project> # then init the project
-```
-
-Before initialising a project, check the build is current: after `init`,
-`msg check --root <project>` lists `agents.msg-implementer`,
-`agents.msg-verifier`, `agents.msg-breakdown-reviewer`, `agents.msg-cleaner` and
-`agents.msg-review-agent` as `ok`. A stale build
-installs no agents and no `msg-autopilot` skill.
-
-Running `init` again is safe: it overwrites only the paths msg owns, leaves the
-project's docs, roadmap, tasks and `project.yml` alone, and a second run with
-nothing to change says so. A project that already has the agents and the
-`msg-autopilot` skill (`financial-tracker` was initialised this way) needs no
-second `init`.
+out and no other.
 
 ## Development
 

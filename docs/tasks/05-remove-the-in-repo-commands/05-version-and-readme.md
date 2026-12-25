@@ -29,11 +29,11 @@ It is its own slice because it can only be written once the tool has its final s
 
 ## Acceptance criteria
 
-- [ ] `(integration)` the built CLI prints `0.3.0` for `--version`
-- [ ] `(read)` `package.json` has version `0.3.0`, the description above and no `scaffold` keyword, and `package-lock.json` names `0.3.0` for this package
-- [ ] `(read)` the "Commands" section of `README.md` lists `msg check [--root <dir>]`, help and version, and no removed command
-- [ ] `(read)` `README.md` says near the top that this version installs nothing into a repository, that the files under `templates/` are the source a later version delivers another way, and that `0.2.0` is the last version with `init`; its opening promises no scaffold
-- [ ] `(read)` `README.md` has no section "What it installs", "Ignoring the generated paths", "If your project uses a formatter" or "Installing from this checkout", and nowhere tells the reader to run a removed command
+- [x] `(integration)` the built CLI prints `0.3.0` for `--version`
+- [x] `(read)` `package.json` has version `0.3.0`, the description above and no `scaffold` keyword, and `package-lock.json` names `0.3.0` for this package
+- [x] `(read)` the "Commands" section of `README.md` lists `msg check [--root <dir>]`, help and version, and no removed command
+- [x] `(read)` `README.md` says near the top that this version installs nothing into a repository, that the files under `templates/` are the source a later version delivers another way, and that `0.2.0` is the last version with `init`; its opening promises no scaffold
+- [x] `(read)` `README.md` has no section "What it installs", "Ignoring the generated paths", "If your project uses a formatter" or "Installing from this checkout", and nowhere tells the reader to run a removed command
 
 ## References
 

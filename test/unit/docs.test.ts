@@ -93,15 +93,6 @@ describe('the docs payload', () => {
 describe('the README and msg-autopilot', () => {
   const readme = readFileSync(fileURLToPath(new URL('../../README.md', import.meta.url)), 'utf8');
 
-  it('lists the skill and the agent folders in what init installs', () => {
-    const installs = readme.slice(
-      readme.indexOf('## What it installs'),
-      readme.indexOf('## Commands'),
-    );
-    expect(installs).toContain('`msg-autopilot`');
-    expect(installs).toContain('`.claude/agents/` and/or `.codex/agents/`');
-  });
-
   it('names every role agent', () => {
     for (const file of readdirSync(AGENTS_DIR)) {
       expect(readme).toContain(`\`${file.replace(/\.md$/, '')}\``);

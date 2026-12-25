@@ -1,6 +1,6 @@
 # 05 — Remove the in-repo commands
 
-**Depends on:** — · **Status:** in-progress · **Estimate:** 8
+**Depends on:** — · **Status:** done · **Estimate:** 8
 
 ## Context
 

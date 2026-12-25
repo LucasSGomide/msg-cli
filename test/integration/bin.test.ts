@@ -58,7 +58,7 @@ describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () =
   it('prints the version', () => {
     const result = linkedRun(['--version']);
     expect(result.status).toBe(0);
-    expect(result.stdout.trim()).toMatch(/^\d+\.\d+\.\d+/);
+    expect(result.stdout.trim()).toBe('0.3.0');
   });
 
   it('prints usage with no arguments', () => {
