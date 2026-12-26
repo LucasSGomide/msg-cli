@@ -22,6 +22,18 @@ Run every step in one shell, in order.
 - [x] Run `node "$CLI" status --quiet --all`. It prints `error: --quiet cannot be used with --all` and exits 2.
 - [x] Run `node "$CLI" --help`. The `msg status [--quiet] [--all] [--root <dir>]` entry says that `--quiet` prints only the lines of what is half done, nothing otherwise, and always exits 0.
 
+## 02 — A hook says what is half done when a session ends
+
+The task accepted half way is the one section 01 seeded.
+
+- [x] Run `export HOOK="${CLI%/dist/cli.js}/plugin/hooks/session-end.sh" BIN=$T/bin; mkdir "$BIN"; for p in bash git node jq; do ln -s "$(command -v $p)" "$BIN/$p"; done; printf '#!/usr/bin/env bash\nexec node "%s" "$@"\n' "$CLI" > "$BIN/msg"; chmod +x "$BIN/msg"`. It exits 0.
+- [x] Run `ls -l "$HOOK"`. The file is listed as executable.
+- [x] Define `end() { printf '{"cwd":"%s","hook_event_name":"SessionEnd"}' "$1" | PATH=$BIN bash "$HOOK"; }`, then run `end "$T/shop" >"$T/out" 2>"$T/err"; echo $?; cat "$T/out"; echo ---; cat "$T/err"`. It prints `0`, nothing before `---`, then `msg: half done in shop` and `docs/tasks/01-first/01-half.md  1/2`.
+- [x] Run `git init -q "$T/calm"; git -C "$T/calm" config user.email ada@work.example; (cd "$MSG_HOMES/work" && node "$CLI" add-repo "$T/calm" -y); end "$T/calm"; echo $?`. After the registration the hook prints nothing, and `0` follows.
+- [x] Run `git init -q "$T/other"; end "$T/other"; echo $?`, in a repository no home has registered. It prints `0` alone.
+- [x] Run `for p in msg jq git; do mv "$BIN/$p" "$T/$p.off"; end "$T/shop"; echo $?; mv "$T/$p.off" "$BIN/$p"; done`. It prints `0` three times and nothing else.
+- [x] Run `mv "$BIN/msg" "$T/msg.off"; printf '#!/usr/bin/env bash\necho broken >&2\nexit 1\n' > "$BIN/msg"; chmod +x "$BIN/msg"; end "$T/shop"; echo $?; mv "$T/msg.off" "$BIN/msg"`. It prints `0` alone.
+
 ## Teardown
 
 - [x] Run `cd /; rm -rf "$T"`. It exits 0 and the folder is gone.

@@ -181,6 +181,13 @@ sub-agent adds the short form, without the rules. Both say nothing in a
 repository that is not registered. They need `jq` and `msg` on the `PATH`;
 `make install-local` puts `msg` there.
 
+## The end of a session
+
+The plugin's hook at the end of a session prints what is half done in the
+project: `msg: half done in <project>`, then the lines of `msg status --quiet`.
+It says nothing when nothing is half done or the repository is not registered.
+It only informs: nothing blocks a merge.
+
 ## The workflow
 
 Skills are invoked as `/msg:<name>`. For example:

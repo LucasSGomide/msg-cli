@@ -116,17 +116,18 @@ describe('the plugin', () => {
     }
   });
 
-  it('registers the two hooks that hand on the context, each naming an executable script', () => {
-    const run = (file: string) => ({
-      hooks: [{ type: 'command', command: `"\${CLAUDE_PLUGIN_ROOT}"/hooks/${file}` }],
+  it('registers the context hooks and the session-end check, each naming an executable script', () => {
+    const run = (file: string, extra = {}) => ({
+      hooks: [{ type: 'command', command: `"\${CLAUDE_PLUGIN_ROOT}"/hooks/${file}`, ...extra }],
     });
     expect(json('plugin/hooks/hooks.json')).toEqual({
       hooks: {
         SessionStart: [run('session-start.sh')],
         SubagentStart: [run('subagent-start.sh')],
+        SessionEnd: [run('session-end.sh', { timeout: 10 })],
       },
     });
-    for (const file of ['session-start.sh', 'subagent-start.sh']) {
+    for (const file of ['session-start.sh', 'subagent-start.sh', 'session-end.sh']) {
       expect(statSync(join(REPO, 'plugin/hooks', file)).mode & 0o111, file).toBe(0o111);
     }
   });

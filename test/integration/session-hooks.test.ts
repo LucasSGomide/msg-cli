@@ -70,6 +70,10 @@ beforeAll(() => {
   searchPath('all', ['bash', 'git', 'node', 'jq', 'msg']);
   searchPath('no-msg', ['bash', 'git', 'node', 'jq']);
   searchPath('no-jq', ['bash', 'git', 'node', 'msg']);
+  searchPath('no-git', ['bash', 'node', 'jq', 'msg']);
+  const failing = searchPath('failing-msg', ['bash', 'git', 'node', 'jq']);
+  writeFileSync(join(failing, 'msg'), '#!/usr/bin/env bash\necho broken >&2\nexit 1\n');
+  chmodSync(join(failing, 'msg'), 0o755);
   env = {
     PATH: join(root, 'all'),
     HOME: join(root, 'user'),
@@ -121,5 +125,45 @@ describe('with no msg on the PATH', () => {
 
   it('has subagent-start.sh say nothing', () => {
     expect(runHook('subagent-start.sh', 'SubagentStart', shop, 'no-msg')).toEqual(silent);
+  });
+});
+
+describe('session-end.sh', () => {
+  const run = (cwd: string, path?: string) => runHook('session-end.sh', 'SessionEnd', cwd, path);
+  let half: string;
+
+  beforeAll(() => {
+    half = repository('half');
+    msg(join(root, 'homes', 'work'), 'add-repo', half, '-y');
+    const docs = join(root, 'homes', 'work', 'half', 'docs');
+    mkdirSync(join(docs, 'roadmap', '01-first'), { recursive: true });
+    mkdirSync(join(docs, 'tasks', '01-first'), { recursive: true });
+    writeFileSync(
+      join(docs, 'roadmap', '01-first', 'README.md'),
+      '# 01 — Item\n\n**Depends on:** — · **Estimate:** 3 · **Status:** not-started\n',
+    );
+    writeFileSync(
+      join(docs, 'tasks', '01-first', '01-half.md'),
+      '# 01 — Task\n\n## Acceptance criteria\n\n- [x] one\n- [ ] two\n',
+    );
+  });
+
+  it('writes the project and what is half done to stderr', () => {
+    const lines = msg(half, 'status', '--quiet');
+
+    expect(lines).toContain('01-half.md');
+    expect(run(half)).toEqual({ ...silent, stderr: `msg: half done in half\n${lines}` });
+  });
+
+  it('says nothing when nothing is half done', () => {
+    expect(run(shop)).toEqual(silent);
+  });
+
+  it('says nothing in a git repository no home has registered', () => {
+    expect(run(repository('other-SessionEnd'))).toEqual(silent);
+  });
+
+  it.each(['no-msg', 'no-jq', 'no-git', 'failing-msg'])('says nothing with %s', (path) => {
+    expect(run(half, path)).toEqual(silent);
   });
 });

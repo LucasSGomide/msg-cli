@@ -30,12 +30,12 @@ No test may start Claude Code. The script is tested the way Claude Code would ru
 
 ## Acceptance criteria
 
-- [ ] `(integration)` given a payload whose `cwd` is a registered repository with one task accepted half way, `session-end.sh` writes to stderr `msg: half done in <project>` followed by the lines `msg status --quiet` prints there, writes nothing to stdout, and exits `0`
-- [ ] `(integration)` given a registered repository with nothing half done, the script prints nothing and exits `0`
-- [ ] `(integration)` given a `cwd` in a git repository that no home has registered, the script prints nothing and exits `0`
-- [ ] `(integration)` with no `msg`, with no `jq` and with no `git` on the `PATH`, and with a `msg` that writes to stderr and fails, the script prints nothing and exits `0`
-- [ ] `(unit)` `plugin/hooks/hooks.json` registers `SessionEnd` with no matcher, the command written `"${CLAUDE_PLUGIN_ROOT}"/hooks/session-end.sh` and a `timeout` of `10`, and the script exists and is executable
-- [ ] `(read)` the README says the end of a session prints what is half done, when it says nothing, and that nothing blocks a merge
+- [x] `(integration)` given a payload whose `cwd` is a registered repository with one task accepted half way, `session-end.sh` writes to stderr `msg: half done in <project>` followed by the lines `msg status --quiet` prints there, writes nothing to stdout, and exits `0`
+- [x] `(integration)` given a registered repository with nothing half done, the script prints nothing and exits `0`
+- [x] `(integration)` given a `cwd` in a git repository that no home has registered, the script prints nothing and exits `0`
+- [x] `(integration)` with no `msg`, with no `jq` and with no `git` on the `PATH`, and with a `msg` that writes to stderr and fails, the script prints nothing and exits `0`
+- [x] `(unit)` `plugin/hooks/hooks.json` registers `SessionEnd` with no matcher, the command written `"${CLAUDE_PLUGIN_ROOT}"/hooks/session-end.sh` and a `timeout` of `10`, and the script exists and is executable
+- [x] `(read)` the README says the end of a session prints what is half done, when it says nothing, and that nothing blocks a merge
 
 ## References
 
