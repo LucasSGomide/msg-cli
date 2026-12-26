@@ -20,6 +20,16 @@ This skill never decides UX. It draws what `/msg:roadmap-plan-item` already wrot
 in the item's `## User Experience` section — if that section is thin, the
 wireframe will be too, and that is a planning problem, not this skill's to fix.
 
+**Find the project folder first.** The planning documents are in a home, a git
+repository of the user's own, and not in the code repository. The session
+context names the project folder on its `Project folder:` line. When the context
+does not hold it, run `msg where`, which prints it. When `msg where` refuses,
+stop, repeat its error line and write nothing.
+
+`project.yml` and every planning path this skill names are inside the project
+folder. "The repository" means the code repository, where code, a `package.json`
+or a served API description is read.
+
 Invocation: `/msg:wireframes <item>` against a roadmap item number, or invoked
 automatically by `/msg:roadmap-plan-item` right after it writes the item's
 `README.md`. Invoked bare, ask which item.
@@ -34,8 +44,9 @@ Read `project.yml` for the roadmap folder and the `design` area's rule doc.
   a fallback would be guessing a layout. Do not write a file anywhere. Stop and
   name what is missing: the msg-cli planning workspace, or the item's User
   Experience section.
-- **Otherwise** write into `docs/roadmap/NN-slug/wireframes/` and read the rule
-  doc `project.yml`'s `design` area names.
+- **Otherwise** write into `docs/roadmap/NN-slug/wireframes/`, in the item's
+  folder in the project folder, and read the rule doc `project.yml`'s `design`
+  area names.
 
 ## Flow
 
@@ -128,3 +139,30 @@ not need one — the sketch is no longer the point of this skill.
 - Never invent a screen, a state, or a flow step the item's User Experience
   section doesn't already have. If that section is missing entirely, say so and
   stop rather than guessing a layout.
+
+## Commit what you wrote
+
+End by committing, in the home, the documents this skill wrote.
+
+- **When the caller said the run is unattended, do not commit.** The caller
+  does.
+- **Commit on the branch the home is on.** Never push, and never create a branch
+  there.
+- **Stage only the paths this skill wrote**: the wireframe files under the
+  item's `wireframes/` folder, and any table `msg sync` rewrote. Never stage a
+  file it did not write. Name the paths in both commands, so other changes in
+  the home stay as they are, staged ones included:
+
+  ```sh
+  git -C "<project folder>" add -- <paths>
+  git -C "<project folder>" commit -m "<type>: summary" -- <paths>
+  ```
+
+- **Write the message as `<type>: summary`**, such as `docs: <what was
+  recorded>`.
+- **Set no name, email or author.** The home's own git settings carry the
+  identity.
+- **When the commit fails**, print git's message and leave the files as they are.
+
+Commit here also when `/msg:roadmap-plan-item` invoked this skill, unless it
+said the run is unattended.

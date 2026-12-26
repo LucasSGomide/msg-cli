@@ -9,5 +9,5 @@ Five slices, each a group of skills rewritten together: the two that record and 
 | [01](01-pre-roadmap-and-plan-item-work-in-a-home.md) | pre-roadmap and roadmap-plan-item work in a home | back-end | — | 4/4 | done |
 | [02](02-the-breakdown-and-its-review-work-in-a-home.md) | roadmap-task-breakdown and roadmap-task-review work in a home | back-end | 01 | 4/4 | done |
 | [03](03-roadmap-sync-and-docs-adapt-work-in-a-home.md) | roadmap-sync and docs-adapt work in a home | back-end | 02 | 4/4 | done |
-| [04](04-the-three-artifact-skills-work-in-a-home.md) | api-contracts, sequence-diagrams and wireframes work in a home | back-end | 03 | 0/4 | not-started |
+| [04](04-the-three-artifact-skills-work-in-a-home.md) | api-contracts, sequence-diagrams and wireframes work in a home | back-end | 03 | 4/4 | done |
 | [05](05-the-prompt-skills-and-commit-say-where-they-write.md) | The prompt skills and commit say where they write | back-end | 04 | 0/5 | not-started |

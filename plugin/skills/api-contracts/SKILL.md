@@ -28,6 +28,16 @@ This skill never designs the endpoint. It writes down what
 `### Back-end` prose — if that prose is thin, there is no contract to write, and
 that is a planning problem, not this skill's to fix.
 
+**Find the project folder first.** The planning documents are in a home, a git
+repository of the user's own, and not in the code repository. The session
+context names the project folder on its `Project folder:` line. When the context
+does not hold it, run `msg where`, which prints it. When `msg where` refuses,
+stop, repeat its error line and write nothing.
+
+`project.yml` and every planning path this skill names are inside the project
+folder. "The repository" means the code repository, where code, a `package.json`
+or a served API description is read.
+
 Invocation: `/msg:api-contracts <item>` against a roadmap item number, or
 invoked automatically by `/msg:roadmap-plan-item` right after it writes the
 item's `README.md`. Invoked bare, ask which item.
@@ -51,16 +61,11 @@ Read `project.yml` for the roadmap folder and the `back-end` area's rule doc.
 Resolve the rule doc through `areas` — do not hard-code
 `docs/architecture-api.md`, which is only the default.
 
-- **No `project.yml`, or no roadmap item folder to write into** — this isn't a
-  msg-cli planning workspace. Do not fail. Contracting a single endpoint outside
-  a planning workspace is genuinely useful, so this skill keeps its standalone
-  fallback: write `openapi.json` at the repo root, take the endpoint's shape
-  from whatever the user gives you (a description, a paragraph, a route), use
-  `docs/architecture-api.md` at the repo root as the rule doc if it exists, and
-  say once that this is the standalone fallback.
-- **Otherwise** write `docs/roadmap/NN-slug/openapi.json`, read the item's
-  `### Back-end` prose for the endpoint shapes, and read the rule doc
-  `project.yml`'s `back-end` area names.
+- **No `project.yml` in the project folder, or no roadmap item folder to write
+  into** — stop, say which is missing and write nothing.
+- **Otherwise** write `docs/roadmap/NN-slug/openapi.json` in the item's folder
+  in the project folder, read the item's `### Back-end` prose for the endpoint
+  shapes, and read the rule doc `project.yml`'s `back-end` area names.
 
 ## Mimic the project's existing spec
 
@@ -72,16 +77,22 @@ divergence surfaces at implementation time as rework. So look for an existing
 spec first and derive the house style from it. What this skill's **Format**
 section shows is only the default, for a project with no spec to copy.
 
-**Find it.** One search, with `node_modules`, `vendor` and `dist` pruned:
+**Find it.** Two searches. The description the application serves is in the code
+repository, so search from its root, with `node_modules`, `vendor` and `dist`
+pruned:
 
 ```bash
 find . \( -name node_modules -o -name vendor -o -name dist \) -prune -o \
   -iregex '.*\(openapi\|swagger\).*\.\(json\|ya?ml\)' -print
 ```
 
-Also follow any spec path the back-end rule doc names. This search now also
-turns up other roadmap items' `docs/roadmap/<other-item>/openapi.json` files —
-those are precedence 2, never precedence 1. Highest precedence first:
+The contracts other roadmap items already wrote are in the project folder:
+
+```bash
+find "<project folder>/docs/roadmap" -name openapi.json
+```
+
+Also follow any spec path the back-end rule doc names. Highest precedence first:
 
 1. The project's own served spec — the file at the repo root, or the one the
    back-end rule doc points at. This is the standard.
@@ -142,8 +153,7 @@ item's change, not the item's change alone.
 ## Flow
 
 1. **Find the item.** Its folder is `docs/roadmap/NN-slug/`. Read its
-   `README.md`. Invoked standalone with no item, ask which endpoint (fallback
-   mode).
+   `README.md`. Invoked bare, ask which item first.
 2. **Decide whether it applies.** See **When it applies** above. Stop if no
    endpoint is added or changed.
 3. **Read the item's `## Technical Details` → `### Back-end` prose.** This is
@@ -231,8 +241,6 @@ convention shown here:
 }
 ```
 
-Standalone fallback mode writes the same file at the repo root.
-
 ## Rules
 
 - OpenAPI 3.1.0 unless the project's own spec pins another version, valid JSON,
@@ -260,3 +268,30 @@ Standalone fallback mode writes the same file at the repo root.
   operation, say so and stop rather than guessing a contract.
 - This skill writes one file and edits no other document. Never copy the
   operation into the item's `README.md`.
+
+## Commit what you wrote
+
+End by committing, in the home, the documents this skill wrote.
+
+- **When the caller said the run is unattended, do not commit.** The caller
+  does.
+- **Commit on the branch the home is on.** Never push, and never create a branch
+  there.
+- **Stage only the paths this skill wrote**: `openapi.json` in the item's
+  folder, and any table `msg sync` rewrote. Never stage a file it did not
+  write. Name the paths in both commands, so other changes in the home stay as
+  they are, staged ones included:
+
+  ```sh
+  git -C "<project folder>" add -- <paths>
+  git -C "<project folder>" commit -m "<type>: summary" -- <paths>
+  ```
+
+- **Write the message as `<type>: summary`**, such as `docs: <what was
+  recorded>`.
+- **Set no name, email or author.** The home's own git settings carry the
+  identity.
+- **When the commit fails**, print git's message and leave the files as they are.
+
+Commit here also when `/msg:roadmap-plan-item` invoked this skill, unless it
+said the run is unattended.

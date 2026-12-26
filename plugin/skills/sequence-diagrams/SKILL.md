@@ -28,6 +28,16 @@ already wrote in the item's `## Technical Details` → `### Back-end` prose — 
 that prose is thin, the diagram will be too, and that is a planning problem, not
 this skill's to fix.
 
+**Find the project folder first.** The planning documents are in a home, a git
+repository of the user's own, and not in the code repository. The session
+context names the project folder on its `Project folder:` line. When the context
+does not hold it, run `msg where`, which prints it. When `msg where` refuses,
+stop, repeat its error line and write nothing.
+
+`project.yml` and every planning path this skill names are inside the project
+folder. "The repository" means the code repository, where code, a `package.json`
+or a served API description is read.
+
 Invocation: `/msg:sequence-diagrams <item>` against a roadmap item number, or
 invoked automatically by `/msg:roadmap-plan-item` right after it writes the
 item's `README.md` and its `openapi.json`. Invoked bare, ask which item.
@@ -54,8 +64,8 @@ Deciding whether a route is new is a **read, not a guess**:
 - the item's own `docs/roadmap/NN-slug/openapi.json`, written moments earlier by
   `/msg:api-contracts` — it lists exactly the paths and methods this item adds or
   changes;
-- the project's served spec and its routes — a path + method the application
-  already serves is not new.
+- the project's served spec and its routes, both read from the code
+  repository — a path + method the application already serves is not new.
 
 When it is genuinely ambiguous after those three, **ask rather than draw**.
 
@@ -73,8 +83,9 @@ Resolve the rule doc through `areas` — do not hard-code
   of which live only inside an item's folder, so a fallback would be guessing a
   flow. Do not write a file anywhere. Stop and name what is missing: the msg-cli
   planning workspace, or the item's Back-end prose.
-- **Otherwise** write `docs/roadmap/NN-slug/sequence-diagrams.md` and read the
-  rule doc `project.yml`'s `back-end` area names.
+- **Otherwise** write `docs/roadmap/NN-slug/sequence-diagrams.md` in the item's
+  folder in the project folder, and read the rule doc `project.yml`'s
+  `back-end` area names.
 
 ## Flow
 
@@ -167,3 +178,30 @@ sequenceDiagram
   rather than guessing a flow.
 - One file per item, at `docs/roadmap/NN-slug/sequence-diagrams.md`. Never a
   `## Sequence diagrams` section in any document.
+
+## Commit what you wrote
+
+End by committing, in the home, the documents this skill wrote.
+
+- **When the caller said the run is unattended, do not commit.** The caller
+  does.
+- **Commit on the branch the home is on.** Never push, and never create a branch
+  there.
+- **Stage only the paths this skill wrote**: `sequence-diagrams.md` in the
+  item's folder, and any table `msg sync` rewrote. Never stage a file it did
+  not write. Name the paths in both commands, so other changes in the home stay
+  as they are, staged ones included:
+
+  ```sh
+  git -C "<project folder>" add -- <paths>
+  git -C "<project folder>" commit -m "<type>: summary" -- <paths>
+  ```
+
+- **Write the message as `<type>: summary`**, such as `docs: <what was
+  recorded>`.
+- **Set no name, email or author.** The home's own git settings carry the
+  identity.
+- **When the commit fails**, print git's message and leave the files as they are.
+
+Commit here also when `/msg:roadmap-plan-item` invoked this skill, unless it
+said the run is unattended.

@@ -38,6 +38,14 @@ Run every step in one shell, in order.
 - [x] Retire it as `roadmap-sync` says: `printf '\n## As built\n\n- Nothing learned.\n' >> "$P/docs/roadmap/02-second/README.md"; rm -rf "$P/docs/tasks/02-second"; node "$CLI" sync && node "$CLI" sync --check`. It exits 0.
 - [x] Commit with the two commands the skill gives: `git -C "$P" add -- $F; git -C "$P" commit -q -m "docs: retire breakdown 02" -- $F; git -C "$P" show --format='%s %ae' --name-status; git -C "$P" status --short`. It prints `docs: retire breakdown 02 ada@work.example`, the two files under `shop/docs/tasks/02-second/` as deleted, and `docs/other.md` is still staged and not committed.
 
+## 04 — api-contracts, sequence-diagrams and wireframes work in a home
+
+- [x] Run `cd "$REPO"; npm test -- test/unit/skills.test.ts`. It exits 0 and every test passes.
+- [x] Run `grep -c 'msg where' plugin/skills/{api-contracts,sequence-diagrams,wireframes}/SKILL.md`. Each file is listed with a count above 0.
+- [x] Run `grep -niE 'standalone|msg init|add-area|migrate-roadmap|msg uninstall|make roadmap|Makefile|roadmap-sync\.mjs|vendored|npx @lucas' plugin/skills/{api-contracts,sequence-diagrams,wireframes}/SKILL.md`. It prints nothing and exits 1.
+- [x] Run the two searches `api-contracts` gives: `cd "$T/shop"; P=$(node "$CLI" where); echo '{"openapi":"3.1.0"}' > openapi.json; mkdir -p "$P/docs/roadmap/03-third"; echo '{}' > "$P/docs/roadmap/03-third/openapi.json"; find . \( -name node_modules -o -name vendor -o -name dist \) -prune -o -iregex '.*\(openapi\|swagger\).*\.\(json\|ya?ml\)' -print; find "$P/docs/roadmap" -name openapi.json`. It prints `./openapi.json`, the description served by the code repository, then the path of `03-third/openapi.json` under `$MSG_HOMES/work/shop`.
+- [x] Do what the three skills write and commit each artifact by its path: `printf '# 03 — Third\n\n**Depends on:** — · **Status:** not-started · **Estimate:** 1\n' > "$P/docs/roadmap/03-third/README.md"; printf '# Sequence diagrams\n' > "$P/docs/roadmap/03-third/sequence-diagrams.md"; mkdir "$P/docs/roadmap/03-third/wireframes"; printf '# List\n' > "$P/docs/roadmap/03-third/wireframes/list.md"; echo mine > "$P/docs/mine.md"; git -C "$P" add docs/mine.md; for f in openapi.json sequence-diagrams.md wireframes; do git -C "$P" add -- docs/roadmap/03-third/$f && git -C "$P" commit -q -m "docs: $f for item 03" -- docs/roadmap/03-third/$f; git -C "$P" show --format='%s %ae' --name-only; done; git -C "$P" status --short`. Each of the three commits prints `ada@work.example` and only its own file under `shop/docs/roadmap/03-third/`, and `docs/mine.md` is still staged and not committed.
+
 ## Teardown
 
 - [x] Run `cd /; rm -rf "$T"`. It exits 0 and the folder is gone.

@@ -99,6 +99,9 @@ describe('the skills in a home', () => {
     'roadmap-task-review',
     'roadmap-sync',
     'docs-adapt',
+    'api-contracts',
+    'sequence-diagrams',
+    'wireframes',
   ];
   const WRITERS = [...PLANNING];
   const WITHOUT_THE_OLD_INSTALL = [...WRITERS];
@@ -135,6 +138,10 @@ describe('the skills in a home', () => {
     expect(text).toContain('msg sync --check');
     const gone = ['retire-breakdown', 'acceptance-criteria-gate'];
     expect(gone.filter((words) => text.includes(words))).toEqual([]);
+  });
+
+  it('api-contracts has no standalone fallback', () => {
+    expect(flat('api-contracts')).not.toMatch(/standalone/i);
   });
 
   it('docs-adapt starts from what msg add-repo leaves', () => {

@@ -33,10 +33,10 @@ A test holds the few words these rules depend on. An earlier slice wrote it; thi
 
 ## Acceptance criteria
 
-- [ ] `(read)` `api-contracts`, `sequence-diagrams` and `wireframes` each begin by finding the project folder from the session context or `msg where`, say to stop, repeat the refusal and write nothing when `msg where` refuses, and end with the part "Commit what you wrote", holding every rule of the commit, the unattended case included
-- [ ] `(read)` `api-contracts` has no fallback that writes `openapi.json` at a repository's root, and says where it looks for the served description and for other items' contracts
-- [ ] `(read)` each of the three says its artifact is written in the item's folder in the project folder, and `sequence-diagrams` says the application's routes are read from the code repository
-- [ ] `(unit)` each of the three skills names `msg where` and `Project folder`, holds the heading "Commit what you wrote" and the words `never push`, and holds none of the gone commands and words; `api-contracts` holds no `standalone`, in whatever case
+- [x] `(read)` `api-contracts`, `sequence-diagrams` and `wireframes` each begin by finding the project folder from the session context or `msg where`, say to stop, repeat the refusal and write nothing when `msg where` refuses, and end with the part "Commit what you wrote", holding every rule of the commit, the unattended case included
+- [x] `(read)` `api-contracts` has no fallback that writes `openapi.json` at a repository's root, and says where it looks for the served description and for other items' contracts
+- [x] `(read)` each of the three says its artifact is written in the item's folder in the project folder, and `sequence-diagrams` says the application's routes are read from the code repository
+- [x] `(unit)` each of the three skills names `msg where` and `Project folder`, holds the heading "Commit what you wrote" and the words `never push`, and holds none of the gone commands and words; `api-contracts` holds no `standalone`, in whatever case
 
 ## References
 
