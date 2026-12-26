@@ -23,9 +23,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 ## Ready
 
-| # | Item | Est | Depends on | Status |
-|---|---|---|---|---|
-| [13](13-keep-the-branch-guard-and-replace-the-two-gates/README.md) | Keep the branch guard and replace the two gates | 8 | 12 | in-progress |
+_(none)_
 
 ## Blocked
 
@@ -51,3 +49,4 @@ _(none)_
 | [10](10-make-the-engine-name-the-cli/README.md) | Make the engine name the CLI | 2 | — | done |
 | [11](11-package-the-skills-agents-and-hooks-as-a-plugin/README.md) | Package the skills, agents and hooks as a plugin | 8 | 10 | done |
 | [12](12-tell-a-session-which-project-it-is-in/README.md) | Tell a session which project it is in | 8 | 11 | done |
+| [13](13-keep-the-branch-guard-and-replace-the-two-gates/README.md) | Keep the branch guard and replace the two gates | 8 | 12 | done |

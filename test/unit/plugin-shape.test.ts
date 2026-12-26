@@ -116,7 +116,7 @@ describe('the plugin', () => {
     }
   });
 
-  it('registers the context hooks and the session-end check, each naming an executable script', () => {
+  it('registers the context hooks, the branch guard and the session-end check, each naming an executable script', () => {
     const run = (file: string, extra = {}) => ({
       hooks: [{ type: 'command', command: `"\${CLAUDE_PLUGIN_ROOT}"/hooks/${file}`, ...extra }],
     });
@@ -124,10 +124,18 @@ describe('the plugin', () => {
       hooks: {
         SessionStart: [run('session-start.sh')],
         SubagentStart: [run('subagent-start.sh')],
+        PreToolUse: [{ matcher: 'Write|Edit|MultiEdit', ...run('branch-guard-pre.sh') }],
+        PostToolUse: [{ matcher: 'Bash', ...run('branch-guard-post.sh') }],
         SessionEnd: [run('session-end.sh', { timeout: 10 })],
       },
     });
-    for (const file of ['session-start.sh', 'subagent-start.sh', 'session-end.sh']) {
+    for (const file of [
+      'session-start.sh',
+      'subagent-start.sh',
+      'branch-guard-pre.sh',
+      'branch-guard-post.sh',
+      'session-end.sh',
+    ]) {
       expect(statSync(join(REPO, 'plugin/hooks', file)).mode & 0o111, file).toBe(0o111);
     }
   });

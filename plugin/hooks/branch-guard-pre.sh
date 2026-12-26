@@ -3,15 +3,15 @@
 # libraries, tests, and build/manifest/config files — until this session has
 # created a dedicated branch (GitButler if set up in the repo, else plain git).
 # Documentation and planning edits are never guarded. branch-guard-post.sh sets
-# the per-session flag once a branch-creating command runs. See CLAUDE.md
-# "Branch-first for implementation work". Addressing review comments with
-# /msg:address-review needs no new branch: it may edit on the pull request's own.
+# the per-session flag once a branch-creating command runs. See the "Branch first"
+# rule of the session context, which `msg context` prints. Addressing review comments
+# with /msg:address-review needs no new branch: it may edit on the pull request's own.
+# It acts only in a session started in a code repository registered with msg.
 set -euo pipefail
 
-input=$(cat)
+source "$(dirname -- "${BASH_SOURCE[0]}")/branch-guard-common.sh"
 file=$(echo "$input" | jq -r '.tool_input.file_path // empty')
 patch=$(echo "$input" | jq -r '.tool_input.command // empty')
-session=$(echo "$input" | jq -r '.session_id // empty')
 
 # Claude supplies one file_path. Codex's apply_patch supplies the whole patch
 # in tool_input.command, so read every file header without trusting prose in the
@@ -31,11 +31,20 @@ fi
 [[ ${#files[@]} -eq 0 ]] && exit 0
 
 # What counts as code. Kept deliberately small and readable — a path segment
-# under a source/test tree, or a build/manifest/config file by name.
+# under a source/test tree, or a build/manifest/config file by name. Both are
+# judged from the root of the code repository; a file outside it is never code.
 guarded=0
 for file in "${files[@]}"; do
-  base=$(basename -- "$file")
-  case "/${file#/}" in
+  [[ "$file" == /* ]] || file="$cwd/$file"
+  # The file may be new, in a folder that is new too. Git, asked from the nearest folder
+  # that exists, also tells apart a worktree or another repository kept inside this one.
+  dir=${file%/*}
+  while [[ ! -d "$dir/" && "$dir" == */* ]]; do dir=${dir%/*}; done
+  found=$(git -C "$dir/" rev-parse --show-prefix --show-toplevel 2>/dev/null) || continue
+  [[ "${found#*$'\n'}" == "$repo" ]] || continue
+  path="${found%%$'\n'*}${file#"$dir"/}"
+  base=$(basename -- "$path")
+  case "/$path" in
     */src/*|*/lib/*|*/app/*|*/test/*|*/tests/*) guarded=1 ;;
   esac
   case "$base" in
@@ -46,18 +55,17 @@ done
 
 [[ $guarded -eq 0 ]] && exit 0
 
-flag="/tmp/claude-branch-guard/${session}.created"
+flag="$flags/${session}.created"
 if [[ -f "$flag" ]]; then
   exit 0
 fi
 
 # The branches of the pull requests whose review comments this session addresses.
-feedback="/tmp/claude-branch-guard/${session}.feedback"
+feedback="$flags/${session}.feedback"
 if [[ -f "$feedback" ]]; then
-  cwd=$(echo "$input" | jq -r '.cwd // empty')
-  current=$(git -C "${cwd:-.}" symbolic-ref --short -q HEAD || true)
+  current=$(git -C "$cwd" symbolic-ref --short -q HEAD || true)
   [[ -n "$current" ]] && grep -qxF -- "$current" "$feedback" && exit 0
 fi
 
-echo "Create a dedicated branch before the first code edit of an implementation (CLAUDE.md \"Branch-first for implementation work\") — GitButler if set up in this repo (\`but branch new\` or \`but commit -b <branch> -m \"...\" <id>\`), else plain git (\`git checkout -b <branch>\`), then retry. Documentation and planning edits don't need a branch." >&2
+echo "Create a dedicated branch in the code repository $repo before the first code edit of an implementation (the \"Branch first\" rule of the session context, which \`msg context\` prints) — GitButler if set up in this repo (\`but branch new\` or \`but commit -b <branch> -m \"...\" <id>\`), else plain git (\`git checkout -b <branch>\`), then retry. Documentation and planning edits don't need a branch." >&2
 exit 2

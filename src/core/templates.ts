@@ -32,7 +32,6 @@ export const DOCS_DIR = join(TEMPLATES, 'docs');
 const PROJECT_DIR = join(TEMPLATES, 'project');
 export const HOOKS_DIR = join(PLUGIN, 'hooks');
 export const AGENTS_DIR = join(PLUGIN, 'agents');
-export const BRANCH_GUARD_PRE_SRC = join(HOOKS_DIR, 'branch-guard-pre.sh');
 
 export function readProjectTemplate(name: string): string {
   return readFileSync(join(PROJECT_DIR, name), 'utf8');

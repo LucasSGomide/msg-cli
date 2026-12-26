@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
@@ -7,6 +7,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,6 +25,7 @@ let session: string;
 const script = join(SKILLS_DIR, 'code-review', 'review.mjs');
 const SHOP = 'https://github.com/acme/shop';
 const HOOKS = join(import.meta.dirname, '../../plugin/hooks');
+const CLI = join(import.meta.dirname, '../../dist/cli.js');
 const FLAGS = '/tmp/claude-branch-guard';
 
 interface Stub {
@@ -55,7 +57,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
-  for (const kind of ['created', 'feedback'])
+  for (const kind of ['repo', 'created', 'feedback'])
     rmSync(join(FLAGS, `${session}.${kind}`), { force: true });
 });
 
@@ -483,10 +485,40 @@ describe('reply', () => {
 });
 
 describe('the branch guard', () => {
+  let env: Record<string, string>;
+
+  beforeEach(() => {
+    const path = join(root, 'hook-bin');
+    mkdirSync(path);
+    for (const program of [
+      ...['bash', 'basename', 'cat', 'dirname', 'grep', 'mkdir', 'sed', 'tail', 'touch'],
+      ...['git', 'jq', 'node'],
+    ]) {
+      const found = execFileSync('bash', ['-c', `command -v ${program}`], { encoding: 'utf8' });
+      symlinkSync(program === 'node' ? process.execPath : found.trim(), join(path, program));
+    }
+    writeFileSync(join(path, 'msg'), `#!/usr/bin/env bash\nexec node '${CLI}' "$@"\n`);
+    chmodSync(join(path, 'msg'), 0o755);
+    env = {
+      PATH: path,
+      HOME: join(root, 'user'),
+      MSG_HOMES: join(root, 'homes'),
+      GIT_CONFIG_GLOBAL: join(root, 'gitconfig'),
+      GIT_CONFIG_NOSYSTEM: '1',
+      NPM_CONFIG_UPDATE_NOTIFIER: 'false',
+      NPM_CONFIG_OFFLINE: 'true',
+    };
+    const msg = (cwd: string, ...args: string[]) =>
+      execFileSync(process.execPath, [CLI, ...args, '-y'], { cwd, env, stdio: 'pipe' });
+    msg(root, 'init', 'home', '--git-name', 't', '--git-email', 't@localhost');
+    msg(join(root, 'homes/home'), 'add-repo', repo);
+  });
+
   const hook = (name: string, more: object) =>
     spawnSync('bash', [join(HOOKS, name)], {
       input: JSON.stringify({ session_id: session, cwd: repo, ...more }),
       encoding: 'utf8',
+      env,
     }).status;
   const edit = () =>
     hook('branch-guard-pre.sh', { tool_input: { file_path: join(repo, 'src/queue.js') } });

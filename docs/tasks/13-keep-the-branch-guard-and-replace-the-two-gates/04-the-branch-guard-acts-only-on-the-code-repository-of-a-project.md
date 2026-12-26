@@ -33,16 +33,16 @@ The scripts run in every session, so they must never break one. When a program t
 
 ## Acceptance criteria
 
-- [ ] `(integration)` in a session whose `cwd` is a registered repository with no branch created, an edit of a file under the repository's `src/`, named by `file_path` or by a path relative to `cwd` in a Codex patch, is refused with exit code `2`, and the message names `Branch first` and `msg context` and no `CLAUDE.md`
-- [ ] `(integration)` in a git repository no home has registered, and in a session whose `cwd` is inside the project folder, an edit of a file under a `src/` folder is let through with exit code `0` and no output
-- [ ] `(integration)` for a registered repository kept under a folder named `src`, an edit of its `README.md` is let through and an edit of a file under its own `src/` is refused
-- [ ] `(integration)` in a session whose `cwd` is a registered repository, an edit of a file in the home whose path holds a `src` folder is let through
-- [ ] `(integration)` after `git checkout -b <name>` ran with `cwd` in the registered repository, after `git -C <the repository> switch -c <name>`, and on the branch of a pull request that `review.mjs checkout` left the session on, the edit that was refused is let through
-- [ ] `(integration)` after a branch-creating command ran with `cwd` in another repository, or with `git -C` naming another repository, also when the same line runs another git command in the registered one, the edit is still refused
-- [ ] `(integration)` two runs of the scripts in one session run `msg` once
-- [ ] `(integration)` with `jq`, with `git` or with `msg` missing from the `PATH`, and with no `session_id` in the payload, both scripts exit `0` and print nothing
-- [ ] `(unit)` `plugin/hooks/hooks.json` registers `PreToolUse` with the matcher `Write|Edit|MultiEdit` for `branch-guard-pre.sh` and `PostToolUse` with the matcher `Bash` for `branch-guard-post.sh`, and both scripts are executable
-- [ ] `(read)` the README says what the branch guard refuses, what lifts the refusal, and that it acts only in a registered repository
+- [x] `(integration)` in a session whose `cwd` is a registered repository with no branch created, an edit of a file under the repository's `src/`, named by `file_path` or by a path relative to `cwd` in a Codex patch, is refused with exit code `2`, and the message names `Branch first` and `msg context` and no `CLAUDE.md`
+- [x] `(integration)` in a git repository no home has registered, and in a session whose `cwd` is inside the project folder, an edit of a file under a `src/` folder is let through with exit code `0` and no output
+- [x] `(integration)` for a registered repository kept under a folder named `src`, an edit of its `README.md` is let through and an edit of a file under its own `src/` is refused
+- [x] `(integration)` in a session whose `cwd` is a registered repository, an edit of a file in the home whose path holds a `src` folder is let through
+- [x] `(integration)` after `git checkout -b <name>` ran with `cwd` in the registered repository, after `git -C <the repository> switch -c <name>`, and on the branch of a pull request that `review.mjs checkout` left the session on, the edit that was refused is let through
+- [x] `(integration)` after a branch-creating command ran with `cwd` in another repository, or with `git -C` naming another repository, also when the same line runs another git command in the registered one, the edit is still refused
+- [x] `(integration)` two runs of the scripts in one session run `msg` once
+- [x] `(integration)` with `jq`, with `git` or with `msg` missing from the `PATH`, and with no `session_id` in the payload, both scripts exit `0` and print nothing
+- [x] `(unit)` `plugin/hooks/hooks.json` registers `PreToolUse` with the matcher `Write|Edit|MultiEdit` for `branch-guard-pre.sh` and `PostToolUse` with the matcher `Bash` for `branch-guard-post.sh`, and both scripts are executable
+- [x] `(read)` the README says what the branch guard refuses, what lifts the refusal, and that it acts only in a registered repository
 
 ## References
 

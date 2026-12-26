@@ -181,6 +181,22 @@ sub-agent adds the short form, without the rules. Both say nothing in a
 repository that is not registered. They need `jq` and `msg` on the `PATH`;
 `make install-local` puts `msg` there.
 
+## The branch guard
+
+The plugin refuses an edit of code until the session has created a branch for it.
+Code is a file under a `src`, `lib`, `app`, `test` or `tests` folder of the code
+repository, or a `package.json`, a lockfile, a `Makefile` or a `*.config.*` file
+anywhere in it. Documents, and every file outside the repository, the home
+included, are edited without a branch.
+
+Creating a branch in the code repository lifts the refusal for the rest of the
+session: `git checkout -b`, `git switch -c`, either with `git -C <dir>`, or
+GitButler's `but branch new` and `but commit -b`. A branch created in the home or
+in another repository does not.
+
+The guard acts only in a session started in a registered repository or a worktree
+of it. It needs `jq`, `git` and `msg` on the `PATH`, and does nothing without them.
+
 ## The end of a session
 
 The plugin's hook at the end of a session prints what is half done in the

@@ -40,6 +40,19 @@ The task accepted half way is the one section 01 seeded.
 - [x] From the root of this repository, run `npm pack --dry-run 2>&1 | grep 'plugin/hooks/'`. It lists `plugin/hooks/branch-guard-pre.sh` and `plugin/hooks/branch-guard-post.sh`, and no line names `acceptance-criteria-gate.sh` or `retire-breakdown-post.sh`.
 - [x] From the root of this repository, run `npm test -- test/integration/hooks.test.ts test/integration/pack.test.ts`. It exits 0 and every test passes.
 
+## 04 — The branch guard acts only on the code repository of a project
+
+`$BIN` and the `msg` in it are the ones section 02 made. The flags of these steps carry the session id in `$S`.
+
+- [x] Run `export HOOKS="${CLI%/dist/cli.js}/plugin/hooks" S=hand-$(uuidgen); for p in basename cat dirname grep mkdir sed tail touch; do ln -s "$(command -v $p)" "$BIN/$p"; done`. It exits 0.
+- [x] Define `edit() { printf '{"session_id":"%s","cwd":"%s","tool_input":{"file_path":"%s"}}' "$S" "$1" "$2" | PATH=$BIN bash "$HOOKS/branch-guard-pre.sh"; echo $?; }; ran() { printf '{"session_id":"%s","cwd":"%s","tool_input":{"command":"%s"}}' "$S" "$1" "$2" | PATH=$BIN bash "$HOOKS/branch-guard-post.sh"; echo $?; }`, then run `edit "$T/shop" "$T/shop/src/a.ts"`. It prints one message that names `Branch first` and `msg context`, then `2`.
+- [x] Run `edit "$T/shop" "$T/shop/README.md"; edit "$T/shop" "$MSG_HOMES/work/shop/src/a.ts"`. It prints `0` twice and nothing else.
+- [x] Create a branch in the home: `git -C "$MSG_HOMES/work" checkout -q -b try; ran "$T/shop" "git -C $MSG_HOMES/work checkout -b try"; edit "$T/shop" "$T/shop/src/a.ts" 2>/dev/null`. It prints `0`, then `2`: the edit is still refused.
+- [x] Run `for p in msg jq git; do mv "$BIN/$p" "$T/$p.off"; edit "$T/shop" "$T/shop/src/a.ts"; mv "$T/$p.off" "$BIN/$p"; done`. It prints `0` three times and nothing else.
+- [x] Create a branch in the repository: `git -C "$T/shop" checkout -q -b feat/01; ran "$T/shop" "git checkout -b feat/01"; edit "$T/shop" "$T/shop/src/a.ts"`. It prints `0` twice: the edit is let through.
+- [x] Run `rm -f "/tmp/claude-branch-guard/$S.repo" "/tmp/claude-branch-guard/$S.created"`. It exits 0, and the session is a new one for the guard.
+- [x] Run `edit "$MSG_HOMES/work/shop" "$MSG_HOMES/work/shop/src/a.ts"; rm "/tmp/claude-branch-guard/$S.repo"`, a session started inside the home. It prints `0` alone.
+
 ## Teardown
 
 - [x] Run `cd /; rm -rf "$T"`. It exits 0 and the folder is gone.
