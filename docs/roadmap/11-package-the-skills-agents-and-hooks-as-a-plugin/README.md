@@ -52,5 +52,5 @@ None. The item has no screen.
 
 ## Blockers
 
-- `plugin/skills/code-review/review.mjs` builds the path of the cleaner's rules from `.claude/agents/` and `.codex/agents/` in code, not as one string. The shape test's search for `.claude/` does not see it, and this item leaves it: item 15 changes where the script reads those rules from.
+- `plugin/skills/code-review/review.mjs` builds the path of the cleaner's rules from `.claude/agents/` and `.codex/agents/` in code, not as one string. The shape test's search for `.claude/` does not see it, and this item leaves it: item 15 changes where the script reads those rules from. The same line holds the old name `msg-cleaner`, so the shape test's search for old names leaves out that one string.
 - The four hook scripts moved to `plugin/hooks/` are registered nowhere after this item and two of them name `make roadmap-sync` in a message. They are tested as scripts by `test/integration/hooks.test.ts`, which keeps passing; items 12 and 13 register, rewrite or delete them.

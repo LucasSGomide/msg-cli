@@ -13,3 +13,4 @@ item's header carries `Landed:` or `Merged:`. Items 01–10 are `done`.
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
 | [10](10-make-the-engine-name-the-cli/) | Make the engine name the CLI | 2 | 2/2 | done |
+| [11](11-package-the-skills-agents-and-hooks-as-a-plugin/) | Package the skills, agents and hooks as a plugin | 4 | 0/4 | not-started |
