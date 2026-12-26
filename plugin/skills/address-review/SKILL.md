@@ -1,5 +1,5 @@
 ---
-name: msg-address-review
+name: address-review
 description: Settle the review comments on your own pull request or stack — explain or recommend for each one, fix what you accept on the pull request's own branch, push, and reply to every comment with what was done or why not. Skips each comment you already replied to. Use when asked to address, answer or go through review comments or PR feedback, or "/msg-address-review". To write a review, use msg-code-review or msg-stack-review.
 ---
 
@@ -109,7 +109,14 @@ that inherits this conversation, do not use it. Its prompt is only this: follow
 `judge-brief.md` in this skill's folder, the paths of the comments files, and the
 numbers to judge. Do not say what you think of them.
 
-{{tier-models}}
+| Tier | Model |
+| --- | --- |
+| `light` | `haiku` |
+| `standard` | `sonnet` |
+| `heavy` | `opus` |
+
+Pass the tier's value as the `model` of the spawn. Claude Code takes an alias
+there, not a full model id.
 
 If the harness gives no way to choose a model, spawn it anyway. Write your
 answers from what it proved. When you disagree with it, say so in one sentence

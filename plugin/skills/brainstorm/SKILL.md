@@ -1,5 +1,5 @@
 ---
-name: msg-brainstorm
+name: brainstorm
 description: Explore an open-ended project or feature idea with the user — the problem, who it's for, why now — before there's anything shaped like a plan. Use when there's an idea but no plan yet, not when there's already a plan or design to stress-test (that's msg-grill-me).
 ---
 

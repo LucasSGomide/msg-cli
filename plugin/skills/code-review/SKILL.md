@@ -1,5 +1,5 @@
 ---
-name: msg-code-review
+name: code-review
 description: Review a change with fresh sub-agents, so the verdict is never the author's own — a reviewer that looks for bugs, security issues, broken project rules, copied code, docs the change made false and what can be removed, then a validator that tries to refute every finding — and report only after both rounds. Reports no optional change. Posts the confirmed must-fixes, should-fixes and removals on a pull request when one is named, as the last step and only when the whole process ran. Use when asked to review code, a branch or a pull request, "code review", or "/msg-code-review".
 ---
 
@@ -84,7 +84,14 @@ after it looks for a bug it missed. The validator can be on `standard` because
 a must-fix it refutes goes to `heavy`, and one it cannot prove goes to the user:
 none is dropped on its word alone.
 
-{{tier-models}}
+| Tier | Model |
+| --- | --- |
+| `light` | `haiku` |
+| `standard` | `sonnet` |
+| `heavy` | `opus` |
+
+Pass the tier's value as the `model` of the spawn. Claude Code takes an alias
+there, not a full model id.
 
 The models under `autopilot` in `project.yml` belong to `/msg-autopilot` and
 change nothing in a review.

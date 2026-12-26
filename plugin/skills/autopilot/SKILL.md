@@ -1,5 +1,5 @@
 ---
-name: msg-autopilot
+name: autopilot
 description: Build roadmap items end to end with nobody watching — plan each item, break it into tasks, have role agents implement and verify every task, and commit each one — from a brief under docs/prompts/. With no brief, start from an idea, refine it once with brainstorm and grill, write the brief, then run alone. Use when the user says "autopilot", "run this unattended", "build these while I'm away", or hands over a run brief.
 ---
 
@@ -300,7 +300,14 @@ breakdown reviewer and the clean-up agent on `heavy`. The model for each tier
 comes from `autopilot` → `<harness>.<tier>` in `project.yml`; a tier it leaves
 out takes the default:
 
-{{tier-models}}
+| Tier | Model |
+| --- | --- |
+| `light` | `haiku` |
+| `standard` | `sonnet` |
+| `heavy` | `opus` |
+
+Pass the tier's value as the `model` of the spawn. Claude Code takes an alias
+there, not a full model id.
 
 If the harness gives no way to choose a model for a spawn, spawn anyway and log
 that the tier had no effect.

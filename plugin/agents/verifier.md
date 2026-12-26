@@ -1,8 +1,8 @@
 ---
-name: msg-verifier
+name: verifier
 description: Verify one task's change against its task file inside an unattended msg-autopilot run — one verdict per acceptance criterion, never a fix. Reads and runs commands; edits nothing.
-access: read
-tier: heavy
+tools: Read, Grep, Glob, Bash
+model: opus
 ---
 
 # Verify one task

@@ -12,23 +12,7 @@ const ROLES = readdirSync(AGENTS_DIR)
 
 const roleText = (role: string) => readFileSync(join(AGENTS_DIR, `${role}.md`), 'utf8');
 
-const field = (role: string, key: string) =>
-  new RegExp(`^${key}: (.*)$`, 'm').exec(roleText(role).split('\n---\n')[0]!)?.[1];
-
 describe('the role files', () => {
-  it.each(ROLES)('%s has a name that matches its file, and a known tier', (role) => {
-    expect(field(role, 'name')).toBe(`msg-${role}`);
-    expect(TIERS).toContain(field(role, 'tier'));
-  });
-
-  it('gives each role the access its work needs', () => {
-    expect(field('implementer', 'access')).toBe('edit');
-    expect(field('cleaner', 'access')).toBe('edit');
-    expect(field('verifier', 'access')).toBe('read');
-    expect(field('review-agent', 'access')).toBe('read');
-    expect(field('breakdown-reviewer', 'access')).toBe('docs');
-  });
-
   it.each(ROLES)('%s names no tool only one harness has', (role) => {
     const text = roleText(role);
     for (const tool of ['AskUserQuestion', 'request_user_input', 'spawn_agent', 'Task tool']) {

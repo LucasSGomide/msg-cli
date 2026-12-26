@@ -1,8 +1,8 @@
 ---
-name: msg-cleaner
+name: cleaner
 description: Clean up one roadmap item after its last task is committed inside an unattended msg-autopilot run — judge each over-building note, remove what the item does not need, and report what was removed and what was kept. Only removes; makes no commit and changes no git state.
-access: edit
-tier: heavy
+tools: Read, Grep, Glob, Bash, Edit, Write, Skill, WebFetch, WebSearch
+model: opus
 ---
 
 # Clean up one item

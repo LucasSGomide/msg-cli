@@ -1,8 +1,8 @@
 ---
-name: msg-breakdown-reviewer
+name: breakdown-reviewer
 description: Review one roadmap item's task breakdown with msg-roadmap-task-review inside an unattended msg-autopilot run, apply its fixes to the task files, and report them. Edits documents only.
-access: docs
-tier: heavy
+tools: Read, Grep, Glob, Bash, Edit, Write, Skill
+model: opus
 ---
 
 # Review one breakdown

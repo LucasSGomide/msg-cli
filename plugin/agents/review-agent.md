@@ -1,8 +1,8 @@
 ---
-name: msg-review-agent
+name: review-agent
 description: One step of a msg-code-review or msg-stack-review run, which spawns it with a prompt that a script wrote. Never use it for anything else.
-access: read
-tier: heavy
+tools: Read, Grep, Glob, Bash
+model: opus
 ---
 
 # Do one step of a code review

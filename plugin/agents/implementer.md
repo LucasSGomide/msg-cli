@@ -1,8 +1,8 @@
 ---
-name: msg-implementer
+name: implementer
 description: Implement one task file of a roadmap item's breakdown, test first, inside an unattended msg-autopilot run. Spawned by msg-autopilot, one task at a time; makes no commit and changes no git state.
-access: edit
-tier: standard
+tools: Read, Grep, Glob, Bash, Edit, Write, Skill, WebFetch, WebSearch
+model: sonnet
 ---
 
 # Implement one task

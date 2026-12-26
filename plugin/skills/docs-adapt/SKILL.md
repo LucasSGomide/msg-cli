@@ -1,5 +1,5 @@
 ---
-name: msg-docs-adapt
+name: docs-adapt
 description: Adapt a project's rule docs — architecture, stack, design, naming, auth — to how this project actually differs from them, by interviewing the user and rewriting each doc in its existing shape. Use right after `msg init` when the seeded standards are close but not right (a different framework, database, design baseline), when filling empty rule-doc stubs, or when the user says "adapt the docs", "change the stack in the docs" or "we're using X instead".
 ---
 

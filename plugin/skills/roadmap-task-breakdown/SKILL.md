@@ -1,5 +1,5 @@
 ---
-name: msg-roadmap-task-breakdown
+name: roadmap-task-breakdown
 description: Break a roadmap item into implementable task files under the tasks folder. Use when the user is about to start a roadmap item, says "break this down", "split into tasks", or asks how to slice an item into commits.
 ---
 

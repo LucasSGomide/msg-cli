@@ -1,5 +1,5 @@
 ---
-name: msg-wireframes
+name: wireframes
 description: Draw a wireframe into a roadmap item's folder for every screen the item's User Experience section describes, each paired with the design rules it must follow. Use at planning time when a roadmap item has a front-end aspect, or when asked to wireframe a screen.
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: msg-roadmap-task-review
+name: roadmap-task-review
 description: Audit an existing task breakdown against its roadmap item and fix the gaps in place. Use after a breakdown is written, when the user says "review the breakdown", "find gaps in the plan", "did we miss anything", or before starting work on a task folder.
 ---
 

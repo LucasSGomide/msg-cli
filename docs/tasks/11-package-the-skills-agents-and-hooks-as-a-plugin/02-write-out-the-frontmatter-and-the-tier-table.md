@@ -25,12 +25,12 @@ After this slice Claude Code could read every file's settings. The text below th
 
 ## Acceptance criteria
 
-- [ ] `(unit)` every skill's frontmatter has `name` equal to its folder name and a non-empty `description`
-- [ ] `(unit)` every agent's frontmatter has `name` equal to its file name without `.md` and with no colon, a non-empty `description`, `tools` and `model`
-- [ ] `(unit)` `implementer` has the nine `edit` tools and `sonnet`, `cleaner` the same tools and `opus`, `breakdown-reviewer` the seven `docs` tools and `opus`, and `verifier` and `review-agent` the four `read` tools and `opus`
-- [ ] `(unit)` no file under `plugin/` holds a placeholder of the form `{{word}}`
-- [ ] `(read)` the four skills hold the same tier table, with `haiku`, `sonnet` and `opus`, and the sentence about the `model` of the spawn and the alias, where the placeholder stood
-- [ ] `(read)` no agent file holds `access:` or `tier:`, and nothing below any frontmatter changed except the placeholder line
+- [x] `(unit)` every skill's frontmatter has `name` equal to its folder name and a non-empty `description`
+- [x] `(unit)` every agent's frontmatter has `name` equal to its file name without `.md` and with no colon, a non-empty `description`, `tools` and `model`
+- [x] `(unit)` `implementer` has the nine `edit` tools and `sonnet`, `cleaner` the same tools and `opus`, `breakdown-reviewer` the seven `docs` tools and `opus`, and `verifier` and `review-agent` the four `read` tools and `opus`
+- [x] `(unit)` no file under `plugin/` holds a placeholder of the form `{{word}}`
+- [x] `(read)` the four skills hold the same tier table, with `haiku`, `sonnet` and `opus`, and the sentence about the `model` of the spawn and the alias, where the placeholder stood
+- [x] `(read)` no agent file holds `access:` or `tier:`, and nothing below any frontmatter changed except the placeholder line
 
 ## References
 

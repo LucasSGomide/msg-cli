@@ -1,5 +1,5 @@
 ---
-name: msg-commit
+name: commit
 description: Commit uncommitted changes as an ordered set of semantic commits — lowest-dependency files first, grouped by change type — after showing the full plan for confirmation. Use when asked to commit work, "commit my changes", "make commits", "split this into commits", or "/msg-commit".
 ---
 

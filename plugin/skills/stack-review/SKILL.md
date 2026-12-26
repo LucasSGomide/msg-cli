@@ -1,5 +1,5 @@
 ---
-name: msg-stack-review
+name: stack-review
 description: Review a stack of pull requests as one change, with the fresh sub-agents of msg-code-review — a reviewer, then a validator that tries to refute every finding. Confirms the goal of the stack with the user first, then posts each confirmed must-fix, should-fix and removal once, on the pull request where fixing it causes no conflict higher up. Use when asked to review a stack, stacked pull requests or a "/stack/" link, or "/msg-stack-review". For one pull request, a branch or local changes, use msg-code-review.
 ---
 
@@ -100,7 +100,14 @@ never one for each pull request.
 
 Each runs on the tier its step names:
 
-{{tier-models}}
+| Tier | Model |
+| --- | --- |
+| `light` | `haiku` |
+| `standard` | `sonnet` |
+| `heavy` | `opus` |
+
+Pass the tier's value as the `model` of the spawn. Claude Code takes an alias
+there, not a full model id.
 
 The models under `autopilot` in `project.yml` change nothing in a review. If the
 harness gives no way to choose a model for a spawn, spawn anyway and add

@@ -1,5 +1,5 @@
 ---
-name: msg-sequence-diagrams
+name: sequence-diagrams
 description: Draw mermaid sequence diagrams into a roadmap item's folder for every new API route the item adds, each paired with the architecture rules that apply. Use at planning time when a roadmap item's back-end work adds a route the application doesn't serve yet, or when asked to diagram a request flow.
 ---
 

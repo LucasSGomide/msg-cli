@@ -1,5 +1,5 @@
 ---
-name: msg-write-prompt
+name: write-prompt
 description: Structure a prompt as a Goal/Context/Constraints/Tone/Output/Examples markdown block, filling it from what the user already said and grilling only for what's missing. Use when the user asks to generate, write, or structure a prompt for a task.
 ---
 

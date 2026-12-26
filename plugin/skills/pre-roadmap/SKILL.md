@@ -1,5 +1,5 @@
 ---
-name: msg-pre-roadmap
+name: pre-roadmap
 description: Turn a raw feature idea into recorded user needs and functional requirements — brainstorm, close gaps, optionally research, then write requirements. Use before msg-roadmap-plan-item, when there's a feature name but nothing shaped like requirements yet.
 ---
 

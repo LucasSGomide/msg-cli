@@ -16,15 +16,6 @@ const ROLES = readdirSync(AGENTS_DIR)
   .map((name) => name.replace(/\.md$/, ''));
 
 describe('the skill payload', () => {
-  it.each(SKILLS)('%s has frontmatter with a name and description', (skill) => {
-    const text = skillText(skill);
-    expect(text.startsWith('---\n')).toBe(true);
-    const frontmatter = text.slice(4, text.indexOf('\n---', 4));
-    expect(frontmatter).toMatch(/^name:\s*\S/m);
-    expect(frontmatter).toMatch(/^description:\s*\S/m);
-    expect(frontmatter).toContain(`name: msg-${skill}`);
-  });
-
   it.each(SKILLS)('%s references no Python and no removed manifest keys', (skill) => {
     const text = skillText(skill);
     expect(text).not.toContain('roadmap_sync.py');

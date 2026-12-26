@@ -1,5 +1,5 @@
 ---
-name: msg-api-contracts
+name: api-contracts
 description: Write an OpenAPI contract into a roadmap item's folder for every endpoint the item adds or changes, merged into one openapi.json per item. Use at planning time when a roadmap item touches an API endpoint, or when asked for the contract of an endpoint.
 ---
 

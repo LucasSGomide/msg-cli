@@ -1,5 +1,5 @@
 ---
-name: msg-roadmap-plan-item
+name: roadmap-plan-item
 description: Grill an idea into a roadmap item, an exploration, or a ditched record. A roadmap item is a folder holding its main document plus its contract, diagrams and wireframes. Use when the user proposes a feature, says "add this to the roadmap", wants an idea stress-tested before committing to it, or asks to record why something was rejected.
 ---
 

@@ -18,6 +18,14 @@ Run every step from the repository's root, in one shell. No step starts Claude C
 - [x] `node dist/cli.js --version` prints `0.4.0`
 - [x] `npm test` exits 0 and every test passes
 
+## 02 — Write out the frontmatter and the tier table
+
+- [x] `for d in plugin/skills/*/; do grep -qx "name: $(basename "$d")" "$d/SKILL.md" || echo "$d"; done` prints nothing
+- [x] `grep -E '^(name|tools|model):' plugin/agents/*.md` shows each agent's `name` equal to its file name; `Read, Grep, Glob, Bash` and `opus` for `verifier` and `review-agent`; those four tools plus `Edit, Write, Skill` and `opus` for `breakdown-reviewer`; those seven plus `WebFetch, WebSearch` for `implementer` with `sonnet` and for `cleaner` with `opus`
+- [x] `grep -rnE '\{\{[A-Za-z-]+\}\}' plugin` prints nothing and exits 1
+- [x] `for s in autopilot code-review stack-review address-review; do grep -A7 '^| Tier | Model |' plugin/skills/$s/SKILL.md | cksum; done` prints the same line four times
+- [x] `npm test` exits 0 and every test passes
+
 ## Teardown
 
 - [x] `rm -rf "$T"` exits 0, and `ls "$T"` then fails because the folder is gone

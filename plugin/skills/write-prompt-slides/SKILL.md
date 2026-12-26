@@ -1,5 +1,5 @@
 ---
-name: msg-write-prompt-slides
+name: write-prompt-slides
 description: Structure a prompt whose deliverable is a slide deck built with Claude Design — audience, narrative arc, slide-by-slide claims, and visual system — filling it from what the user already said and grilling only for what's missing. Use when the user asks to write or structure a prompt for a deck, presentation, or slides.
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: msg-roadmap-sync
+name: roadmap-sync
 description: Recompute every derived status and table under the docs tree — task checkboxes into roadmap statuses, roadmap statuses into Ready/Blocked/Parked/Done ordering — and retire the breakdowns whose branch has shipped. Use after finishing a task, after ticking acceptance criteria, after landing or merging an item's branch, after adding or parking a roadmap item, when the roadmap check fails, or when the user asks what to pick up next.
 ---
 
