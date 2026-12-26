@@ -10,10 +10,4 @@ A folder lives from breakdown until the item's branch lands — through review a
 merge, not just until the boxes are ticked. It is retired only once the roadmap
 item's header carries `Landed:` or `Merged:`. Items 01–09 are `done`.
 
-| # | Roadmap item | Tasks | Progress | Status |
-|---|---|---|---|---|
-| [05](05-remove-the-in-repo-commands/) | Remove the in-repo commands | 5 | 5/5 | done |
-| [06](06-create-a-home-with-msg-init/) | Create a home with msg init | 6 | 6/6 | done |
-| [07](07-register-a-repository-with-msg-add-repo/) | Register a repository with msg add-repo | 5 | 5/5 | done |
-| [08](08-run-sync-and-check-against-the-project-in-a-home/) | Run sync and check against the project in a home | 3 | 3/3 | done |
-| [09](09-list-what-is-half-done-with-msg-status/) | List what is half done with msg status | 3 | 3/3 | done |
+_No breakdown is open. Create one with `/msg-roadmap-task-breakdown NN`._

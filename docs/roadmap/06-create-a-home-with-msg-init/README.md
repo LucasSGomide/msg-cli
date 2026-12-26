@@ -1,6 +1,6 @@
 # 06 — Create a home with msg init
 
-**Depends on:** 05 · **Status:** done · **Estimate:** 8
+**Depends on:** 05 · **Status:** done · **Estimate:** 8 · **Merged:** 2026-12-26
 
 ## Context
 
@@ -83,6 +83,16 @@ None. The item has no screen.
 ### Technical References
 
 - None. The brief asked for no research.
+
+## As built
+
+- The pre-push check compares the address git passes as its second argument as well as `git ls-remote --get-url`, so a `pushurl` set by hand is seen. The plan had only the second.
+- It has one refusal the plan did not list, `git cannot read the commits to be sent`, and no test covers it.
+- A `core.hooksPath` in the home makes git skip the check. `init` prints a `warning:` line and changes no setting.
+- After a first commit that failed, `home.yml` is on disk, so a second `msg init` adopts the folder and never makes that commit.
+- `set-remote` in a home whose alias this machine does not resolve refuses whatever the address. Changing `sshHost` in `home.yml` leaves the old alias's rewrite rule in place.
+- An `ssh://` address with a port is refused, an extra positional argument is ignored, and an empty answer shows `undefined` in the prompt before the error.
+- The README's "Homes" part gives the steps of `init` in the reverse of the order the code runs them, and "asks for what it is missing" holds on a terminal only.
 
 ## Blockers
 

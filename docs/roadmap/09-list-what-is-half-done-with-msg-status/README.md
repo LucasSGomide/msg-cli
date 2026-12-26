@@ -1,6 +1,6 @@
 # 09 — List what is half done with msg status
 
-**Depends on:** 08 · **Status:** done · **Estimate:** 3
+**Depends on:** 08 · **Status:** done · **Estimate:** 3 · **Merged:** 2026-12-26
 
 ## Context
 
@@ -47,6 +47,13 @@ None. The item has no screen.
 ### Technical References
 
 - None. The brief asked for no research.
+
+## As built
+
+- `--all` is its own function, `statusAll()`, so `--root` is never read with it.
+- `msg homes` and `msg status --all` share one list of a home's projects, `listProjects` in `src/core/projects.ts`.
+- Folders are listed in name order, so `100-` sorts before `99-`. The engine lists its folders the same way.
+- A `test-script.md` in a numbered tasks folder is listed even when no roadmap item has that number. A task the engine reports as a problem, such as a file with no acceptance heading, is not listed.
 
 ## Blockers
 

@@ -1,6 +1,6 @@
 # 05 — Remove the in-repo commands
 
-**Depends on:** — · **Status:** done · **Estimate:** 8
+**Depends on:** — · **Status:** done · **Estimate:** 8 · **Merged:** 2026-12-26
 
 ## Context
 
@@ -53,6 +53,12 @@ None. The item has no screen.
 ### Technical References
 
 - None. The brief asked for no research.
+
+## As built
+
+- A removed command typed with one of its old flags, such as `msg update --dry-run`, answers `Unknown option` with exit `2`, not "unknown command": the command line parses flags before the command name.
+- The sync engine still tells the reader to run `msg migrate-roadmap` (`templates/scripts/roadmap-sync.mjs:430`), a command this item removed. Nothing under `templates/` could change in this run.
+- The README names `0.2.0` as the last version with the old `init`. Whether `0.2.0` is on npm or only a git tag was not checked.
 
 ## Blockers
 

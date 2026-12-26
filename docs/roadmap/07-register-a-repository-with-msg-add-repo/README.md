@@ -1,6 +1,6 @@
 # 07 — Register a repository with msg add-repo
 
-**Depends on:** 06 · **Status:** done · **Estimate:** 5
+**Depends on:** 06 · **Status:** done · **Estimate:** 5 · **Merged:** 2026-12-26
 
 ## Context
 
@@ -107,6 +107,15 @@ None. The item has no screen.
 ### Technical References
 
 - None. The brief asked for no research.
+
+## As built
+
+- A repository recorded more than once always reads "registered in two homes", also with three records or two in one home.
+- A linked worktree of a repository made with `--separate-git-dir`, and a symbolic link from outside a home into it, are probably not resolved. Neither was run.
+- `inferProject` would throw when `apps`, `packages` or `libs` is a file and not a folder.
+- The checks run in the order of the task file, so a badly formed `--name` outside a home gives the "not inside a home" refusal, exit `1`, and not exit `2`.
+- When the commit of the project folder fails, the folder and the record stay and the lines up to `recorded …` are still printed.
+- The README does not say that the shape, sign-in and seed options are also refused for a repository taken as existing without `--existing`, nor that a name must start with a letter or a digit.
 
 ## Blockers
 

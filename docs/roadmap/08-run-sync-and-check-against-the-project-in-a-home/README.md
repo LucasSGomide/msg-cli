@@ -1,6 +1,6 @@
 # 08 — Run sync and check against the project in a home
 
-**Depends on:** 07 · **Status:** done · **Estimate:** 3
+**Depends on:** 07 · **Status:** done · **Estimate:** 3 · **Merged:** 2026-12-26
 
 ## Context
 
@@ -43,6 +43,12 @@ None. The item has no screen.
 ### Technical References
 
 - None. The brief asked for no research.
+
+## As built
+
+- The steps that find a command's project are `withProject` in `src/core/projects.ts`. A refusal comes back as the command's result, not as an exception.
+- A test that only replaces `process.cwd()` cannot prove a command works from another folder: the old `check` read a relative path from the test runner's real folder, which is this repository. The test moves the real working folder.
+- `msg sync --check` exits `2`, not `1`, when the engine cannot read the docs at all, such as a missing `docs/roadmap/` folder. The README says `1`.
 
 ## Blockers
 
