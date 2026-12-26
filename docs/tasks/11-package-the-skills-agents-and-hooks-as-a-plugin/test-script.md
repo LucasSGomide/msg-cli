@@ -35,6 +35,14 @@ Run every step from the repository's root, in one shell. No step starts Claude C
 - [x] `npx vitest run test/integration/stack-review.test.ts -t 'when the stack cannot be reviewed'` exits 0: for a pull request in no stack, the script stops with `review it with /msg:code-review`
 - [x] `npm test` exits 0 and every test passes
 
+## 04 — Name the plugin and the new names in the README
+
+- [x] `for n in setup $(ls plugin/skills) $(ls plugin/agents | sed 's/\.md$//'); do grep -n "msg-$n" README.md; done` prints nothing, and `grep -n '\$msg' README.md` exits 1
+- [x] `sed -n '/^| Agent/,/^$/p' README.md` lists `msg:implementer`, `msg:verifier`, `msg:breakdown-reviewer` and `msg:cleaner` as the four role agents
+- [x] `grep -nE 'templates/|plugin/' README.md` shows the opening paragraph and the "Development" section naming `plugin/` and `templates/`
+- [x] `npx vitest run test/unit/docs.test.ts` exits 0 and every test passes
+- [x] `npm test` exits 0 and every test passes
+
 ## Teardown
 
 - [x] `rm -rf "$T"` exits 0, and `ls "$T"` then fails because the folder is gone

@@ -1,11 +1,12 @@
 # msg-cli
 
-An AI-assisted planning and development workflow: the Claude Code or Codex
-skills that drive it, the standards docs they read, and the sync engine that
-keeps every derived table honest.
+An AI-assisted planning and development workflow: the Claude Code skills that
+drive it, the standards docs they read, and the sync engine that keeps every
+derived table honest.
 
-This version installs nothing into a repository. The skills, agents, hooks and
-engine under `templates/` are the source a later version delivers another way.
+This version installs nothing into a repository. The skills, agents and hooks are
+the plugin in `plugin/`, stored as Claude Code loads them. `templates/` holds what
+`msg add-repo` writes and the engine.
 `0.2.0` is the last version whose `init` writes into a repository.
 
 ## Commands
@@ -162,15 +163,13 @@ it informs and never blocks.
 
 ## The workflow
 
-Claude invokes skills as `/msg-*`; Codex invokes them as `$msg-*`. For example:
+Skills are invoked as `/msg:<name>`. For example:
 
-1. `/msg-roadmap-plan-item` (Claude) or `$msg-roadmap-plan-item` (Codex) grills
-   an idea into a numbered roadmap item, an exploration, or a ditched record.
-2. `/msg-roadmap-task-breakdown` or `$msg-roadmap-task-breakdown` slices a
-   committed item into implementable tasks whose acceptance criteria double as
-   its tests.
-3. `/msg-roadmap-task-review` or `$msg-roadmap-task-review` audits the breakdown
-   against its parent item.
+1. `/msg:roadmap-plan-item` grills an idea into a numbered roadmap item, an
+   exploration, or a ditched record.
+2. `/msg:roadmap-task-breakdown` slices a committed item into implementable tasks
+   whose acceptance criteria double as its tests.
+3. `/msg:roadmap-task-review` audits the breakdown against its parent item.
 4. `msg sync` recomputes every derived status and table from the docs.
 
 The engine is the only thing that writes tables; humans and skills write prose and
@@ -180,14 +179,14 @@ Rule docs start empty by default. A rule gets written the first time a decision
 repeats — not up front.
 
 When the defaults are close but not right — a different framework, database or
-design baseline — run `/msg-docs-adapt` (Claude) or `$msg-docs-adapt` (Codex).
+design baseline — run `/msg:docs-adapt`.
 It interviews you about how this project differs, then rewrites the rule docs
 and `project.yml` to match, keeping each doc's headings, rule format and
 numbering. It also fills empty stubs from your answers.
 
 ## Unattended runs
 
-`msg-autopilot` builds roadmap items with nobody watching. For each item it
+`/msg:autopilot` builds roadmap items with nobody watching. For each item it
 records the requirements, plans the item, breaks it into tasks, has a reviewer
 agent check the breakdown, then builds the tasks one by one: an implementer
 agent writes each one test first, the orchestrator runs the checks itself, a
@@ -201,17 +200,17 @@ It is a skill, run by your main session — never inside a sub-agent — so you 
 watch the run and stop it. The four role agents it spawns are installed beside
 the skills:
 
-| Agent                    | What it does                                                     | May edit             |
-| ------------------------ | ---------------------------------------------------------------- | -------------------- |
-| `msg-implementer`        | Builds one task test first; makes no commit                      | Code inside its task |
-| `msg-verifier`           | Gives a verdict per acceptance criterion, never a fix            | Nothing              |
-| `msg-breakdown-reviewer` | Runs `msg-roadmap-task-review` on one item and applies its fixes | Documents            |
-| `msg-cleaner`            | Removes what a finished item did not need; adds nothing          | Code inside its item |
+| Agent                    | What it does                                                      | May edit             |
+| ------------------------ | ----------------------------------------------------------------- | -------------------- |
+| `msg:implementer`        | Builds one task test first; makes no commit                       | Code inside its task |
+| `msg:verifier`           | Gives a verdict per acceptance criterion, never a fix             | Nothing              |
+| `msg:breakdown-reviewer` | Runs `/msg:roadmap-task-review` on one item and applies its fixes | Documents            |
+| `msg:cleaner`            | Removes what a finished item did not need; adds nothing           | Code inside its item |
 
 ### Writing a brief
 
 A run is described by one prompt file under `docs/prompts/`, numbered and
-headed the way `msg-write-prompt` does it. Its sections, from the template the
+headed the way `/msg:write-prompt` does it. Its sections, from the template the
 skill ships beside its `SKILL.md`: the goal; the scope, as an ordered list of
 features with each one's behaviour already decided; **Where things stand**,
 facts with the date they were checked; **Guardrails**, your project's own limits
@@ -226,7 +225,7 @@ feature's behaviour. Then it writes the brief and asks for one approval. That is
 the only conversation of the run. In a repository with no application code yet,
 the first item is a foundation: the framework scaffold, the test runner and the
 check commands. If your rule docs are still stubs or name another stack, the
-intake says so — run `msg-docs-adapt` before you start the run.
+intake says so — run `/msg:docs-adapt` before you start the run.
 
 Its first question is "Do you want to focus on MVP?", and yes is the
 recommended answer. With yes, the interview sorts the idea into must-haves and
@@ -235,19 +234,18 @@ small, and says so. Once the scope is set you are offered the extras once,
 ordered by least effort and most value. What you do not pick stays in the brief
 under **Nice to haves**, and running the skill on that brief after its run has
 ended offers the list again and builds your picks from a new brief. With no,
-the full scope is built. The same question opens `msg-brainstorm`,
-`msg-grill-me`, `msg-pre-roadmap`, `msg-roadmap-plan-item`,
-`msg-roadmap-task-breakdown` and `msg-roadmap-task-review` when you run one by
+the full scope is built. The same question opens `/msg:brainstorm`,
+`/msg:grill-me`, `/msg:pre-roadmap`, `/msg:roadmap-plan-item`,
+`/msg:roadmap-task-breakdown` and `/msg:roadmap-task-review` when you run one by
 hand; a skill called by another is told the answer and does not ask again.
 
 ### Starting a run
 
 ```
-/msg-autopilot docs/prompts/12-capture-and-export.md    # Claude Code
-$msg-autopilot docs/prompts/12-capture-and-export.md    # Codex
+/msg:autopilot docs/prompts/12-capture-and-export.md
 ```
 
-Give roadmap item numbers instead (`/msg-autopilot 04 05`) to build items that
+Give roadmap item numbers instead (`/msg:autopilot 04 05`) to build items that
 are already planned; the skill skips planning them. Give nothing to start the
 intake.
 
@@ -271,7 +269,7 @@ with no obvious honest fix.
 ### Tiers and models
 
 Every task carries a `**Tier:**` line — `light`, `standard` or `heavy` — that
-`msg-roadmap-task-breakdown` writes from a rubric and `msg-roadmap-task-review`
+`/msg:roadmap-task-breakdown` writes from a rubric and `/msg:roadmap-task-review`
 checks. A task without one is `standard`. The implementer runs on its task's
 tier, the verifier one tier above and never below `standard`, and the breakdown
 reviewer on `heavy`. A failed task is retried at the same tier, then one tier up;
@@ -304,7 +302,7 @@ force, marking each default, and fails on a block it cannot read.
 
 - **`leave-branches`** (the default) — each item has its own branch, stacked on
   the one before, and the run leaves them unmerged for you to review.
-- **`fast-forward`** — the run commits what is left with `msg-commit`, then moves
+- **`fast-forward`** — the run commits what is left with `/msg:commit`, then moves
   the target branch to the last item's branch with a fast-forward merge only. If
   the acceptance hook refuses, the run stops with what the hook printed.
 
@@ -315,7 +313,7 @@ come as one list in the final report; `manualChecks: task-files` keeps them as
 
 ## Code review
 
-`/msg-code-review` (Claude) or `$msg-code-review` (Codex) reviews a pull
+`/msg:code-review` reviews a pull
 request, a branch, or the current branch against its target. The session that
 runs it reviews nothing itself, because it may have written the change. It
 spawns fresh agents, one after the other:
@@ -337,7 +335,7 @@ spawns fresh agents, one after the other:
 
 [Tiers and models](#tiers-and-models) says which model each tier is. The models
 set in `project.yml` change nothing here. Every one of them is spawned as
-`msg-review-agent`, which starts with few tools and so costs less. Where only
+`msg:review-agent`, which starts with few tools and so costs less. Where only
 the skill is installed, that agent is missing, and a general one does the work.
 
 Everything with one right answer is done by a script the skill ships,
@@ -371,7 +369,7 @@ must-fix still in dispute. It edits no code.
 ### A stack of pull requests
 
 A stack is a chain of pull requests, each one built on the one below.
-`/msg-stack-review <link to the stack, or to any pull request in it>` reviews all
+`/msg:stack-review <link to the stack, or to any pull request in it>` reviews all
 of it as one change, with the same agents, once. A reviewer who sees one pull
 request alone cannot tell that a function is used higher up, or that a bug is
 already fixed there.
@@ -391,11 +389,11 @@ already fixed there.
   rebase.
 
 A later run replaces the comments an earlier one left on the stack, and leaves
-those of `/msg-code-review` alone.
+those of `/msg:code-review` alone.
 
 ### Answering a review
 
-`/msg-address-review <pull request, or stack link>` is for the other side: the
+`/msg:address-review <pull request, or stack link>` is for the other side: the
 comments on your own pull request, from a person or from the skills above. It
 lists them, and you say for each one whether to address it, that you are not sure,
 or nothing at all.
@@ -422,8 +420,10 @@ npm test
 npm run build
 ```
 
-The payload lives in `templates/` and ships byte-identical — it is never bundled
-or formatted. `templates/scripts/roadmap-sync.mjs` is hand-written with zero
+The skills, agents and hooks are the plugin in `plugin/`, stored as Claude Code
+loads them. `templates/` holds what `msg add-repo` writes and the engine. The
+payload in `templates/` ships byte-identical — it is never bundled or formatted.
+`templates/scripts/roadmap-sync.mjs` is hand-written with zero
 non-builtin imports, enforced by a test.
 
 ## License

@@ -25,10 +25,10 @@ It does not explain how to install the plugin. A later piece of work writes that
 
 ## Acceptance criteria
 
-- [ ] `(unit)` `README.md` names each of the five agents in `plugin/agents/` as `msg:<name>`
-- [ ] `(read)` `README.md` holds none of the old `msg-` skill or agent names and no `$msg-` form
-- [ ] `(read)` the table of role agents under "Unattended runs" lists `msg:implementer`, `msg:verifier`, `msg:breakdown-reviewer` and `msg:cleaner`
-- [ ] `(read)` the opening and "Development" say the plugin is the folder `plugin/` and what `templates/` holds
+- [x] `(unit)` `README.md` names each of the five agents in `plugin/agents/` as `msg:<name>`
+- [x] `(read)` `README.md` holds none of the old `msg-` skill or agent names and no `$msg-` form
+- [x] `(read)` the table of role agents under "Unattended runs" lists `msg:implementer`, `msg:verifier`, `msg:breakdown-reviewer` and `msg:cleaner`
+- [x] `(read)` the opening and "Development" say the plugin is the folder `plugin/` and what `templates/` holds
 
 ## References
 

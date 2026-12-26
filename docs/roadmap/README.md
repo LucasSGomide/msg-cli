@@ -23,9 +23,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 ## Ready
 
-| # | Item | Est | Depends on | Status |
-|---|---|---|---|---|
-| [11](11-package-the-skills-agents-and-hooks-as-a-plugin/README.md) | Package the skills, agents and hooks as a plugin | 8 | 10 | in-progress |
+_(none)_
 
 ## Blocked
 
@@ -49,3 +47,4 @@ _(none)_
 | [08](08-run-sync-and-check-against-the-project-in-a-home/README.md) | Run sync and check against the project in a home | 3 | 07 | done |
 | [09](09-list-what-is-half-done-with-msg-status/README.md) | List what is half done with msg status | 3 | 08 | done |
 | [10](10-make-the-engine-name-the-cli/README.md) | Make the engine name the CLI | 2 | — | done |
+| [11](11-package-the-skills-agents-and-hooks-as-a-plugin/README.md) | Package the skills, agents and hooks as a plugin | 8 | 10 | done |
