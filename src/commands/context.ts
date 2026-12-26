@@ -1,6 +1,8 @@
 import { join, resolve } from 'node:path';
 
 import { loadConfig } from '../../templates/scripts/roadmap-sync.mjs';
+import { UsageError } from '../core/areas';
+import type { Refusal } from '../core/git';
 import { findCurrentHome } from '../core/homes';
 import { mainRepository, readLocal, withProject, type Project } from '../core/projects';
 import { readProjectTemplate } from '../core/templates';
@@ -13,6 +15,7 @@ export interface ContextResult {
   readonly code: 0 | 1;
   readonly out: string[];
   readonly err: string[];
+  readonly kind?: Refusal['kind'];
 }
 
 export function context(root: string, options: ContextOptions): ContextResult {
@@ -39,6 +42,25 @@ export function context(root: string, options: ContextOptions): ContextResult {
     ],
     err: [],
   }));
+}
+
+/** What a Claude Code hook hands to a session, which must never fail because of msg. */
+export function hookContext(root: string, event: string): ContextResult {
+  if (event !== 'SessionStart' && event !== 'SubagentStart') {
+    throw new UsageError(`--hook takes SessionStart or SubagentStart, not \`${event}\``);
+  }
+
+  let text: string;
+  try {
+    const { out, err, kind } = context(root, { short: event === 'SubagentStart' });
+    if (kind === 'unknown-folder') return { code: 0, out: [], err: [] };
+    text = [...out, ...err].join('\n');
+  } catch (error) {
+    text = `error: ${error instanceof Error ? error.message : String(error)}`;
+  }
+
+  const hookSpecificOutput = { hookEventName: event, additionalContext: text };
+  return { code: 0, out: [JSON.stringify({ hookSpecificOutput })], err: [] };
 }
 
 function codeRepository({ home, name }: Project, start: string): string {

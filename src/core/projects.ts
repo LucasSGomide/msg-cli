@@ -61,7 +61,7 @@ export function mainRepository(dir: string): string | undefined {
 export function withProject<T>(
   root: string,
   use: (project: Project) => T,
-): T | { code: 1; out: string[]; err: string[] } {
+): T | { code: 1; out: string[]; err: string[]; kind?: Refusal['kind'] } {
   try {
     const start = resolve(root);
     if (!statSync(start, { throwIfNoEntry: false })?.isDirectory()) {
@@ -69,7 +69,9 @@ export function withProject<T>(
     }
     return use(findCurrentProject(start));
   } catch (error) {
-    if (error instanceof Refusal) return { code: 1, out: [], err: [error.message] };
+    if (error instanceof Refusal) {
+      return { code: 1, out: [], err: [error.message], kind: error.kind };
+    }
     throw error;
   }
 }
@@ -94,6 +96,7 @@ function findRegisteredProject(start: string): Project {
   if (repository === undefined) {
     throw new Refusal(
       `error: ${start} is not in a git repository — cd into a registered repository, or into a project folder of a home`,
+      'unknown-folder',
     );
   }
 
@@ -101,6 +104,7 @@ function findRegisteredProject(start: string): Project {
   if (project === undefined) {
     throw new Refusal(
       `error: ${repository} is not registered in a home — cd into a home and run msg add-repo ${repository}`,
+      'unknown-folder',
     );
   }
   if (others.length > 0) {

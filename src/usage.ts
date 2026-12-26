@@ -16,6 +16,10 @@ Usage
                                 its home and its repository are, where each planning
                                 doc is, and the commands that work on it; it ends with
                                 the planning rules, which --short leaves out
+  msg context --hook <event> [--root <dir>]
+                                print what a Claude Code hook hands on: that text as
+                                one line of JSON, for the event SessionStart, or
+                                SubagentStart, which gets the short form
   msg sync [--check] [--root <dir>]
                                 recompute the tables and statuses of that project;
                                 --check only reports what is stale, writing nothing

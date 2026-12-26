@@ -204,3 +204,71 @@ describe('msg context', () => {
     });
   });
 });
+
+describe('msg context --hook', () => {
+  it.each([
+    ['SessionStart', []],
+    ['SubagentStart', ['--short']],
+  ])('hands %s the context as one line of JSON', async (event, args) => {
+    const printed = await msg(repo, 'context', ...args);
+
+    const result = await msg(repo, 'context', '--hook', event);
+
+    expect(result).toMatchObject({ code: 0, err: '' });
+    expect(result.out.indexOf('\n')).toBe(result.out.length - 1);
+    expect(JSON.parse(result.out)).toEqual({
+      hookSpecificOutput: {
+        hookEventName: event,
+        additionalContext: printed.out.replace(/\n$/, ''),
+      },
+    });
+  });
+
+  it.each([
+    ['in no git repository', () => {}],
+    ['in a repository no home records', (folder: string) => git(folder, 'init', '--quiet')],
+  ])('says nothing %s', async (_, arrange) => {
+    const folder = join(root, 'code', 'other');
+    mkdirSync(folder);
+    arrange(folder);
+
+    expect(await msg(folder, 'context', '--hook', 'SessionStart')).toEqual({
+      code: 0,
+      out: '',
+      err: '',
+    });
+  });
+
+  it('hands on the error for a repository registered in two homes', async () => {
+    await msg(root, 'init', 'play', '--git-name', 'Ada', '--git-email', EMAIL, '-y');
+    writeFileSync(
+      join(root, 'homes', 'play', '.msg-local.json'),
+      readFileSync(join(home, '.msg-local.json'), 'utf8'),
+    );
+    const where = await msg(repo, 'where');
+    expect(where.err).toMatch(/^error: .* two homes.*\n$/);
+
+    const result = await msg(repo, 'context', '--hook', 'SessionStart');
+
+    expect(result).toMatchObject({ code: 0, err: '' });
+    expect(JSON.parse(result.out).hookSpecificOutput.additionalContext).toBe(where.err.trimEnd());
+  });
+
+  it('hands on an error that is not a refusal', async () => {
+    vi.stubEnv('MSG_HOMES', join(root, 'gitconfig'));
+    writeFileSync(join(root, 'gitconfig'), '');
+
+    const result = await msg(repo, 'context', '--hook', 'SessionStart');
+
+    expect(result).toMatchObject({ code: 0, err: '' });
+    expect(JSON.parse(result.out).hookSpecificOutput.additionalContext).toMatch(/^error: ENOTDIR/);
+  });
+
+  it('refuses an event it does not know', async () => {
+    expect(await msg(repo, 'context', '--hook', 'Stop')).toEqual({
+      code: 2,
+      out: '',
+      err: expect.stringMatching(/^error: .*\n$/),
+    });
+  });
+});

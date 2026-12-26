@@ -35,6 +35,19 @@ The steps reuse the home `work`, the repository `$T/shop` and `$M` of section 01
 - [x] `npm pack --dry-run 2>&1 | grep -E 'session-context|claude-block'` prints one line, for `templates/project/session-context.md`
 - [x] `npm test` exits 0 and every test passes
 
+## 03 — msg context --hook prints what a hook hands to a session
+
+The steps reuse the home `work`, the repository `$T/shop` and `$M` of section 01.
+
+- [x] `(cd $T/shop && node $M context --hook SessionStart >$T/hook)` exits 0, and `wc -l < $T/hook` prints `1`
+- [x] `node -p 'const h = JSON.parse(require("fs").readFileSync(0, "utf8")).hookSpecificOutput; h.hookEventName + "\n" + h.additionalContext' <$T/hook >$T/text` exits 0, `head -1 $T/text` prints `SessionStart`, and `tail -n +2 $T/text | diff - <(cd $T/shop && node $M context)` prints nothing
+- [x] `(cd $T/shop && node $M context --hook SubagentStart) | node -p 'const h = JSON.parse(require("fs").readFileSync(0, "utf8")).hookSpecificOutput; h.hookEventName + "\n" + h.additionalContext' >$T/text` exits 0, `head -1 $T/text` prints `SubagentStart`, and `tail -n +2 $T/text | diff - <(cd $T/shop && node $M context --short)` prints nothing
+- [x] `git init -q $T/unknown && mkdir $T/plain && for d in unknown plain; do node $M context --hook SessionStart --root $T/$d 2>&1; echo $?; done` prints `0` twice and nothing else
+- [x] `node $M init play --git-name Ada --git-email ada@work.example -y && cp $T/homes/work/.msg-local.json $T/homes/play/ && (cd $T/shop && node $M context --hook SessionStart)` exits 0 and prints one line of JSON whose `additionalContext` is the `error:` line saying that `$T/shop` is registered in two homes, and `(cd $T/shop && node $M where)` prints that same line; then `rm $T/homes/play/.msg-local.json` exits 0
+- [x] `node $M context --hook Stop >$T/out 2>$T/err` exits 2, `cat $T/err` prints one line starting `error:`, and `wc -c < $T/out` prints `0`
+- [x] `node $M --help` lists `msg context --hook <event>`, says it prints what a Claude Code hook hands on, and names `SessionStart` and `SubagentStart`
+- [x] `npm test` exits 0 and every test passes
+
 ## Teardown
 
 - [x] `rm -rf "$T"` exits 0, and `ls "$T"` then fails because the folder is gone

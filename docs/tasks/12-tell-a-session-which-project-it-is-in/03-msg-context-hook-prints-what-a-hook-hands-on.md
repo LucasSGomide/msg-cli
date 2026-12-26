@@ -28,12 +28,12 @@ Whatever happens, the command ends successfully when the moment it is given is o
 
 ## Acceptance criteria
 
-- [ ] `(integration)` in a registered repository, `msg context --hook SessionStart` prints one line that parses as JSON, with `hookSpecificOutput.hookEventName` `SessionStart` and `additionalContext` equal to the output of `msg context` without its last line break, and returns `0`
-- [ ] `(integration)` `msg context --hook SubagentStart` does the same with `hookEventName` `SubagentStart` and the output of `msg context --short` without its last line break
-- [ ] `(integration)` in a folder that is in no git repository, and in a git repository that no home has registered, `--hook` prints nothing on standard output or standard error and returns `0`
-- [ ] `(integration)` for a repository registered in two homes, `--hook SessionStart` returns `0`, and the `additionalContext` is the one `error:` line that `msg where` prints there
-- [ ] `(integration)` `msg context --hook Stop` returns `2` with one `error:` line on standard error and nothing on standard output
-- [ ] `(read)` the usage text says what `--hook <event>` is for and names `SessionStart` and `SubagentStart`
+- [x] `(integration)` in a registered repository, `msg context --hook SessionStart` prints one line that parses as JSON, with `hookSpecificOutput.hookEventName` `SessionStart` and `additionalContext` equal to the output of `msg context` without its last line break, and returns `0`
+- [x] `(integration)` `msg context --hook SubagentStart` does the same with `hookEventName` `SubagentStart` and the output of `msg context --short` without its last line break
+- [x] `(integration)` in a folder that is in no git repository, and in a git repository that no home has registered, `--hook` prints nothing on standard output or standard error and returns `0`
+- [x] `(integration)` for a repository registered in two homes, `--hook SessionStart` returns `0`, and the `additionalContext` is the one `error:` line that `msg where` prints there
+- [x] `(integration)` `msg context --hook Stop` returns `2` with one `error:` line on standard error and nothing on standard output
+- [x] `(read)` the usage text says what `--hook <event>` is for and names `SessionStart` and `SubagentStart`
 
 ## References
 

@@ -7,7 +7,15 @@ export interface GitResult {
 }
 
 /** Understood, but not possible with what is on the machine. */
-export class Refusal extends Error {}
+export class Refusal extends Error {
+  /** `unknown-folder` marks a folder msg knows nothing about. */
+  constructor(
+    message: string,
+    readonly kind?: 'unknown-folder',
+  ) {
+    super(message);
+  }
+}
 
 /** Never through a shell: an argument is passed to git exactly as given. */
 export function git(

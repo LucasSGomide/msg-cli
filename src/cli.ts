@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 
 import { addRepo } from './commands/add-repo';
 import { check } from './commands/check';
-import { context } from './commands/context';
+import { context, hookContext } from './commands/context';
 import { homes } from './commands/homes';
 import { init } from './commands/init';
 import { setRemote } from './commands/set-remote';
@@ -38,6 +38,7 @@ const OPTIONS = {
   yes: { type: 'boolean', short: 'y' },
   check: { type: 'boolean' },
   short: { type: 'boolean' },
+  hook: { type: 'string' },
 } as const;
 
 export async function run(argv: string[]): Promise<ExitCode> {
@@ -77,7 +78,11 @@ export async function run(argv: string[]): Promise<ExitCode> {
       case 'check':
         return emit(withProject(resolveRoot(values.root), ({ folder }) => check(folder)));
       case 'context':
-        return emit(context(resolveRoot(values.root), { short: values.short }));
+        return emit(
+          values.hook === undefined
+            ? context(resolveRoot(values.root), { short: values.short })
+            : hookContext(resolveRoot(values.root), values.hook),
+        );
       case 'homes':
         return emit(homes());
       case 'init':
