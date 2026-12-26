@@ -1,0 +1,182 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { run } from '../../src/cli';
+
+const EMAIL = 'ada@work.example';
+
+let root: string;
+let home: string;
+let project: string;
+let repo: string;
+
+beforeEach(async () => {
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'msg-context-')));
+  vi.stubEnv('HOME', join(root, 'user'));
+  vi.stubEnv('MSG_HOMES', join(root, 'homes'));
+  vi.stubEnv('GIT_CONFIG_GLOBAL', join(root, 'gitconfig'));
+  vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+
+  repo = join(root, 'code', 'shop');
+  mkdirSync(join(repo, 'src'), { recursive: true });
+  git(repo, 'init', '--quiet');
+  git(repo, 'config', 'user.name', 'Ada');
+  git(repo, 'config', 'user.email', EMAIL);
+  git(repo, 'commit', '--quiet', '--allow-empty', '--message', 'first');
+
+  home = join(root, 'homes', 'work');
+  project = join(home, 'shop');
+  await msg(root, 'init', 'work', '--git-name', 'Ada', '--git-email', EMAIL, '-y');
+  await msg(home, 'add-repo', repo, '-y');
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  rmSync(root, { recursive: true, force: true });
+});
+
+function git(cwd: string, ...args: string[]): void {
+  execFileSync('git', args, { cwd });
+}
+
+async function msg(
+  cwd: string,
+  ...args: string[]
+): Promise<{ code: number; out: string; err: string }> {
+  let out = '';
+  let err = '';
+  vi.spyOn(process, 'cwd').mockReturnValue(cwd);
+  vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+    out += String(chunk);
+    return true;
+  });
+  vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+    err += String(chunk);
+    return true;
+  });
+  const code = await run(args);
+  return { code, out, err };
+}
+
+function editManifest(from: string | RegExp, to: string): void {
+  const manifest = join(project, 'project.yml');
+  writeFileSync(manifest, readFileSync(manifest, 'utf8').replace(from, to));
+}
+
+describe('msg context', () => {
+  it('names the project and where it, its home and its repository are', async () => {
+    const result = await msg(repo, 'context');
+
+    expect(result).toMatchObject({ code: 0, err: '' });
+    expect(result.out.split('\n').slice(0, 6)).toEqual([
+      '# msg project: shop',
+      '',
+      `- Project folder: ${project}`,
+      `- Home: ${home}`,
+      `- Code repository: ${repo}`,
+      '',
+    ]);
+  });
+
+  it('lists the manifest, the planning folders and each area with its rule doc', async () => {
+    editManifest(
+      /^areas:\n( {2}.*\n)+/m,
+      'areas:\n  Back-end: docs/back-end.md\n  Naming: docs/naming.md\n',
+    );
+
+    const { out } = await msg(repo, 'context');
+
+    expect(out).toContain(
+      [
+        '## Where things are',
+        '',
+        `- Manifest: ${project}/project.yml`,
+        `- Roadmap items: ${project}/docs/roadmap`,
+        `- Task breakdowns: ${project}/docs/tasks`,
+        `- Explorations: ${project}/docs/explorations`,
+        `- Ditched ideas: ${project}/docs/ditched`,
+        `- Requirements: ${project}/docs/requirements.md`,
+        `- Prompts: ${project}/docs/prompts`,
+        `- Rules for Back-end: ${project}/docs/back-end.md`,
+        `- Rules for Naming: ${project}/docs/naming.md`,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('lists a folder that project.yml names under structure', async () => {
+    editManifest('roadmap: docs/roadmap/', 'roadmap: plan/items/');
+
+    const { out } = await msg(repo, 'context');
+
+    expect(out).toContain(`- Roadmap items: ${project}/plan/items\n`);
+  });
+
+  it('lists the commands after the paths', async () => {
+    const { out } = await msg(repo, 'context');
+
+    expect(out.slice(out.indexOf('## Where things are'))).toContain(
+      [
+        '## Commands',
+        '',
+        '- `msg sync`: recompute the tables and statuses of the project',
+        '- `msg sync --check`: report what is stale, writing nothing',
+        '- `msg status`: list what is half done',
+        '- `msg where`: print the project folder',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it.each([
+    [
+      'in a linked worktree',
+      () => {
+        const worktree = join(root, 'code', 'shop-fix');
+        git(repo, 'worktree', 'add', '--quiet', worktree);
+        return { cwd: worktree, args: [] };
+      },
+    ],
+    ['elsewhere with --root', () => ({ cwd: root, args: ['--root', join(repo, 'src')] })],
+  ])('prints the same text %s', async (_, place) => {
+    const expected = await msg(repo, 'context');
+    expect(expected.code).toBe(0);
+    expect(expected.out).toContain(`- Code repository: ${repo}\n`);
+    const { cwd, args } = place();
+
+    expect(await msg(cwd, 'context', ...args)).toEqual(expected);
+  });
+
+  it.each([
+    ['the recorded path', () => {}, () => repo],
+    [
+      'that none is recorded',
+      () => writeFileSync(join(home, '.msg-local.json'), '{}'),
+      () => 'not recorded on this machine',
+    ],
+  ])('says %s for the code repository inside the project folder', async (_, arrange, line) => {
+    arrange();
+
+    const result = await msg(join(project, 'docs'), 'context');
+
+    expect(result.code).toBe(0);
+    expect(result.out).toContain(`- Code repository: ${line()}\n`);
+  });
+
+  it('refuses a repository no home records', async () => {
+    const other = join(root, 'code', 'other');
+    mkdirSync(other);
+    git(other, 'init', '--quiet');
+
+    expect(await msg(other, 'context')).toEqual({
+      code: 1,
+      out: '',
+      err: `error: ${other} is not registered in a home — cd into a home and run msg add-repo ${other}\n`,
+    });
+  });
+});

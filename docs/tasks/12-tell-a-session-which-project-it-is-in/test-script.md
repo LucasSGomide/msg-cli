@@ -1,0 +1,26 @@
+# Test script — 12 Tell a session which project it is in
+
+Run every step from the repository's root, in one shell. No step starts Claude Code.
+
+## Setup
+
+- [x] `export T=$(mktemp -d) && export HOME=$T MSG_HOMES=$T/homes GIT_CONFIG_GLOBAL=$T/gitconfig GIT_CONFIG_NOSYSTEM=1 NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_OFFLINE=true` exits 0, and `echo $HOME` prints a temporary folder
+- [x] `npm run build` exits 0
+
+## 01 — msg context prints the project's paths and commands
+
+- [x] `export M="$PWD/dist/cli.js" && git init -q $T/shop && git -C $T/shop config user.name Ada && git -C $T/shop config user.email ada@work.example && git -C $T/shop commit -q --allow-empty -m first` exits 0
+- [x] `node $M init work --git-name Ada --git-email ada@work.example -y && (cd $T/homes/work && node $M add-repo $T/shop -y)` exits 0 and ends by naming `msg where` as the next command
+- [x] `(cd $T/shop && node $M context)` exits 0 and prints `# msg project: shop`, then `$T/homes/work/shop` as the project folder, `$T/homes/work` as the home and `$T/shop` as the code repository, each written out in full
+- [x] the same output lists, under "Where things are", full paths in the project folder for `project.yml`, `docs/roadmap`, `docs/tasks`, `docs/explorations`, `docs/ditched`, `docs/requirements.md`, `docs/prompts` and each area's rule doc, and then under "Commands" `msg sync`, `msg sync --check`, `msg status` and `msg where`
+- [x] `git -C $T/shop worktree add -q $T/shop-fix && diff <(cd $T/shop && node $M context) <(cd $T/shop-fix && node $M context)` exits 0 and prints nothing
+- [x] `diff <(cd $T/shop && node $M context) <(cd $T && node $M context --root $T/shop)` exits 0 and prints nothing
+- [x] `(cd $T/homes/work/shop && node $M context | grep 'Code repository')` prints the full path of `$T/shop`
+- [x] `mv $T/homes/work/.msg-local.json $T/local.json && (cd $T/homes/work/shop && node $M context | grep 'Code repository'); mv $T/local.json $T/homes/work/.msg-local.json` prints `- Code repository: not recorded on this machine`
+- [x] `git init -q $T/other && (cd $T/other && node $M context 2>$T/err >$T/out)` exits 1, `cat $T/err` prints one line starting `error:` that says the repository is not registered in a home, and `wc -c < $T/out` prints `0`
+- [x] `node $M --help` lists `msg context [--short] [--root <dir>]` and says what it prints
+- [x] `npm test` exits 0 and every test passes
+
+## Teardown
+
+- [x] `rm -rf "$T"` exits 0, and `ls "$T"` then fails because the folder is gone

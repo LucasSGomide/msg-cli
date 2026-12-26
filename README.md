@@ -18,6 +18,7 @@ msg set-remote <address>
 msg add-repo <path> [--name <name>] [--new | --existing] [--shape <api|web|both|docs-only>] [--auth | --no-auth] [--seed | --no-seed] [-y]
 msg homes
 msg where [--root <dir>]
+msg context [--short] [--root <dir>]
 msg sync [--check] [--root <dir>]
 msg status [--all] [--root <dir>]
 msg -h, --help
@@ -45,6 +46,12 @@ remote and projects of each.
 `msg where [--root <dir>]` prints the folder of the project you are in, as
 described under [Projects](#projects). `--root` picks the folder to start from;
 it defaults to the current folder.
+
+`msg context [--short] [--root <dir>]` prints, as Markdown, the name of the
+project you are in; the full paths of its folder, its home and its code
+repository; where the manifest, the planning folders, the requirements file,
+`docs/prompts/` and each area's rule doc are; and the commands that work on the
+project. `--short` is accepted and changes nothing yet.
 
 `msg sync [--check] [--root <dir>]` recomputes the tables and derived statuses of
 the current project's planning docs, as described under [Projects](#projects).

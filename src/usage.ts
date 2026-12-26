@@ -11,6 +11,10 @@ Usage
   msg homes                     list the homes on this machine and their projects
   msg where [--root <dir>]      print the folder of the project you are in, from its
                                 repository or from its home
+  msg context [--short] [--root <dir>]
+                                print, as Markdown, the name of that project, where it,
+                                its home and its repository are, where each planning
+                                doc is, and the commands that work on it
   msg sync [--check] [--root <dir>]
                                 recompute the tables and statuses of that project;
                                 --check only reports what is stale, writing nothing

@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [12](12-tell-a-session-which-project-it-is-in/README.md) | Tell a session which project it is in | 8 | 11 | not-started |
+| [12](12-tell-a-session-which-project-it-is-in/README.md) | Tell a session which project it is in | 8 | 11 | in-progress |
 
 ## Blocked
 

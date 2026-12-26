@@ -29,14 +29,14 @@ A flag, `--short`, is accepted from the start. In this slice it changes nothing,
 
 ## Acceptance criteria
 
-- [ ] `(integration)` in a registered repository, `msg context` prints the project's name, then the absolute paths of the project folder, the home and the code repository, and returns `0`
-- [ ] `(integration)` it lists, as absolute paths inside the project folder, `project.yml`, the roadmap, tasks, explorations and ditched folders, the requirements file and `docs/prompts/`, and one line for each area of the project with its rule doc
-- [ ] `(integration)` a project whose `project.yml` names another roadmap folder under `structure` is printed with that folder
-- [ ] `(integration)` it lists `msg sync`, `msg sync --check`, `msg status` and `msg where`, after the paths
-- [ ] `(integration)` run in a linked worktree of the repository, and run elsewhere with `--root <a folder of the repository>`, it prints the same text as from the repository, the code repository being the main repository
-- [ ] `(integration)` run inside the project folder of the home, it prints the recorded path of the repository as the code repository, and says the repository is not recorded on this machine when `.msg-local.json` holds no path for the project
-- [ ] `(integration)` in a git repository that no home has registered it returns `1` with the `error:` line of finding the current project and prints nothing on standard output
-- [ ] `(read)` the usage text and the README's "Commands" list `msg context [--short] [--root <dir>]` and say what it prints
+- [x] `(integration)` in a registered repository, `msg context` prints the project's name, then the absolute paths of the project folder, the home and the code repository, and returns `0`
+- [x] `(integration)` it lists, as absolute paths inside the project folder, `project.yml`, the roadmap, tasks, explorations and ditched folders, the requirements file and `docs/prompts/`, and one line for each area of the project with its rule doc
+- [x] `(integration)` a project whose `project.yml` names another roadmap folder under `structure` is printed with that folder
+- [x] `(integration)` it lists `msg sync`, `msg sync --check`, `msg status` and `msg where`, after the paths
+- [x] `(integration)` run in a linked worktree of the repository, and run elsewhere with `--root <a folder of the repository>`, it prints the same text as from the repository, the code repository being the main repository
+- [x] `(integration)` run inside the project folder of the home, it prints the recorded path of the repository as the code repository, and says the repository is not recorded on this machine when `.msg-local.json` holds no path for the project
+- [x] `(integration)` in a git repository that no home has registered it returns `1` with the `error:` line of finding the current project and prints nothing on standard output
+- [x] `(read)` the usage text and the README's "Commands" list `msg context [--short] [--root <dir>]` and say what it prints
 
 ## References
 
