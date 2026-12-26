@@ -25,11 +25,11 @@ The reason is already kept in the record of the run by the slice before this one
 
 ## Acceptance criteria
 
-- [ ] `(integration)` with no `msg` on the `PATH`, the review runs to its report, and the report holds the line with the reason "`msg` is not on the `PATH`"
-- [ ] `(integration)` for a repository that is not registered, the line holds the refusal `msg where` printed
-- [ ] `(integration)` for a repository registered in two homes, the line holds that refusal
-- [ ] `(integration)` for a registered repository, the report holds no such line
-- [ ] `(unit)` the report of a run whose first round failed twice holds the line when the record has a reason
+- [x] `(integration)` with no `msg` on the `PATH`, the review runs to its report, and the report holds the line with the reason "`msg` is not on the `PATH`"
+- [x] `(integration)` for a repository that is not registered, the line holds the refusal `msg where` printed
+- [x] `(integration)` for a repository registered in two homes, the line holds that refusal
+- [x] `(integration)` for a registered repository, the report holds no such line
+- [x] `(unit)` the report of a run whose first round failed twice holds the line when the record has a reason
 
 ## References
 

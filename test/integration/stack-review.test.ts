@@ -395,7 +395,10 @@ describe('posting a stack', () => {
     expect(seven.comments[0]).toMatchObject({ path: 'src/extra.js', line: 1 });
     expect(seven.comments[0].body).not.toMatch(/Where to fix|Line numbers/);
 
-    expect(review(['report', record]).out).toBe(`**Posted:** 1 must-fix, 1 remove
+    expect(review(['report', record]).out)
+      .toBe(`**No msg project was found:** \`msg\` is not on the \`PATH\`. The review used no project rules.
+
+**Posted:** 1 must-fix, 1 remove
 
 **#6** — ${SHOP}/pull/6#new
 
@@ -446,7 +449,9 @@ describe('posting a stack', () => {
     expect(review(['post', record]).err).toContain('the posting stopped part way');
     expect(sent().map(({ call }) => call)).toEqual(['POST repos/acme/shop/pulls/6/reviews']);
     const { out } = review(['report', record]);
-    expect(out).toMatch(/^\*\*Posted:\*\* only a part — sending to \S+\/pull\/7 failed/);
+    expect(out).toMatch(
+      /^\*\*No msg project was found:\*\* .*\n\n\*\*Posted:\*\* only a part — sending to \S+\/pull\/7 failed/,
+    );
     expect(out).toContain(`**#6** — ${SHOP}/pull/6#new`);
     expect(out).toContain('**#7** — not posted');
   });

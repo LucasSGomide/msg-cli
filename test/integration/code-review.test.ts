@@ -547,7 +547,7 @@ describe('the two rounds', () => {
     expect(second.err).toContain('failed twice');
     expect(review(['check-validate', run.record]).err).toContain('round one has not passed');
     expect(review(['report', run.record]).out.trim()).toBe(
-      '**Posted:** nothing — round one failed its check twice: no report file was written',
+      `**No msg project was found:** \`msg\` is not on the \`PATH\`. The review used no project rules.\n\n**Posted:** nothing — round one failed its check twice: no report file was written`,
     );
   });
 
@@ -582,7 +582,7 @@ describe('the two rounds', () => {
     const none = roundOne(run, 'Feature  x\nRan  nothing\nfindings none\n');
     expect(none.out).toContain('Skip round two');
     expect(review(['report', run.record]).out).toBe(
-      '**Confirmed:** none\n\n**Divergence:** none\n',
+      `**No msg project was found:** \`msg\` is not on the \`PATH\`. The review used no project rules.\n\n**Confirmed:** none\n\n**Divergence:** none\n`,
     );
   });
 });
@@ -757,7 +757,10 @@ describe('report', () => {
     change();
     const run = prepare(['feat/04-retry']);
     bothRounds(run);
-    expect(review(['report', run.record]).out).toBe(`**Confirmed:** 1 must-fix, 1 remove
+    expect(review(['report', run.record]).out)
+      .toBe(`**No msg project was found:** \`msg\` is not on the \`PATH\`. The review used no project rules.
+
+**Confirmed:** 1 must-fix, 1 remove
 
 - **F1 · must-fix · bug · \`src/queue.js:2\`** — When the API is down, \`retry\` goes on fifty times, so the worker hangs.
 - **F3 · remove · mvp · \`src/extra.js:1\`** — Nothing reads \`flag\`.
@@ -786,6 +789,47 @@ describe('report', () => {
     const run = prepare(['feat/04-retry']);
     expect(review(['report', run.record]).err).toContain('round one has not passed its check yet');
     expect(existsSync(run.folder)).toBe(true);
+  });
+});
+
+describe('the project of a report', () => {
+  /** The report of a run whose reviewer found nothing. */
+  function reportOfRun(): string {
+    change();
+    const run = prepare(['feat/04-retry']);
+    roundOne(run, 'Feature  x\nRan  nothing\nfindings none\n');
+    return review(['report', run.record]).out;
+  }
+
+  /** The line that gives what `msg where` says when it refuses the repository. */
+  function refusal(): string {
+    const env = { ...process.env, ...isolated };
+    const asked = spawnSync(join(bin, 'msg'), ['where'], { cwd: repo, encoding: 'utf8', env });
+    expect(asked.status).toBe(1);
+    const said = asked.stderr.trim().replace(/^error: /, '');
+    return `**No msg project was found:** ${said}. The review used no project rules.\n`;
+  }
+
+  it('gives the refusal of `msg where` for a repository that is not registered', () => {
+    addMsg(bin);
+    expect(reportOfRun()).toContain(refusal());
+  });
+
+  it('gives the refusal for a repository registered in two homes', () => {
+    register();
+    const second = join(isolated.MSG_HOMES, 'second');
+    write('home.yml', 'name: second\n', second);
+    write('work/project.yml', '', second);
+    write('.msg-local.json', JSON.stringify({ projects: { work: { path: repo } } }), second);
+    git('init', '-q', second);
+    const line = refusal();
+    expect(line).toContain('registered in two homes');
+    expect(reportOfRun()).toContain(line);
+  });
+
+  it('says nothing of it for a registered repository', () => {
+    register();
+    expect(reportOfRun()).not.toContain('No msg project was found');
   });
 });
 
@@ -963,7 +1007,9 @@ Called it with 49 and it said yes.
     expect(review(['post', run.record]).code).toBe(1);
     expect(calls()).toEqual([]);
     const { out: text } = review(['report', run.record]);
-    expect(text).toMatch(/^\*\*Posted:\*\* nothing — sending to .* failed/);
+    expect(text).toMatch(
+      /^\*\*No msg project was found:\*\* .*\n\n\*\*Posted:\*\* nothing — sending to .* failed/,
+    );
     expect(text).toContain('**Confirmed:** 1 must-fix, 1 remove');
   });
 

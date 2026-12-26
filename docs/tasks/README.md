@@ -17,4 +17,4 @@ item's header carries `Landed:` or `Merged:`. Items 01–14 are `done`.
 | [12](12-tell-a-session-which-project-it-is-in/) | Tell a session which project it is in | 4 | 4/4 | done |
 | [13](13-keep-the-branch-guard-and-replace-the-two-gates/) | Keep the branch guard and replace the two gates | 4 | 4/4 | done |
 | [14](14-make-the-planning-skills-work-in-a-home/) | Make the planning skills work in a home | 5 | 5/5 | done |
-| [15](15-read-the-projects-rules-from-the-home-in-a-code-review/) | Read the project's rules from the home in a code review | 4 | 1/4 | in-progress |
+| [15](15-read-the-projects-rules-from-the-home-in-a-code-review/) | Read the project's rules from the home in a code review | 4 | 2/4 | in-progress |

@@ -21,6 +21,14 @@ Run every step in one `bash` shell, in order.
 - [x] List what was copied: `R=$(awk '/^Run folder/{print $3; exit}' "$T/home.txt"); (cd "$R" && find rules -type f | sort); grep -E '^- .(code|rules)/[a-zA-Z]' "$R/context.md"`. It prints `rules/docs/naming.md`, `rules/docs/prompts/09-run.md`, `rules/docs/roadmap/04-retry/README.md` and `rules/docs/tasks/04-retry/01-limit.md`, and no `.env`; then the same four with their labels beside `code/src/CLAUDE.md` as `project instructions`.
 - [x] Run `git -C "$T/shop" status --short`. It prints nothing.
 
+## 02 — Say in the report that no msg project was found
+
+- [x] Define a review that goes to its report with no finding: `report() ( cd "$1"; R=$(node "$REVIEW" prepare feat/04-retry --target main --check true --out "$T/out" | awk '/^Record/{print $2; exit}'); F=$(node "$REVIEW" check-scout "$R" | awk '/^Report file/{print $3; exit}'); printf 'Feature  x\nRan  nothing\nfindings none\n' > "$F"; node "$REVIEW" check-review "$R" >/dev/null; node "$REVIEW" report "$R" )`. It exits 0.
+- [x] Review the registered repository: `report "$T/shop"`. It prints **Confirmed:** none and no line that starts with **No msg project was found:**.
+- [x] Review a clone that is not registered: `git clone -q "$T/shop" "$T/other"; git -C "$T/other" branch -q main origin/main; report "$T/other"; (cd "$T/other" && msg where)`. The report starts with **No msg project was found:** and holds the sentence msg where then prints after error:, that the clone is not registered in a home. The last command exits 1.
+- [x] Review with no msg on the PATH: `mkdir "$T/nomsg"; for p in awk git node sh; do ln -s "$(command -v $p)" "$T/nomsg/$p"; done; (export PATH="$T/nomsg"; report "$T/shop")`. The report starts with **No msg project was found:**, and gives as the reason that msg is not on the PATH.
+- [x] Register the repository in a second home and review it: `msg init second --git-name Ada --git-email ada@work.example -y; mkdir -p "$MSG_HOMES/second/shop"; touch "$MSG_HOMES/second/shop/project.yml"; printf '{"projects":{"shop":{"path":"%s"}}}' "$T/shop" > "$MSG_HOMES/second/.msg-local.json"; report "$T/shop"`. The report starts with **No msg project was found:** and says that the repository is registered in two homes, as second/shop and work/shop.
+
 ## Teardown
 
 - [x] Run `cd /; rm -rf "$T"`. It exits 0 and the folder is gone.

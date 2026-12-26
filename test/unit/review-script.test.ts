@@ -22,6 +22,7 @@ import {
   parseReview,
   parseTarget,
   readManifest,
+  reportText,
   sortFindings,
   splitText,
 } from '../../plugin/skills/code-review/review.mjs';
@@ -101,6 +102,22 @@ describe('findProject', () => {
     const refuse = '#!/bin/sh\nprintf "error: not here\\nmore\\n" >&2\nexit 1\n';
     writeFileSync(join(bin, 'msg'), refuse, { mode: 0o755 });
     expect(findProject(root)).toEqual({ folder: null, reason: 'not here' });
+  });
+});
+
+describe('reportText', () => {
+  it('gives why no project was found when round one failed twice', () => {
+    const state = {
+      changed: [],
+      leftOut: [],
+      noProject: 'not here',
+      review: { status: 'failed', found: ['no report'] },
+      validate: { status: 'waiting', found: [] },
+    } as unknown as Parameters<typeof reportText>[0];
+
+    expect(reportText(state, false)).toContain(
+      '**No msg project was found:** not here. The review used no project rules.',
+    );
   });
 });
 

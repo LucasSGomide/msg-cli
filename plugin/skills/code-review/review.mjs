@@ -3188,6 +3188,8 @@ export function reportText(state, modelNotChosen) {
     top.push(`**Not reviewed, looks like a secret:** ${code(state.leftOut)}`);
   if (modelNotChosen)
     top.push('**Model:** this harness could not choose one, so every agent ran on its default.');
+  if (state.noProject)
+    top.push(`**No msg project was found:** ${state.noProject}. The review used no project rules.`);
 
   for (const [name, round] of /** @type {const} */ ([
     ['round one', state.review],
