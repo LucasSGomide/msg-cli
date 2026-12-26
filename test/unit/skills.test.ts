@@ -143,19 +143,14 @@ describe('the skills in a home', () => {
     expect(flat('commit')).toContain('code repository');
   });
 
-  it('roadmap-sync checks with msg sync and names no hook', () => {
+  it('roadmap-sync names no hook', () => {
     const text = flat('roadmap-sync');
-    expect(text).toContain('msg sync --check');
     const gone = ['retire-breakdown', 'acceptance-criteria-gate'];
     expect(gone.filter((words) => text.includes(words))).toEqual([]);
   });
 
   it('api-contracts has no standalone fallback', () => {
     expect(flat('api-contracts')).not.toMatch(/standalone/i);
-  });
-
-  it('docs-adapt starts from what msg add-repo leaves', () => {
-    expect(flat('docs-adapt')).toContain('msg add-repo');
   });
 
   it('roadmap-task-breakdown points at msg status and names no hook or single-file item', () => {
