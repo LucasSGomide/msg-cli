@@ -567,6 +567,48 @@ or nothing at all.
 The branch guard hook lets it edit without a new branch, on the branches it checked
 out and no other.
 
+## Moving a repository off the old copy
+
+`0.2.0` and earlier copied msg into the repository, planning documents included.
+Nothing updates that copy any more. To move the repository to a home:
+
+1. Create a home with `msg init <name>`, or pick one that `msg homes` lists.
+2. From the home, run `msg add-repo <path>`, with the path of the repository. It
+   creates the project folder and prints its path.
+3. Copy the planning documents:
+   `cp -a <repository>/docs/. <project folder>/docs/`
+4. Copy the `areas` and `autopilot` blocks of the repository's `project.yml` into
+   the project folder's `project.yml`. The old `areas` block takes the place of
+   the one `msg add-repo` wrote.
+5. In the project folder, run `msg sync --check`. If it reports a stale table,
+   run `msg sync`.
+6. In the project folder, commit in the home:
+   `git add . && git commit -m "docs: move the planning documents" -- .`
+7. Remove the old copy from the repository. Delete what is listed here, and
+   nothing of your own:
+   - `.claude/skills/msg-*`
+   - `.claude/agents/msg-*`
+   - `.claude/hooks/branch-guard-pre.sh`
+   - `.claude/hooks/branch-guard-post.sh`
+   - `.claude/hooks/acceptance-criteria-gate.sh`
+   - `.claude/hooks/retire-breakdown-post.sh`
+   - the entries of those four hooks in `.claude/settings.json`
+   - `scripts/roadmap-sync.mjs`
+   - the msg blocks of the `Makefile` and of `.gitignore`, each from the line
+     `# --- msg-roadmap:start` to the line `# --- msg-roadmap:end`
+   - the msg block of `CLAUDE.md`, from `<!-- msg-roadmap:start -->` to
+     `<!-- msg-roadmap:end -->`
+   - the `msg-*` folders under `.agents/skills/`
+   - `project.yml`
+   - the documents under `docs/` that you moved
+
+   The rest of `.claude/settings.json`, the `Makefile`, `CLAUDE.md` and
+   `.gitignore` stays.
+
+Where the old copy was never committed, there is nothing to undo in the history:
+deleting the files and restoring the ones it edited (`.claude/settings.json`,
+`Makefile`, `CLAUDE.md` and `.gitignore`) is all.
+
 ## Development
 
 ```sh

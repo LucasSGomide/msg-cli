@@ -22,6 +22,16 @@ Run every step in one `bash` shell, in order.
 - [x] Run `diff <(ls plugin/agents | sed 's/\.md$//') <(sed -n '/^## The skills and agents$/,/^## Unattended runs$/s/^| `msg:\([a-z-]*\)`.*/\1/p' README.md)`. It prints nothing and exits 0.
 - [x] Run `grep -nE -A1 'old names|come with the$' README.md`. It prints the sentence that the old names `/msg-<name>` and `msg-<name>` belong to the old copy, and the sentence that the four role agents come with the plugin.
 
+## 03 — The README says how to move a repository off the old copy
+
+- [x] Run `cd "$REPO"; grep -nE '^## (Moving a repository off the old copy|Development)$' README.md`. It prints `Moving a repository off the old copy`, then `Development`.
+- [x] Run `npm run build && msg() { node "$REPO/dist/cli.js" "$@"; }; git config --global user.name t && git config --global user.email t@example.invalid`. It exits 0.
+- [x] Run `git init -q "$T/old" && mkdir "$T/old/docs" && echo '# Naming' > "$T/old/docs/naming.md" && printf 'areas:\n  Naming: docs/naming.md\n\nautopilot:\n  ending: leave-branches\n' > "$T/old/project.yml"`. It exits 0: a repository with planning documents of its own.
+- [x] Run `msg init mine -y && cd "$MSG_HOMES/mine" && msg add-repo "$T/old"` (steps 1 and 2 of the README). It prints `created project` with the folder `$MSG_HOMES/mine/old`.
+- [x] Run `cp -a "$T/old/docs/." "$MSG_HOMES/mine/old/docs/" && cp "$T/old/project.yml" "$MSG_HOMES/mine/old/project.yml"` (steps 3 and 4; the old manifest of this repository holds only the two blocks, so the file is copied whole). It exits 0.
+- [x] Run `cd "$MSG_HOMES/mine/old" && { msg sync --check || msg sync; } && git add . && git commit -m "docs: move the planning documents" -- .` (steps 5 and 6). It exits 0, and `git status --short` then prints nothing.
+- [x] Run `cd "$REPO"; sed -n '/^## Moving a repository/,/^## Development$/p' README.md | grep -E '\.claude|scripts/|msg-roadmap|\.agents|project\.yml`$|never committed'`. It prints the lines of step 7 that name what to remove and the markers of the msg blocks, and the line about an old copy that was never committed.
+
 ## Teardown
 
 - [x] Run `cd "$REPO"; rm -rf "$T"`. It exits 0 and the folder is gone.

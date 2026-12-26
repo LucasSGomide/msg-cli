@@ -8,7 +8,7 @@ this task's `test-script.md` section written and run.
 
 A folder lives from breakdown until the item's branch lands — through review and
 merge, not just until the boxes are ticked. It is retired only once the roadmap
-item's header carries `Landed:` or `Merged:`. Items 01–16 are `done`.
+item's header carries `Landed:` or `Merged:`. Items 01–17 are `done`.
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
@@ -19,4 +19,4 @@ item's header carries `Landed:` or `Merged:`. Items 01–16 are `done`.
 | [14](14-make-the-planning-skills-work-in-a-home/) | Make the planning skills work in a home | 5 | 5/5 | done |
 | [15](15-read-the-projects-rules-from-the-home-in-a-code-review/) | Read the project's rules from the home in a code review | 4 | 4/4 | done |
 | [16](16-run-autopilot-across-the-code-repository-and-the-home/) | Run autopilot across the code repository and the home | 4 | 4/4 | done |
-| [17](17-describe-installing-the-plugin-and-leaving-the-old-copy/) | Describe installing the plugin and leaving the old copy | 3 | 2/3 | in-progress |
+| [17](17-describe-installing-the-plugin-and-leaving-the-old-copy/) | Describe installing the plugin and leaving the old copy | 3 | 3/3 | done |

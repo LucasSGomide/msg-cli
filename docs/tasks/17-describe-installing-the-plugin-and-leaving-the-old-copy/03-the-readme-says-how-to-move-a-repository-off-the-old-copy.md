@@ -28,10 +28,10 @@ The slice also adds one small test. This item adds five parts to the README in t
 
 ## Acceptance criteria
 
-- [ ] `(read)` `## Moving a repository off the old copy` stands before `## Development` and gives the steps in order: a home, `msg add-repo <path>`, copying `docs/` and the `areas` and `autopilot` blocks, `msg sync --check`, the commit in the home
-- [ ] `(read)` its last step lists every path and block the technical details name for removal, the four hook files by name, and says how to recognise the msg blocks
-- [ ] `(read)` it says what is enough where the old copy was never committed
-- [ ] `(unit)` the README holds the five headings of this item, in the order the item gives
+- [x] `(read)` `## Moving a repository off the old copy` stands before `## Development` and gives the steps in order: a home, `msg add-repo <path>`, copying `docs/` and the `areas` and `autopilot` blocks, `msg sync --check`, the commit in the home
+- [x] `(read)` its last step lists every path and block the technical details name for removal, the four hook files by name, and says how to recognise the msg blocks
+- [x] `(read)` it says what is enough where the old copy was never committed
+- [x] `(unit)` the README holds the five headings of this item, in the order the item gives
 
 ## References
 

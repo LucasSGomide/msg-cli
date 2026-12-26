@@ -90,13 +90,29 @@ describe('the docs payload', () => {
   });
 });
 
-describe('the README and msg-autopilot', () => {
+describe('the README', () => {
   const readme = readFileSync(fileURLToPath(new URL('../../README.md', import.meta.url)), 'utf8');
 
   it('names every role agent', () => {
     for (const file of readdirSync(AGENTS_DIR)) {
       expect(readme).toContain(`\`msg:${file.replace(/\.md$/, '')}\``);
     }
+  });
+
+  it('goes from installing the plugin to moving off the old copy', () => {
+    const headings = [
+      '## Install',
+      '## Let sessions write in the homes',
+      '## What a session gets',
+      '## The skills and agents',
+      '## Moving a repository off the old copy',
+    ];
+    const positions = headings.map((heading) => readme.indexOf(`\n${heading}\n`));
+    expect(
+      positions.every((position) => position >= 0),
+      String(positions),
+    ).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
   it('explains unattended runs in the promised order', () => {

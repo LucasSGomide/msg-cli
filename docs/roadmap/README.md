@@ -23,9 +23,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 ## Ready
 
-| # | Item | Est | Depends on | Status |
-|---|---|---|---|---|
-| [17](17-describe-installing-the-plugin-and-leaving-the-old-copy/README.md) | Describe installing the plugin and leaving the old copy | 3 | 16 | in-progress |
+_(none)_
 
 ## Blocked
 
@@ -55,3 +53,4 @@ _(none)_
 | [14](14-make-the-planning-skills-work-in-a-home/README.md) | Make the planning skills work in a home | 8 | 13 | done |
 | [15](15-read-the-projects-rules-from-the-home-in-a-code-review/README.md) | Read the project's rules from the home in a code review | 5 | 14 | done |
 | [16](16-run-autopilot-across-the-code-repository-and-the-home/README.md) | Run autopilot across the code repository and the home | 8 | 15 | done |
+| [17](17-describe-installing-the-plugin-and-leaving-the-old-copy/README.md) | Describe installing the plugin and leaving the old copy | 3 | 16 | done |
