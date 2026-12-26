@@ -20,10 +20,10 @@
   `origin/msg-cli-v1`. A session branch starts from `msg-cli-v1`.
 - Never merge into `main`, land on it or push it. Bringing `msg-cli-v1` into
   `main` is the user's decision and needs an explicit request.
-- The hooks under `.claude/hooks/` still take `origin/main` as the target. The
-  acceptance gate therefore judges a merge against `main`, and no breakdown is
-  retired by landing on `msg-cli-v1`: leave the `docs/tasks/<item>/` folders in
-  place, and stamp no `**Merged:**` line, until the work reaches `main`.
+- Landing on `msg-cli-v1` ships the work, so it retires the item's breakdown.
+  The hooks under `.claude/hooks/` still take `origin/main` as the target and
+  stamp nothing there: after landing, add `**Merged:** <date>` to the roadmap
+  item's header by hand, then retire the folder with `/msg-roadmap-sync`.
 
 ### Amend local fixes into the right commits
 
