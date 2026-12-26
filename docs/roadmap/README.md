@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 12, tell a session which project it is in.** Items 10 and 11 made the engine name the CLI and moved the skills, agents and hooks into `plugin/`. Items 12 to 17 are the rest of the run that turns msg into a Claude Code plugin (`docs/prompts/43-msg-as-a-claude-code-plugin.md`), and each builds on the one before it: 12 gives a session the paths and rules every later skill relies on. Items 05 to 09 moved the planning state into homes and are on the working branch `msg-cli-v1`. The evals are the brief after this run.
+**Next up: 13, keep the branch guard and replace the two gates.** Items 10 to 12 made the engine name the CLI, moved the skills, agents and hooks into `plugin/`, and gave a session the paths and rules of its project. Items 13 to 17 are the rest of the run that turns msg into a Claude Code plugin (`docs/prompts/43-msg-as-a-claude-code-plugin.md`), and each builds on the one before it: 13 makes the hooks that act during a session fit a project in a home. Items 05 to 09 moved the planning state into homes and are on the working branch `msg-cli-v1`. The evals are the brief after this run.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [13](13-keep-the-branch-guard-and-replace-the-two-gates/README.md) | Keep the branch guard and replace the two gates | 8 | 12 | not-started |
 
 ## Blocked
 
