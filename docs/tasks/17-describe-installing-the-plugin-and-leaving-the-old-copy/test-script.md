@@ -14,6 +14,14 @@ Run every step in one `bash` shell, in order.
 - [x] Run `sed -n '/^## Install$/,/^## Let sessions/p' README.md | grep -A1 'loads in place'`. It prints the two lines that say the plugin loads in place and that `git pull` and `make install-local` update it.
 - [x] Run `sed -n '/^## Let sessions/,/^## Commands$/p' README.md | grep -E 'settings\.json|additionalDirectories|MSG_HOMES'`. It prints the line with `~/.claude/settings.json`, the line `"additionalDirectories": ["~/msg"]` and the line about `MSG_HOMES`.
 
+## 02 — The README says what a session gets and lists the skills and agents
+
+- [x] Run `cd "$REPO"; grep -nE '^## (What a session gets|The session context|The workflow|The skills and agents|Unattended runs)$' README.md`. It prints `What a session gets`, `The session context`, `The workflow`, `The skills and agents` and `Unattended runs`, in that order.
+- [x] Run `sed -n '/^## What a session gets$/,/^## The session context$/p' README.md`. It names the context at the start of a session and of a sub-agent, the branch guard and the end-of-session notice, each as a link, and says that a repository that is not registered only has the skills and agents listed.
+- [x] Run `diff <(ls plugin/skills) <(sed -n 's/^| `\/msg:\([a-z-]*\)`.*/\1/p' README.md)`. It prints nothing and exits 0.
+- [x] Run `diff <(ls plugin/agents | sed 's/\.md$//') <(sed -n '/^## The skills and agents$/,/^## Unattended runs$/s/^| `msg:\([a-z-]*\)`.*/\1/p' README.md)`. It prints nothing and exits 0.
+- [x] Run `grep -nE -A1 'old names|come with the$' README.md`. It prints the sentence that the old names `/msg-<name>` and `msg-<name>` belong to the old copy, and the sentence that the four role agents come with the plugin.
+
 ## Teardown
 
 - [x] Run `cd "$REPO"; rm -rf "$T"`. It exits 0 and the folder is gone.

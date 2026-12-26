@@ -27,11 +27,11 @@ The slice also adds the list of those skills and agents. Their names changed whe
 
 ## Acceptance criteria
 
-- [ ] `(read)` `## What a session gets` stands before `## The session context` and names the context, the branch guard and the end-of-session notice, each with a link
-- [ ] `(read)` it says the plugin is on for every session of the user and stays silent in a repository that is not registered, apart from its skills and agents being listed
-- [ ] `(read)` `## The skills and agents` follows `## The workflow` and lists each of the eighteen skills as `/msg:<name>` and each of the five agents as `msg:<name>`, one line each
-- [ ] `(read)` it says the old names, `/msg-<name>` and the agent `msg-<name>`, belong to the old copy
-- [ ] `(read)` "Unattended runs" says the four role agents come with the plugin, not that they are installed beside the skills
+- [x] `(read)` `## What a session gets` stands before `## The session context` and names the context, the branch guard and the end-of-session notice, each with a link
+- [x] `(read)` it says the plugin is on for every session of the user and stays silent in a repository that is not registered, apart from its skills and agents being listed
+- [x] `(read)` `## The skills and agents` follows `## The workflow` and lists each of the eighteen skills as `/msg:<name>` and each of the five agents as `msg:<name>`, one line each
+- [x] `(read)` it says the old names, `/msg-<name>` and the agent `msg-<name>`, belong to the old copy
+- [x] `(read)` "Unattended runs" says the four role agents come with the plugin, not that they are installed beside the skills
 
 ## References
 

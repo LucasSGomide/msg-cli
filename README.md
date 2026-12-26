@@ -213,6 +213,18 @@ no box ticked is not listed. `--all` does the same for every project of every
 home, each under a `home/project` heading. It exits `0` whatever it lists, since
 it informs and never blocks.
 
+## What a session gets
+
+The plugin is on for every session of your user, and adds:
+
+- [the session context](#the-session-context), at the start of a session and of a
+  sub-agent;
+- [the branch guard](#the-branch-guard), before an edit of code;
+- [the end-of-session notice](#the-end-of-a-session), of what is half done.
+
+In a repository that is not registered it stays silent: only its skills and
+agents are still listed.
+
 ## The session context
 
 The session context is what `msg context` prints: the project's name and the
@@ -273,6 +285,40 @@ It interviews you about how this project differs, then rewrites the rule docs
 and `project.yml` to match, keeping each doc's headings, rule format and
 numbering. It also fills empty stubs from your answers.
 
+## The skills and agents
+
+| Skill                         | What it does                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| `/msg:address-review`         | Settle the review comments on your own pull request or stack.                |
+| `/msg:api-contracts`          | Write an OpenAPI contract for every endpoint a roadmap item adds or changes. |
+| `/msg:autopilot`              | Build roadmap items end to end with nobody watching.                         |
+| `/msg:brainstorm`             | Explore an open-ended idea before there is anything like a plan.             |
+| `/msg:code-review`            | Review a change with fresh sub-agents.                                       |
+| `/msg:commit`                 | Commit uncommitted changes as an ordered set of semantic commits.            |
+| `/msg:docs-adapt`             | Adapt a project's rule docs to how the project differs from them.            |
+| `/msg:grill-me`               | Interview you relentlessly about a plan or design.                           |
+| `/msg:pre-roadmap`            | Turn a raw feature idea into recorded user needs and requirements.           |
+| `/msg:roadmap-plan-item`      | Grill an idea into a roadmap item, an exploration, or a ditched record.      |
+| `/msg:roadmap-sync`           | Recompute every derived status and table under the docs tree.                |
+| `/msg:roadmap-task-breakdown` | Break a roadmap item into implementable task files.                          |
+| `/msg:roadmap-task-review`    | Audit a task breakdown against its roadmap item and fix the gaps.            |
+| `/msg:sequence-diagrams`      | Draw sequence diagrams for every new API route a roadmap item adds.          |
+| `/msg:stack-review`           | Review a stack of pull requests as one change.                               |
+| `/msg:wireframes`             | Draw a wireframe for every screen a roadmap item describes.                  |
+| `/msg:write-prompt`           | Structure a prompt as a markdown block.                                      |
+| `/msg:write-prompt-slides`    | Structure a prompt whose deliverable is a slide deck.                        |
+
+| Agent                    | What it does                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `msg:breakdown-reviewer` | Reviews one item's task breakdown in an unattended run and applies its fixes. |
+| `msg:cleaner`            | Removes what a finished item did not need, in an unattended run.              |
+| `msg:implementer`        | Implements one task file, test first, in an unattended run.                   |
+| `msg:review-agent`       | Runs one step of a code review or a stack review.                             |
+| `msg:verifier`           | Gives a verdict per acceptance criterion on one task's change, never a fix.   |
+
+The old names, `/msg-<name>` for a skill and `msg-<name>` for an agent, belong
+to the old copy.
+
 ## Unattended runs
 
 `/msg:autopilot` builds roadmap items with nobody watching. For each item it
@@ -297,8 +343,8 @@ brief and its run log are in `docs/prompts/` of the project folder.
 Nothing is pushed.
 
 It is a skill, run by your main session — never inside a sub-agent — so you can
-watch the run and stop it. The four role agents it spawns are installed beside
-the skills:
+watch the run and stop it. The four role agents it spawns come with the
+plugin:
 
 | Agent                    | What it does                                                      | May edit             |
 | ------------------------ | ----------------------------------------------------------------- | -------------------- |
