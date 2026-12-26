@@ -70,14 +70,6 @@ describe('scaffold', () => {
     expect(manifest).not.toContain('vcs:');
   });
 
-  it('points the make targets at node, not python', () => {
-    const makefile = readProjectTemplate('Makefile.block');
-
-    expect(makefile).toContain('node scripts/roadmap-sync.mjs');
-    expect(makefile).not.toContain('python');
-    expect(makefile).not.toContain('project-check');
-  });
-
   it('leaves rule docs as stubs without seed', () => {
     const root = project();
     write(root, 'docs-only', false);

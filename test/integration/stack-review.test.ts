@@ -1,11 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -14,17 +12,15 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { SKILLS_DIR } from '../../src/core/templates';
 
-/** A folder holding the skill's own files and the ones it shares with msg-code-review. */
-let home: string;
-let script: string;
 let root: string;
 let repo: string;
 let calls: string;
 
+const script = join(SKILLS_DIR, 'code-review', 'review.mjs');
 const SHOP = 'https://github.com/acme/shop';
 const MINE = '<!-- msg-stack-review -->\n\n## Problem\n\nold';
 
@@ -45,18 +41,6 @@ interface Stub {
   failOn?: number;
   moved?: number;
 }
-
-beforeAll(() => {
-  home = realpathSync(mkdtempSync(join(tmpdir(), 'msg-stack-home-')));
-  const folder = join(home, 'msg-stack-review');
-  const shared = join(SKILLS_DIR, 'msg-code-review');
-  for (const name of readdirSync(shared).filter((name) => name !== 'SKILL.md')) {
-    cpSync(join(shared, name), join(folder, name));
-  }
-  cpSync(join(SKILLS_DIR, 'msg-stack-review'), folder, { recursive: true });
-  script = join(folder, 'review.mjs');
-});
-afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 beforeEach(() => {
   root = realpathSync(mkdtempSync(join(tmpdir(), 'msg-stack-test-')));

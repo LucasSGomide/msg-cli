@@ -29,14 +29,14 @@ What does change is everything around the files: the two manifests are written, 
 
 ## Acceptance criteria
 
-- [ ] `(unit)` `plugin/.claude-plugin/plugin.json` parses and holds `name` `msg`, a `description`, `author.name`, and no `version`
-- [ ] `(unit)` `.claude-plugin/marketplace.json` parses and holds `name` `msg-cli`, `owner.name`, and exactly one plugin entry with `name` `msg`, `source` `./plugin` and no `version`
-- [ ] `(unit)` `plugin/skills/` holds exactly eighteen folders, each with a `SKILL.md`, none named `setup` and none starting with `msg-`; `plugin/agents/` holds `breakdown-reviewer.md`, `cleaner.md`, `implementer.md`, `review-agent.md` and `verifier.md` and nothing else
-- [ ] `(integration)` the packed tarball lists `plugin/.claude-plugin/plugin.json`, each skill's `SKILL.md`, the five agents, the four hook scripts, and `review.mjs`, `stack-brief.md` and `judge-brief.md` under `plugin/skills/code-review/`, and lists no entry under `templates/skills/`, `templates/agents/` or `templates/hooks/` and no `Makefile.block`
-- [ ] `(read)` `address-review.test.ts` and `stack-review.test.ts` run `plugin/skills/code-review/review.mjs` in place and copy no skill file
-- [ ] `(integration)` `msg --version` prints `0.4.0`
-- [ ] `(read)` git records each moved file as a rename with its content unchanged, and `templates/` holds only `project/`, `docs/` and `scripts/`
-- [ ] `(read)` `package.json` has the new description and `plugin` in `files`; `tsconfig.js.json` includes `plugin/skills/**/*.mjs`; `.prettierignore` skips `plugin/` and no longer claims that a test holds `.claude/` equal to the templates
+- [x] `(unit)` `plugin/.claude-plugin/plugin.json` parses and holds `name` `msg`, a `description`, `author.name`, and no `version`
+- [x] `(unit)` `.claude-plugin/marketplace.json` parses and holds `name` `msg-cli`, `owner.name`, and exactly one plugin entry with `name` `msg`, `source` `./plugin` and no `version`
+- [x] `(unit)` `plugin/skills/` holds exactly eighteen folders, each with a `SKILL.md`, none named `setup` and none starting with `msg-`; `plugin/agents/` holds `breakdown-reviewer.md`, `cleaner.md`, `implementer.md`, `review-agent.md` and `verifier.md` and nothing else
+- [x] `(integration)` the packed tarball lists `plugin/.claude-plugin/plugin.json`, each skill's `SKILL.md`, the five agents, the four hook scripts, and `review.mjs`, `stack-brief.md` and `judge-brief.md` under `plugin/skills/code-review/`, and lists no entry under `templates/skills/`, `templates/agents/` or `templates/hooks/` and no `Makefile.block`
+- [x] `(read)` `address-review.test.ts` and `stack-review.test.ts` run `plugin/skills/code-review/review.mjs` in place and copy no skill file
+- [x] `(integration)` `msg --version` prints `0.4.0`
+- [x] `(read)` git records each moved file as a rename with its content unchanged, and `templates/` holds only `project/`, `docs/` and `scripts/`
+- [x] `(read)` `package.json` has the new description and `plugin` in `files`; `tsconfig.js.json` includes `plugin/skills/**/*.mjs`; `.prettierignore` skips `plugin/` and no longer claims that a test holds `.claude/` equal to the templates
 
 ## References
 

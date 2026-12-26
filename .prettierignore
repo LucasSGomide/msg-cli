@@ -2,12 +2,15 @@
 # here would silently rewrite other people's docs and skills.
 templates/
 
-# This repo's live copy of the skills, asserted byte-equal to templates/skills/
-# by a test. Formatting one side and not the other would break that.
+# The skills, agents and hooks Claude Code loads. Formatting them would rewrite
+# instructions a model reads.
+plugin/
+
+# This repo's installed copy of the skills. It is not edited by hand.
 .claude/
 
-# The engine this repo vendored into itself by running its own init. Same
-# byte-equality reason as .claude/.
+# The engine this repo vendored into itself by running its own init. Not edited
+# by hand either.
 scripts/
 
 # The engine writes these tables and then checks them for drift. A formatter

@@ -1,6 +1,6 @@
 # 11 — Package the skills, agents and hooks as a plugin
 
-**Depends on:** 10 · **Status:** not-started · **Estimate:** 8
+**Depends on:** 10 · **Status:** in-progress · **Estimate:** 8
 
 ## Context
 

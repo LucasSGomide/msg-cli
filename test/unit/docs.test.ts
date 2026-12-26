@@ -95,7 +95,7 @@ describe('the README and msg-autopilot', () => {
 
   it('names every role agent', () => {
     for (const file of readdirSync(AGENTS_DIR)) {
-      expect(readme).toContain(`\`${file.replace(/\.md$/, '')}\``);
+      expect(readme).toContain(`\`msg-${file.replace(/\.md$/, '')}\``);
     }
   });
 

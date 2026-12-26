@@ -23,9 +23,9 @@ import {
   readManifest,
   sortFindings,
   splitText,
-} from '../../templates/skills/msg-code-review/review.mjs';
+} from '../../plugin/skills/code-review/review.mjs';
 
-const folder = join(SKILLS_DIR, 'msg-code-review');
+const folder = join(SKILLS_DIR, 'code-review');
 const file = (name: string) => readFileSync(join(folder, name), 'utf8');
 
 const finding = (over = {}) => ({

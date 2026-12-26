@@ -1,0 +1,13 @@
+{
+  "name": "msg-cli",
+  "owner": {
+    "name": "Lucas Gomide"
+  },
+  "plugins": [
+    {
+      "name": "msg",
+      "source": "./plugin",
+      "description": "The msg planning workflow: its skills, agents and hook scripts."
+    }
+  ]
+}

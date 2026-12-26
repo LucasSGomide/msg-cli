@@ -35,21 +35,22 @@ describe('the published tarball', () => {
   });
 
   it('ships every skill', () => {
+    expect(entries).toContain('plugin/.claude-plugin/plugin.json');
     for (const skill of readdirSync(SKILLS_DIR)) {
-      expect(entries).toContain(`templates/skills/${skill}/SKILL.md`);
+      expect(entries).toContain(`plugin/skills/${skill}/SKILL.md`);
     }
   });
 
   it('ships the files a skill keeps beside its SKILL.md', () => {
-    expect(entries).toContain('templates/skills/msg-autopilot/brief-template.md');
-    expect(entries).toContain('templates/skills/msg-code-review/review.mjs');
-    expect(entries).toContain('templates/skills/msg-stack-review/stack-brief.md');
-    expect(entries).toContain('templates/skills/msg-address-review/judge-brief.md');
+    expect(entries).toContain('plugin/skills/autopilot/brief-template.md');
+    expect(entries).toContain('plugin/skills/code-review/review.mjs');
+    expect(entries).toContain('plugin/skills/code-review/stack-brief.md');
+    expect(entries).toContain('plugin/skills/code-review/judge-brief.md');
   });
 
-  it('ships every role agent under templates/agents/', () => {
+  it('ships every role agent under plugin/agents/', () => {
     for (const file of readdirSync(AGENTS_DIR)) {
-      expect(entries).toContain(`templates/agents/${file}`);
+      expect(entries).toContain(`plugin/agents/${file}`);
     }
   });
 
@@ -60,7 +61,6 @@ describe('the published tarball', () => {
       'ditched-README.md',
       'tasks-README.md',
       'rule-doc.md',
-      'Makefile.block',
       'claude-block.md',
     ]) {
       expect(entries).toContain(`templates/project/${name}`);
@@ -74,8 +74,13 @@ describe('the published tarball', () => {
       'acceptance-criteria-gate.sh',
       'retire-breakdown-post.sh',
     ]) {
-      expect(entries).toContain(`templates/hooks/${name}`);
+      expect(entries).toContain(`plugin/hooks/${name}`);
     }
+  });
+
+  it('ships nothing from the old folders', () => {
+    const old = /^templates\/(skills|agents|hooks)\/|Makefile\.block/;
+    expect(entries.filter((path) => old.test(path))).toEqual([]);
   });
 
   it('does not ship the tests or fixtures', () => {

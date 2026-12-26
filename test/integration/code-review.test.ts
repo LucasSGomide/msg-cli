@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const SCRIPT = fileURLToPath(
-  new URL('../../templates/skills/msg-code-review/review.mjs', import.meta.url),
+  new URL('../../plugin/skills/code-review/review.mjs', import.meta.url),
 );
 
 /** No settings and no ignore file of whoever runs the tests. */

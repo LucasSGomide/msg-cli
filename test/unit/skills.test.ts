@@ -22,7 +22,7 @@ describe('the skill payload', () => {
     const frontmatter = text.slice(4, text.indexOf('\n---', 4));
     expect(frontmatter).toMatch(/^name:\s*\S/m);
     expect(frontmatter).toMatch(/^description:\s*\S/m);
-    expect(frontmatter).toContain(`name: ${skill}`);
+    expect(frontmatter).toContain(`name: msg-${skill}`);
   });
 
   it.each(SKILLS)('%s references no Python and no removed manifest keys', (skill) => {
@@ -43,14 +43,14 @@ describe('the skill payload', () => {
   });
 
   it('splits Technical Details into Back-end and Front-end, and keeps the breakdown readiness heading', () => {
-    const planItem = skillText('msg-roadmap-plan-item');
+    const planItem = skillText('roadmap-plan-item');
     expect(planItem).toContain('### Back-end');
     expect(planItem).toContain('### Front-end');
-    expect(skillText('msg-roadmap-task-breakdown')).toContain('## Is the item ready?');
+    expect(skillText('roadmap-task-breakdown')).toContain('## Is the item ready?');
   });
 
   it('states the same readiness bar on both sides of the handoff', () => {
-    for (const skill of ['msg-roadmap-plan-item', 'msg-roadmap-task-breakdown']) {
+    for (const skill of ['roadmap-plan-item', 'roadmap-task-breakdown']) {
       const text = skillText(skill);
       expect(text, skill).toContain('traceable to a');
       expect(text, skill).toContain('concrete action on a concrete thing');
@@ -60,7 +60,7 @@ describe('the skill payload', () => {
 
 describe('the tier on every task', () => {
   it('is written by the breakdown, with the rubric and the standard default', () => {
-    const text = skillText('msg-roadmap-task-breakdown');
+    const text = skillText('roadmap-task-breakdown');
     expect(text).toContain('**Tier:** standard — ');
     for (const tier of ['`light`', '`standard`', '`heavy`']) expect(text).toContain(tier);
     expect(text).toContain('A task file with no tier line\nis `standard`');
@@ -68,19 +68,14 @@ describe('the tier on every task', () => {
   });
 
   it('is checked by the review, as it checks the test level', () => {
-    const text = skillText('msg-roadmap-task-review');
+    const text = skillText('roadmap-task-review');
     expect(text).toContain('### 3. Criteria and tier quality');
     expect(text).toContain('`**Tier:**` line');
   });
 });
 
 describe('the unattended mode', () => {
-  const UNATTENDED = [
-    'msg-pre-roadmap',
-    'msg-roadmap-plan-item',
-    'msg-roadmap-task-breakdown',
-    'msg-commit',
-  ];
+  const UNATTENDED = ['pre-roadmap', 'roadmap-plan-item', 'roadmap-task-breakdown', 'commit'];
 
   it.each(UNATTENDED)('%s has one section, entered only on the caller saying so', (skill) => {
     const text = skillText(skill);
@@ -92,22 +87,20 @@ describe('the unattended mode', () => {
   });
 
   it('counts the slice list and the commit plan as approved, and logs them', () => {
-    expect(skillText('msg-roadmap-task-breakdown')).toContain(
-      '**The slice list counts as approved.**',
-    );
-    expect(skillText('msg-commit')).toContain('**The plan counts as approved.**');
+    expect(skillText('roadmap-task-breakdown')).toContain('**The slice list counts as approved.**');
+    expect(skillText('commit')).toContain('**The plan counts as approved.**');
   });
 
   it('keeps the plan-item research agent inline and the agents folder to the four roles', () => {
-    const text = skillText('msg-roadmap-plan-item');
+    const text = skillText('roadmap-plan-item');
     expect(text).not.toContain('**not** a\nfile under `templates/agents/`');
     expect(text).toContain('holds only the four role agents');
   });
 });
 
 describe('msg-autopilot', () => {
-  const text = skillText('msg-autopilot');
-  const template = readFileSync(join(SKILLS_DIR, 'msg-autopilot', 'brief-template.md'), 'utf8');
+  const text = skillText('autopilot');
+  const template = readFileSync(join(SKILLS_DIR, 'autopilot', 'brief-template.md'), 'utf8');
   const body = text.slice(text.indexOf('\n---\n', 4) + 5);
 
   it('says in its first lines that it runs in the main session, never in a sub-agent', () => {
@@ -120,8 +113,8 @@ describe('msg-autopilot', () => {
   });
 
   it('names every role and leaves their briefs to the agents', () => {
-    for (const role of ROLES.filter((name) => name !== 'msg-review-agent'))
-      expect(body).toContain(`\`${role}\``);
+    for (const role of ROLES.filter((name) => name !== 'review-agent'))
+      expect(body).toContain(`\`msg-${role}\``);
   });
 
   it('keeps the loop, the stop rules and the endings', () => {
@@ -170,7 +163,7 @@ describe('a documentation task', () => {
   const flat = (skill: string) => skillText(skill).replace(/\s+/g, ' ');
 
   it('is defined by the breakdown, with few read-checked criteria and no test', () => {
-    const text = flat('msg-roadmap-task-breakdown');
+    const text = flat('roadmap-task-breakdown');
     expect(text).toContain('### Documentation tasks');
     expect(text).toContain('**Kind:** documentation — README.md');
     expect(text).toContain('**Write few criteria — three to five.**');
@@ -181,7 +174,7 @@ describe('a documentation task', () => {
   });
 
   it('is never sent back for a note, and its notes reach the run log and the report', () => {
-    const text = flat('msg-autopilot');
+    const text = flat('autopilot');
     expect(text).toContain('Write each `note` line of the verdict to the run log');
     expect(text).toContain('never sends the task back and never counts as a failure');
     expect(text).toContain('A verdict that accepts with notes is a pass.');
@@ -190,7 +183,7 @@ describe('a documentation task', () => {
   });
 
   it('gets no stricter demand from the orchestrator than its task file makes', () => {
-    expect(flat('msg-autopilot')).toContain(
+    expect(flat('autopilot')).toContain(
       'Add no demand of your own, above all to a documentation task',
     );
   });
@@ -200,26 +193,26 @@ describe('lean building', () => {
   const flat = (skill: string) => skillText(skill).replace(/\s+/g, ' ');
 
   it('keeps test levels for behaviour and gives everything else the read level', () => {
-    const breakdown = flat('msg-roadmap-task-breakdown');
+    const breakdown = flat('roadmap-task-breakdown');
     expect(breakdown).toContain('Its level is `(read)`');
     expect(breakdown).toContain('No test is written for it.');
     expect(breakdown).toContain('**Plan no new document unless the item names who reads it.**');
 
-    const review = flat('msg-roadmap-task-review');
+    const review = flat('roadmap-task-review');
     expect(review).toContain('Rewrite its level to `(read)`');
     expect(review).toContain('`(read)` on something the running code does is a gap');
     expect(review).toContain('**Never add a criterion only to reach the count**');
   });
 
   it('logs over-building for every task and never sends a task back for it', () => {
-    const text = flat('msg-autopilot');
+    const text = flat('autopilot');
     expect(text).toContain('Write each `extra` line of the verdict to the run log too');
     expect(text).toContain('So is one that accepts with `extra` lines.');
     expect(text).toContain('- extra · 04/02 · ');
   });
 
   it('cleans each item up once, and a failed clean-up never stops the run', () => {
-    const text = flat('msg-autopilot');
+    const text = flat('autopilot');
     expect(text).toContain('## The clean-up');
     expect(text).toContain('**Spawn `msg-cleaner` at `heavy`**');
     expect(text).toContain('spawn `msg-cleaner` again, once, with the failing output');
@@ -234,12 +227,12 @@ describe('lean building', () => {
 describe('the MVP focus', () => {
   const flat = (skill: string) => skillText(skill).replace(/\s+/g, ' ');
   const BY_HAND = [
-    'msg-brainstorm',
-    'msg-grill-me',
-    'msg-pre-roadmap',
-    'msg-roadmap-plan-item',
-    'msg-roadmap-task-breakdown',
-    'msg-roadmap-task-review',
+    'brainstorm',
+    'grill-me',
+    'pre-roadmap',
+    'roadmap-plan-item',
+    'roadmap-task-breakdown',
+    'roadmap-task-review',
   ];
 
   it.each(BY_HAND)('%s asks the MVP question first, once, with yes recommended', (skill) => {
@@ -253,7 +246,7 @@ describe('the MVP focus', () => {
     expect(text).toContain('**With no**, nothing in this section applies.');
   });
 
-  it.each(['msg-brainstorm', 'msg-grill-me'])(
+  it.each(['brainstorm', 'grill-me'])(
     '%s sorts before it asks, labels the MVP option and hands back what was set aside',
     (skill) => {
       const text = flat(skill);
@@ -266,7 +259,7 @@ describe('the MVP focus', () => {
   );
 
   it('is asked first by the intake, and the answer is told to brainstorm and grill', () => {
-    const text = flat('msg-autopilot');
+    const text = flat('autopilot');
     expect(text).toContain('2. **Ask "Do you want to focus on MVP?"**');
     expect(text).toContain('so it does not ask the MVP question again');
     expect(text).toContain('Ask the MVP question first here too');
@@ -274,7 +267,7 @@ describe('the MVP focus', () => {
   });
 
   it('offers the extras once, by least effort then most value, and drops none', () => {
-    const text = flat('msg-autopilot');
+    const text = flat('autopilot');
     expect(text).toContain(
       '**Extras are offered once**, after the grill and before the brief is written',
     );
@@ -287,7 +280,7 @@ describe('the MVP focus', () => {
   });
 
   it('builds on a finished brief in a later session, under a new number', () => {
-    const text = flat('msg-autopilot');
+    const text = flat('autopilot');
     expect(text).toContain('## A later session');
     expect(text).toContain(
       "**Offer the brief's nice-to-haves again**, in the order the brief holds them",
@@ -299,12 +292,12 @@ describe('the MVP focus', () => {
   });
 
   it('leaves a full-scope run as it was', () => {
-    const text = flat('msg-autopilot');
+    const text = flat('autopilot');
     expect(text).toContain('**With `full scope`**, nothing is sorted and no extras are offered.');
     expect(text).toContain('A brief with no `**Focus:**` line is full scope.');
   });
 
-  it.each(['msg-pre-roadmap', 'msg-roadmap-plan-item', 'msg-roadmap-task-breakdown'])(
+  it.each(['pre-roadmap', 'roadmap-plan-item', 'roadmap-task-breakdown'])(
     '%s reads the focus from the brief when unattended, and never asks',
     (skill) => {
       const text = flat(skill);
@@ -315,7 +308,7 @@ describe('the MVP focus', () => {
     },
   );
 
-  it.each(['msg-pre-roadmap', 'msg-roadmap-plan-item'])(
+  it.each(['pre-roadmap', 'roadmap-plan-item'])(
     '%s records the must-haves only and keeps the rest under Nice to haves',
     (skill) => {
       const text = flat(skill);
@@ -328,10 +321,10 @@ describe('the MVP focus', () => {
   );
 
   it('writes no task for a nice-to-have, and the review pulls none back in', () => {
-    expect(flat('msg-roadmap-task-breakdown')).toContain(
+    expect(flat('roadmap-task-breakdown')).toContain(
       '**Write no task and no criterion for a nice-to-have.**',
     );
-    const review = flat('msg-roadmap-task-review');
+    const review = flat('roadmap-task-review');
     expect(review).toContain('a nice-to-have is never a gap');
     expect(review).toContain('**Missing slices** — write no task for a nice-to-have');
     expect(review).toContain('**User experience coverage** — a screen, a state or a flow step');

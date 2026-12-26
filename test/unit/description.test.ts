@@ -97,19 +97,6 @@ describe('describeScaffold', () => {
   });
 });
 
-describe('Makefile.block', () => {
-  const block = readProjectTemplate('Makefile.block');
-
-  it('opens and closes with the msg-roadmap markers', () => {
-    expect(block.trimStart().startsWith('# --- msg-roadmap:start')).toBe(true);
-    expect(block.trimEnd().endsWith('# --- msg-roadmap:end')).toBe(true);
-  });
-
-  it('defines the roadmap-sync target', () => {
-    expect(block).toContain('roadmap-sync:');
-  });
-});
-
 describe('the CLAUDE.md block and the requirements step', () => {
   const block = readProjectTemplate('claude-block.md');
 

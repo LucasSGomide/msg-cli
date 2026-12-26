@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { placeFinding } from '../../templates/skills/msg-code-review/review.mjs';
+import { placeFinding } from '../../plugin/skills/code-review/review.mjs';
 
 let dir: string;
 let commits: string[];

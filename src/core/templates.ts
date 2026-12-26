@@ -23,13 +23,15 @@ function findPackageRoot(): string {
   }
 }
 
-const TEMPLATES = join(findPackageRoot(), 'templates');
+const ROOT = findPackageRoot();
+const TEMPLATES = join(ROOT, 'templates');
+const PLUGIN = join(ROOT, 'plugin');
 
-export const SKILLS_DIR = join(TEMPLATES, 'skills');
+export const SKILLS_DIR = join(PLUGIN, 'skills');
 export const DOCS_DIR = join(TEMPLATES, 'docs');
 const PROJECT_DIR = join(TEMPLATES, 'project');
-export const HOOKS_DIR = join(TEMPLATES, 'hooks');
-export const AGENTS_DIR = join(TEMPLATES, 'agents');
+export const HOOKS_DIR = join(PLUGIN, 'hooks');
+export const AGENTS_DIR = join(PLUGIN, 'agents');
 export const BRANCH_GUARD_PRE_SRC = join(HOOKS_DIR, 'branch-guard-pre.sh');
 export const ACCEPTANCE_GATE_SRC = join(HOOKS_DIR, 'acceptance-criteria-gate.sh');
 export const RETIRE_BREAKDOWN_SRC = join(HOOKS_DIR, 'retire-breakdown-post.sh');

@@ -1,0 +1,23 @@
+# Test script — 11 Package the skills, agents and hooks as a plugin
+
+Run every step from the repository's root, in one shell. No step starts Claude Code.
+
+## Setup
+
+- [x] `export T=$(mktemp -d) && export HOME=$T MSG_HOMES=$T/homes GIT_CONFIG_GLOBAL=$T/gitconfig GIT_CONFIG_NOSYSTEM=1 NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_OFFLINE=true` exits 0, and `echo $HOME` prints a temporary folder
+- [x] `npm run build` exits 0
+
+## 01 — Move the files into plugin/ and write the two manifests
+
+- [x] `cat plugin/.claude-plugin/plugin.json` shows `name` `msg`, a `description`, `author.name`, and no `version`
+- [x] `cat .claude-plugin/marketplace.json` shows `name` `msg-cli`, `owner.name`, and one plugin with `name` `msg` and `source` `./plugin`, with no `version`
+- [x] `ls plugin/skills | wc -l` prints `18`, and `ls plugin/skills | grep -cE '^(msg-|setup$)'` prints `0`
+- [x] `ls plugin/agents` lists `breakdown-reviewer.md`, `cleaner.md`, `implementer.md`, `review-agent.md` and `verifier.md`, and nothing else
+- [x] `ls templates` lists `docs`, `project` and `scripts`, and nothing else
+- [x] `npm pack --dry-run` lists `plugin/.claude-plugin/plugin.json`, a `SKILL.md` for each skill, the five agents, the four hook scripts, and `review.mjs`, `stack-brief.md` and `judge-brief.md` under `plugin/skills/code-review/`; it lists nothing under `templates/skills/`, `templates/agents/` or `templates/hooks/`, and no `Makefile.block`
+- [x] `node dist/cli.js --version` prints `0.4.0`
+- [x] `npm test` exits 0 and every test passes
+
+## Teardown
+
+- [x] `rm -rf "$T"` exits 0, and `ls "$T"` then fails because the folder is gone

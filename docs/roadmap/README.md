@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [11](11-package-the-skills-agents-and-hooks-as-a-plugin/README.md) | Package the skills, agents and hooks as a plugin | 8 | 10 | not-started |
+| [11](11-package-the-skills-agents-and-hooks-as-a-plugin/README.md) | Package the skills, agents and hooks as a plugin | 8 | 10 | in-progress |
 
 ## Blocked
 

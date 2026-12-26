@@ -1,7 +1,7 @@
 {
   "name": "@lucas-gomide/msg-cli",
-  "version": "0.3.0",
-  "description": "The msg planning workflow from the command line — check a project's planning docs.",
+  "version": "0.4.0",
+  "description": "The msg planning workflow as a command line and a Claude Code plugin.",
   "keywords": [
     "claude",
     "claude-code",
@@ -31,6 +31,7 @@
   "files": [
     "dist",
     "templates",
+    "plugin",
     "LICENSE"
   ],
   "publishConfig": {
