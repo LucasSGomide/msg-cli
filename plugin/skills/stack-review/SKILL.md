@@ -1,6 +1,6 @@
 ---
 name: stack-review
-description: Review a stack of pull requests as one change, with the fresh sub-agents of msg-code-review — a reviewer, then a validator that tries to refute every finding. Confirms the goal of the stack with the user first, then posts each confirmed must-fix, should-fix and removal once, on the pull request where fixing it causes no conflict higher up. Use when asked to review a stack, stacked pull requests or a "/stack/" link, or "/msg-stack-review". For one pull request, a branch or local changes, use msg-code-review.
+description: Review a stack of pull requests as one change, with the fresh sub-agents of /msg:code-review — a reviewer, then a validator that tries to refute every finding. Confirms the goal of the stack with the user first, then posts each confirmed must-fix, should-fix and removal once, on the pull request where fixing it causes no conflict higher up. Use when asked to review a stack, stacked pull requests or a "/stack/" link, or "/msg:stack-review". For one pull request, a branch or local changes, use /msg:code-review.
 ---
 
 # Review a stack of pull requests as one change
@@ -11,7 +11,7 @@ see that a function is used higher up, or that a bug is already fixed there. So
 this skill reads the stack once, as a single change, from the base branch to the
 top.
 
-You review nothing yourself. You run `review.mjs`, beside this file, which does
+You review nothing yourself. You run `${CLAUDE_PLUGIN_ROOT}/skills/code-review/review.mjs`, which does
 everything with one right answer. You spawn the agents, and show what it prints.
 
 **This skill runs in the main session, never inside a sub-agent.** It has to
@@ -19,14 +19,14 @@ spawn the agents, and the user has to be able to stop it.
 
 ## Invocation
 
-`/msg-stack-review <stack link, or the link or number of any pull request in it>`
+`/msg:stack-review <stack link, or the link or number of any pull request in it>`
 
 Anything the user writes after it is what the stack is for, in their words. It
 goes into the draft of the goal.
 
 ## Steps
 
-Run each command as `node <this skill's folder>/review.mjs <command>`, from the
+Run each command as `node ${CLAUDE_PLUGIN_ROOT}/skills/code-review/review.mjs <command>`, from the
 repository.
 
 1. **`stack <target>`**. It reads the stack from GitHub and prints what each pull
@@ -93,7 +93,7 @@ word. This is the only question of the run.
 
 ## The agents
 
-Spawn each one as `msg-review-agent` when the harness offers that kind of
+Spawn each one as `msg:review-agent` when the harness offers that kind of
 sub-agent: it starts with few tools, so it costs less. Otherwise use a general
 one. Pass each prompt word for word. The whole stack gets one round of agents,
 never one for each pull request.
@@ -141,7 +141,7 @@ A command that stops prints why. Do not do by hand what it refused to do: it
 refused because the result would have been wrong.
 
 - **`stack` or `prepare` stopped** — tell the user what it printed. In no stack:
-  offer `/msg-code-review`. A pull request to rebase: the user does that, never
+  offer `/msg:code-review`. A pull request to rebase: the user does that, never
   you. Run it again only when the message names an option whose value you know.
   When the `Checks` line of `prepare` says the copy cannot run, and the user or
   the project names the missing command, run it once more with `--setup` or

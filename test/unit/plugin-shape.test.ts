@@ -14,6 +14,10 @@ function frontmatter(path: string): Record<string, string> {
 }
 
 describe('the plugin', () => {
+  const files = readdirSync(join(REPO, 'plugin'), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name));
+
   it('has a manifest with a name, a description, an author and no version', () => {
     const manifest = json('plugin/.claude-plugin/plugin.json');
     expect(manifest.name).toBe('msg');
@@ -83,11 +87,47 @@ describe('the plugin', () => {
   });
 
   it('holds no placeholder an installer would have filled in', () => {
-    const files = readdirSync(join(REPO, 'plugin'), { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => join(entry.parentPath, entry.name));
     for (const file of files) {
       expect(readFileSync(file, 'utf8'), file).not.toMatch(/\{\{[a-z-]+\}\}/i);
     }
+  });
+
+  it('holds no old skill or agent name', () => {
+    const names = [
+      'setup',
+      ...readdirSync(join(REPO, 'plugin/skills')),
+      ...readdirSync(join(REPO, 'plugin/agents')).map((file) => file.replace(/\.md$/, '')),
+    ];
+    const old = new RegExp(`msg-(${names.join('|')})`, 'g');
+    for (const file of files) {
+      let text = readFileSync(file, 'utf8');
+      // The marker is how the script knows the comments it already posted, and the
+      // cleaner's rules are read from the file an older msg wrote into the repository.
+      if (file.endsWith('/review.mjs')) {
+        text = text.replaceAll('<!-- msg-', '').replaceAll('msg-cleaner.${extension}', '');
+      }
+      expect(text.match(old) ?? [], file).toEqual([]);
+    }
+  });
+
+  it('names no path an installer would have written to or read from', () => {
+    for (const file of files) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(/\.claude\/|templates\//);
+    }
+  });
+
+  it('names only files of its own that exist', () => {
+    const named = files.flatMap((file) => {
+      const skill = /^.*\/plugin\/skills\/[^/]+/.exec(file)?.[0];
+      return [
+        ...readFileSync(file, 'utf8').matchAll(
+          /\$\{CLAUDE_(SKILL_DIR|PLUGIN_ROOT)\}\/([\w./-]*[\w/-])/g,
+        ),
+      ].map(([, root, path]) =>
+        join(root === 'SKILL_DIR' ? (skill ?? 'no skill') : join(REPO, 'plugin'), path!),
+      );
+    });
+    expect(named).not.toEqual([]);
+    expect(named.filter((path) => !existsSync(path))).toEqual([]);
   });
 });

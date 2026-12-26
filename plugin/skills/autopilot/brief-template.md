@@ -10,7 +10,7 @@
 run adds to it. Name the kind of application — web, desktop, command line, an
 API, a front end over an existing API — and the stack.>
 
-Run with `/msg-autopilot docs/prompts/NN-slug.md`.
+Run with `/msg:autopilot docs/prompts/NN-slug.md`.
 
 ## Scope
 
@@ -62,7 +62,7 @@ go <to the report | into the task files>.
 <Only with an MVP focus; a full-scope brief leaves this section out. What was
 offered and not picked, in the order it was offered: least effort first, and at
 the same effort, most value first. This run builds none of it. Once the run has
-ended, `/msg-autopilot` on this brief offers the list again.>
+ended, `/msg:autopilot` on this brief offers the list again.>
 
 1. **<Name>** — <what it is, in one line>.
    - **Effort:** <small | medium | large> — <what it takes to add>.

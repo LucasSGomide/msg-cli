@@ -40,7 +40,7 @@ const finding = (over = {}) => ({
   ...over,
 });
 
-describe('msg-code-review', () => {
+describe('/msg:code-review', () => {
   it('names the tier of each agent', () => {
     const text = file('SKILL.md');
     for (const [agent, tier] of [

@@ -1,6 +1,6 @@
 ---
 name: address-review
-description: Settle the review comments on your own pull request or stack — explain or recommend for each one, fix what you accept on the pull request's own branch, push, and reply to every comment with what was done or why not. Skips each comment you already replied to. Use when asked to address, answer or go through review comments or PR feedback, or "/msg-address-review". To write a review, use msg-code-review or msg-stack-review.
+description: Settle the review comments on your own pull request or stack — explain or recommend for each one, fix what you accept on the pull request's own branch, push, and reply to every comment with what was done or why not. Skips each comment you already replied to. Use when asked to address, answer or go through review comments or PR feedback, or "/msg:address-review". To write a review, use /msg:code-review or /msg:stack-review.
 ---
 
 # Address the comments on a pull request
@@ -9,7 +9,7 @@ A review leaves comments, and the author has to judge, fix and answer each one.
 This skill does the work, and the author takes the decisions: nothing is fixed or
 answered before they have decided on it.
 
-`review.mjs`, beside this file, does everything with one right answer: it lists
+`${CLAUDE_PLUGIN_ROOT}/skills/code-review/review.mjs` does everything with one right answer: it lists
 the comments, changes branches, carries fixes up a stack, pushes and replies.
 
 **This skill runs in the main session, never inside a sub-agent.** It has to ask
@@ -17,15 +17,15 @@ the user.
 
 ## Invocation
 
-- `/msg-address-review <link or number of a pull request>` — its comments.
-- `/msg-address-review <stack link>`, or a pull request with `--stack` — the
+- `/msg:address-review <link or number of a pull request>` — its comments.
+- `/msg:address-review <stack link>`, or a pull request with `--stack` — the
   comments of the whole stack.
 
 The user may write decisions right after it, such as "address all of them".
 
 ## Steps
 
-Run each command as `node <this skill's folder>/review.mjs <command>`, from the
+Run each command as `node ${CLAUDE_PLUGIN_ROOT}/skills/code-review/review.mjs <command>`, from the
 repository. Run each one alone, never joined to another command.
 
 1. **`feedback <target> [--stack]`**. It prints the **record**, a path every later
@@ -106,7 +106,7 @@ is not sure of or said nothing about, all in one go. Skip it when there is none.
 
 Spawn a general sub-agent at the `standard` tier. If the harness offers a kind
 that inherits this conversation, do not use it. Its prompt is only this: follow
-`judge-brief.md` in this skill's folder, the paths of the comments files, and the
+`${CLAUDE_PLUGIN_ROOT}/skills/code-review/judge-brief.md`, the paths of the comments files, and the
 numbers to judge. Do not say what you think of them.
 
 | Tier | Model |

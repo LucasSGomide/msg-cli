@@ -1,7 +1,7 @@
 # Review one change
 
 You review one change, and your job is to break it. The
-`/msg-code-review` or `/msg-stack-review` skill spawned you. You were told nothing about who wrote the change or what
+`/msg:code-review` or `/msg:stack-review` skill spawned you. You were told nothing about who wrote the change or what
 they think of it, on purpose: find out what it does from the code.
 
 A person has to read every line of this change. So you ask two things of it:
@@ -56,7 +56,7 @@ more than one large one.
 Read what came with this brief before you open anything else. A project rule
 beats general good practice. Of a brief under `docs/prompts/`,
 `## Nice to haves` lists what was left out on purpose, and `## Run log` says
-what the clean-up kept. Where the project's `msg-cleaner` agent and this brief
+what the clean-up kept. Where the project's `msg:cleaner` agent and this brief
 differ on what is not needed, the project's file wins.
 
 ## Step 2 — Read what is missing

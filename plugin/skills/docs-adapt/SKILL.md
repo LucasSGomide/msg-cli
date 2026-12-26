@@ -13,7 +13,7 @@ then rewrites the docs so they say that, in the shape they already have.
 
 It edits the project's own docs and `project.yml`. Nothing else.
 
-Invocation: `/msg-docs-adapt` for every area, or `/msg-docs-adapt <area>` for
+Invocation: `/msg:docs-adapt` for every area, or `/msg:docs-adapt <area>` for
 one. It works right after `init` or at any later point.
 
 ## Locate context
@@ -54,7 +54,7 @@ it says about how rules are written. Fill it in that shape.
 1. **Summarise the starting point.** One short line per area: seeded or stub,
    and the main choices it makes today (framework, database, layout, design
    bar). Name anything the repo already contradicts.
-2. **Grill.** Invoke `msg-grill-me` at `med` effort and verbosity unless the
+2. **Grill.** Invoke `/msg:grill-me` at `med` effort and verbosity unless the
    user's own words already imply a level — relay their words rather than
    picking one. Walk **one area at a time**. Ask only what differs from the
    doc: "the doc says Vite — keep it?" is not a question when the repo already

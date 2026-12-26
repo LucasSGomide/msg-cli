@@ -48,7 +48,7 @@ later session.
 **Ask first, once.** The first question you ask is "Do you want to focus on
 MVP?", with one `AskUserQuestion` call: yes, marked recommended, or no. Do not
 ask it when the caller told you the answer in so many words, or when the user
-already answered it earlier in this conversation. Then tell `/msg-grill-me` the
+already answered it earlier in this conversation. Then tell `/msg:grill-me` the
 answer in so many words, so it does not ask again.
 
 **With no**, nothing in this section applies. Plan the full feature, as always.
@@ -77,7 +77,7 @@ answer in so many words, so it does not ask again.
     the user wants to add to it. "The scope is enough" is the recommended
     option, and the MVP option. The user picks any of them, or none. Grill
     what is picked, as a must. A picked extra that no requirement row covers
-    gets its rows first, written the way `/msg-pre-roadmap` writes them.
+    gets its rows first, written the way `/msg:pre-roadmap` writes them.
 - **The item covers the must-haves only**, and the extras the user picked. No
   section describes a nice-to-have: the breakdown slices whatever Technical
   Details says, so a nice-to-have described there gets built. No must-have is
@@ -94,7 +94,7 @@ answer in so many words, so it does not ask again.
   ```
 
   Never drop one. The section is no part of the "Ready to break down" bar, and
-  `/msg-roadmap-task-breakdown` writes no task for it.
+  `/msg:roadmap-task-breakdown` writes no task for it.
 
 ## Flow
 
@@ -104,12 +104,12 @@ answer in so many words, so it does not ask again.
    `requirementsFile` names in `project.yml`) and look for a row whose `Feature`
    column matches the idea/feature name — case-insensitive, trimmed, exact
    string match; no fuzzy matching. If no row matches, stop: tell the user to
-   run `/msg-pre-roadmap <feature name>` first, and do not proceed. This is a
+   run `/msg:pre-roadmap <feature name>` first, and do not proceed. This is a
    hard gate — do not offer to continue without requirements.
 3. **Ditched check.** Read the ditched and explorations READMEs (tables only). If
    the idea matches a ditched doc or a `ruled out` verdict, open that doc, state
    the reason, and ask whether to proceed anyway. Stop if the answer is no.
-4. **Grill.** Invoke the `msg-grill-me` skill at `med` effort and verbosity
+4. **Grill.** Invoke the `/msg:grill-me` skill at `med` effort and verbosity
    unless the user's own words already imply a level — relay their words rather
    than picking a level yourself. One question at a time, each with a
    recommended answer. Explore the repo instead of asking anything the repo can
@@ -143,7 +143,7 @@ rule doc only when the item is shaped like that area.
 ## When run unattended
 
 This section applies only when the caller says in so many words that the run is
-unattended, as `/msg-autopilot` does. Never infer it from anything else: a skill
+unattended, as `/msg:autopilot` does. Never infer it from anything else: a skill
 that guessed it would stop asking a person who is sitting right there.
 
 Unattended, nothing above changes except how questions are answered:
@@ -163,7 +163,7 @@ Unattended, nothing above changes except how questions are answered:
   "the simplest option" is the smallest option that still meets the
   must-haves.
 - **Requirements gate** — still a hard gate. With no matching row, stop and
-  report it to the caller; do not run `/msg-pre-roadmap` yourself.
+  report it to the caller; do not run `/msg:pre-roadmap` yourself.
 - **Ditched check** — the brief listing the feature is the user's decision to
   proceed. Proceed, and log which ditched record it overrides.
 - **Grill and user-experience grill** — answer them from the brief's scope
@@ -297,7 +297,7 @@ to be.
 It is prose written for a smart reader who knows nothing about this codebase. It
 says plainly what is going to be built and why it exists. Same discipline the
 task file's Context already has (see
-`templates/skills/msg-roadmap-task-breakdown/SKILL.md`):
+`${CLAUDE_PLUGIN_ROOT}/skills/roadmap-task-breakdown/SKILL.md`):
 
 - Short sentences, ordinary words, no shorthand.
 - Every reference is explained in the sentence that uses it. No bare numbers, no
@@ -371,7 +371,7 @@ Flag anything new the same way.
 
 ### The Technical References section
 
-Research only. If this item — or the `msg-pre-roadmap` phase that produced its
+Research only. If this item — or the `/msg:pre-roadmap` phase that produced its
 requirements — triggered research, list the findings that will actually be
 applied and explain each in direct, concise terms. Not a link dump, not a
 reading list. No bullet cap.
@@ -398,9 +398,9 @@ Differences by folder:
 Only when the user gave a front-end reference in flow step 7.
 
 Spawn an **inline subagent** with the Task tool — created on the fly, and kept
-inline: `templates/agents/` holds only the four role agents `/msg-autopilot`
+inline: `${CLAUDE_PLUGIN_ROOT}/agents/` holds only the four role agents `/msg:autopilot`
 spawns, and this is not one of them. Model it on the optional research subagent in
-`templates/skills/msg-pre-roadmap/SKILL.md` step 4:
+`${CLAUDE_PLUGIN_ROOT}/skills/pre-roadmap/SKILL.md` step 4:
 
 - Scoped to one pass. No back-and-forth with the user.
 - Uses `WebFetch` / `WebSearch`.
@@ -414,17 +414,17 @@ Back in the main thread, hold the report against the project's `design.md`
 guidelines with a critical eye on user experience — what to copy, what to reject,
 and why. The report feeds the Front-end prose and the interaction diagrams. It is
 not a reusable agent; do not build it as one, and do not make it a fourth role
-in `templates/agents/`.
+in `${CLAUDE_PLUGIN_ROOT}/agents/`.
 
 ## Artifact generation
 
 After `README.md` is written and the folder exists, invoke the three artifact
 skills against the roadmap item folder, in this order:
 
-1. `/msg-api-contracts` — writes `openapi.json` at the folder root.
-2. `/msg-sequence-diagrams` — writes `sequence-diagrams.md`. It reads
+1. `/msg:api-contracts` — writes `openapi.json` at the folder root.
+2. `/msg:sequence-diagrams` — writes `sequence-diagrams.md`. It reads
    `openapi.json` to know which routes the item adds, so it runs after contracts.
-3. `/msg-wireframes` — writes `wireframes/`. Front-end items only.
+3. `/msg:wireframes` — writes `wireframes/`. Front-end items only.
 
 A back-end-only item skips step 3. A UI-only item skips steps 1 and 2. These
 three used to run during task breakdown; they run here now.
@@ -476,7 +476,7 @@ remaining ditched docs.
 
 ## Ready to break down
 
-`/msg-roadmap-task-breakdown` refuses an item that does not meet this bar, and
+`/msg:roadmap-task-breakdown` refuses an item that does not meet this bar, and
 names the gap. Check it yourself before you finish, so the refusal never happens.
 
 1. **Every User Experience behaviour is traceable to a** line in Technical

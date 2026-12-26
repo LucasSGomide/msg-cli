@@ -71,14 +71,14 @@ Omit an inapplicable optional section entirely — no empty headings.
      (Tone when the output is a document; Output when the format is
      genuinely ambiguous) — never force them.
    - Examples are never a gap.
-4. **Map the gap size to a `msg-grill-me` effort level:**
+4. **Map the gap size to a `/msg:grill-me` effort level:**
    - No real gaps → skip the grill; draft directly.
    - A little missing (e.g. Context thin, everything else clear) → `low`
      effort.
    - A lot missing (Goal vague, Context absent, Constraints unstated) →
      `high` effort.
    - Verbosity is always `med` — fixed, not inferred.
-5. **Invoke `/msg-grill-me`** at the effort level from step 4 and `med`
+5. **Invoke `/msg:grill-me`** at the effort level from step 4 and `med`
    verbosity, stating both explicitly. Point it at exactly the missing
    template fields as the branches to walk — not a generic plan grill.
 6. **Assemble the prompt(s)** from the original request plus the grill's

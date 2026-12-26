@@ -26,6 +26,15 @@ Run every step from the repository's root, in one shell. No step starts Claude C
 - [x] `for s in autopilot code-review stack-review address-review; do grep -A7 '^| Tier | Model |' plugin/skills/$s/SKILL.md | cksum; done` prints the same line four times
 - [x] `npm test` exits 0 and every test passes
 
+## 03 — Use the new names and the plugin's paths in every file
+
+- [x] `for n in setup $(ls plugin/skills) $(ls plugin/agents | sed 's/\.md$//'); do grep -rn "msg-$n" plugin; done` prints only lines of `plugin/skills/code-review/review.mjs`: the three comment markers that start `<!-- msg-`, and the line that reads `msg-cleaner.${extension}`
+- [x] `grep -rnE '\.claude/|templates/' plugin` prints nothing and exits 1
+- [x] `grep -rn 'node \${CLAUDE' plugin/skills` shows `code-review` running `${CLAUDE_SKILL_DIR}/review.mjs`, and `stack-review` and `address-review` running `${CLAUDE_PLUGIN_ROOT}/skills/code-review/review.mjs`
+- [x] `ls plugin/skills/autopilot/brief-template.md plugin/skills/code-review/review.mjs plugin/skills/code-review/judge-brief.md` lists the three files and exits 0
+- [x] `npx vitest run test/integration/stack-review.test.ts -t 'when the stack cannot be reviewed'` exits 0: for a pull request in no stack, the script stops with `review it with /msg:code-review`
+- [x] `npm test` exits 0 and every test passes
+
 ## Teardown
 
 - [x] `rm -rf "$T"` exits 0, and `ls "$T"` then fails because the folder is gone

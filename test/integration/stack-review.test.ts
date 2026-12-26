@@ -292,7 +292,7 @@ describe('reading a stack', () => {
       expect(code).toBe(1);
       expect(err).toContain(message);
     };
-    stops('#6 is in no stack: review it with the msg-code-review skill', { inStack: false });
+    stops('#6 is in no stack: review it with /msg:code-review', { inStack: false });
     const [five, six, seven] = stub.pulls as [Pull, Pull, Pull];
     stops('every pull request of the stack is merged', {
       pulls: stub.pulls.map((pull) => ({ ...pull, merged: true })),

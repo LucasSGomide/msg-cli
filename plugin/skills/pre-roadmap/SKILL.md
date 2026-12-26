@@ -1,11 +1,11 @@
 ---
 name: pre-roadmap
-description: Turn a raw feature idea into recorded user needs and functional requirements — brainstorm, close gaps, optionally research, then write requirements. Use before msg-roadmap-plan-item, when there's a feature name but nothing shaped like requirements yet.
+description: Turn a raw feature idea into recorded user needs and functional requirements — brainstorm, close gaps, optionally research, then write requirements. Use before /msg:roadmap-plan-item, when there's a feature name but nothing shaped like requirements yet.
 ---
 
 # Pre-roadmap: idea to requirements
 
-The phase before `msg-roadmap-plan-item`. Takes a feature name, ends with rows
+The phase before `/msg:roadmap-plan-item`. Takes a feature name, ends with rows
 in the requirements log. Runs in the main thread, not a subagent — every step
 but the research one is a live interview.
 
@@ -16,7 +16,7 @@ user to run `npx @lucas-gomide/msg-cli init`. If `project.yml` has no
 
 ## Argument
 
-Takes a feature name: `/msg-pre-roadmap <feature name>`. Bare invocation asks
+Takes a feature name: `/msg:pre-roadmap <feature name>`. Bare invocation asks
 for the feature name before anything else.
 
 ## Modules and features
@@ -37,8 +37,8 @@ later session.
 **Ask first, once.** Before step 1, ask "Do you want to focus on MVP?" with one
 `AskUserQuestion` call: yes, marked recommended, or no. Do not ask it when the
 caller told you the answer in so many words, or when the user already answered
-it earlier in this conversation. Then tell `/msg-brainstorm` and
-`/msg-grill-me` the answer in so many words, so neither asks again. The user
+it earlier in this conversation. Then tell `/msg:brainstorm` and
+`/msg:grill-me` the answer in so many words, so neither asks again. The user
 must not be asked three times.
 
 **With no**, nothing in this section applies. Record the full feature, as
@@ -93,9 +93,9 @@ always.
    with one `AskUserQuestion` call: reuse the matching existing module
    (recommended, when one plausibly fits), or name a new one. Never assume —
    confirm even an obvious match.
-2. **Brainstorm.** Invoke `/msg-brainstorm` for the feature idea. Let it run at
+2. **Brainstorm.** Invoke `/msg:brainstorm` for the feature idea. Let it run at
    its own stated defaults (`high` effort, `med` verbosity) — don't override.
-3. **Close gaps.** Invoke `/msg-grill-me` at `high` effort / `med` verbosity,
+3. **Close gaps.** Invoke `/msg:grill-me` at `high` effort / `med` verbosity,
    stated explicitly, to walk whatever branches the brainstorm surfaced. Stop
    once the project view for this feature is settled.
 4. **Offer research.** One `AskUserQuestion` call: research common
@@ -111,7 +111,7 @@ always.
      it means here, in direct, concise terms. Not a bibliography, not a list
      of links, not a survey of everything found.
      That summary has a destination: it is the raw material for the roadmap
-     item's `### Technical References` section, which `msg-roadmap-plan-item`
+     item's `### Technical References` section, which `/msg:roadmap-plan-item`
      writes in the next phase. Keep it in the settled project view so it
      survives to step 6.
    - If no: continue straight to step 5.
@@ -127,7 +127,7 @@ always.
    - **Module** — the module settled in step 1, exactly as it already appears
      in the table when reused.
    - **Feature** — the feature name, exactly as given (or settled during the
-     brainstorm), used later for `msg-roadmap-plan-item`'s gate-check lookup.
+     brainstorm), used later for `/msg:roadmap-plan-item`'s gate-check lookup.
    - **User Need Code** — `UN.<n>`, scoped to the module (see above). Find the
      highest existing `UN.<n>` for this module in the table and continue from
      there; if the module is new, start at `UN.1`.
@@ -138,15 +138,15 @@ always.
    - One row per need or requirement. Never renumber or rewrite an existing
      row for another feature or module — this file only grows.
 6. **Hand off.** Tell the user the feature now has requirements recorded and
-   that `msg-roadmap-plan-item` is the next step. If research ran, say so and
+   that `/msg:roadmap-plan-item` is the next step. If research ran, say so and
    name what it found, so the user can hand those findings to plan-item —
    they land in that skill's `### Technical References` section. Do not invoke
-   `msg-roadmap-plan-item` — the user decides when to move on.
+   `/msg:roadmap-plan-item` — the user decides when to move on.
 
 ## When run unattended
 
 This section applies only when the caller says in so many words that the run is
-unattended, as `/msg-autopilot` does. Never infer it from anything else: a skill
+unattended, as `/msg:autopilot` does. Never infer it from anything else: a skill
 that guessed it would stop asking a person who is sitting right there.
 
 Unattended, nothing above changes except how questions are answered:
@@ -172,7 +172,7 @@ Unattended, nothing above changes except how questions are answered:
 - **Research** — run it only when the brief asks for it for this feature.
   Otherwise skip it, and log that it was skipped.
 - **Hand off** — return to the caller instead of stopping. The caller runs
-  `msg-roadmap-plan-item` next.
+  `/msg:roadmap-plan-item` next.
 
 ## How to talk
 

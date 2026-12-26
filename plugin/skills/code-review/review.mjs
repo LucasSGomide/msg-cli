@@ -458,7 +458,7 @@ export function readStack(repo, target) {
   /** @type {Array<{ number: number, pulls: Array<{ number: number, state: string, merged: boolean, head: string }> }>} */
   const [stack] = JSON.parse(text);
   if (!stack) {
-    throw new NoStackError(`#${number} is in no stack: review it with the msg-code-review skill`);
+    throw new NoStackError(`#${number} is in no stack: review it with /msg:code-review`);
   }
   const open = stack.pulls.filter(({ merged }) => !merged);
   if (open.length === 0) {
@@ -1473,7 +1473,7 @@ function brief(role) {
   const name = role in names ? names[/** @type {keyof typeof names} */ (role)] : 'validator';
   const file = join(dirname(fileURLToPath(import.meta.url)), `${name}-brief.md`);
   if (!existsSync(file)) {
-    throw new ReviewError(`${name}-brief.md is missing: run this from the msg-stack-review skill`);
+    throw new ReviewError(`${name}-brief.md is missing: run this from /msg:stack-review`);
   }
   return readFileSync(file, 'utf8');
 }

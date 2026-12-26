@@ -5,7 +5,7 @@
 # Documentation and planning edits are never guarded. branch-guard-post.sh sets
 # the per-session flag once a branch-creating command runs. See CLAUDE.md
 # "Branch-first for implementation work". Addressing review comments with
-# msg-address-review needs no new branch: it may edit on the pull request's own.
+# /msg:address-review needs no new branch: it may edit on the pull request's own.
 set -euo pipefail
 
 input=$(cat)

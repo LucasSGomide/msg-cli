@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Explore an open-ended project or feature idea with the user — the problem, who it's for, why now — before there's anything shaped like a plan. Use when there's an idea but no plan yet, not when there's already a plan or design to stress-test (that's msg-grill-me).
+description: Explore an open-ended project or feature idea with the user — the problem, who it's for, why now — before there's anything shaped like a plan. Use when there's an idea but no plan yet, not when there's already a plan or design to stress-test (that's /msg:grill-me).
 ---
 
 # Brainstorm the idea
@@ -15,7 +15,7 @@ This skill only brainstorms. It does not close every loose end or resolve
 every branch — that is the next step's job, not this one's. Stop once the
 project view below is reached; do not keep grilling toward a fully resolved
 plan. If the caller wants remaining gaps closed after this, that is a
-separate step (e.g. `msg-grill-me`), not something this skill does itself.
+separate step (e.g. `/msg:grill-me`), not something this skill does itself.
 
 ## Effort and verbosity
 
@@ -27,9 +27,9 @@ Fixed defaults, stated explicitly rather than inferred per-call:
 - **Verbosity: `med`** — one short setup sentence + options; recommendation
   stated, not justified at length.
 
-A caller (e.g. `msg-pre-roadmap`) may override either explicitly. Absent an
+A caller (e.g. `/msg:pre-roadmap`) may override either explicitly. Absent an
 override, use these defaults — do not infer from the user's wording the way
-`msg-grill-me` does.
+`/msg:grill-me` does.
 
 ## MVP focus
 

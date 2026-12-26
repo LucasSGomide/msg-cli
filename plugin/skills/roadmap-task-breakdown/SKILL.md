@@ -17,15 +17,15 @@ item's own prose.
 `project.yml` means stop and tell the user to run
 `npx @lucas-gomide/msg-cli init`.
 
-Invocation: `/msg-roadmap-task-breakdown 03`. Bare, ask which item.
+Invocation: `/msg:roadmap-task-breakdown 03`. Bare, ask which item.
 
 **This skill writes plans, never status.** Statuses, tables and ordering are
-derived — see `/msg-roadmap-sync`, the only thing that writes them.
+derived — see `/msg:roadmap-sync`, the only thing that writes them.
 
 ## Is the item ready?
 
 The item is the whole input. These are the same five tests
-`/msg-roadmap-plan-item` applies before it finishes, checked here because a thin
+`/msg:roadmap-plan-item` applies before it finishes, checked here because a thin
 item is invisible once it has been sliced.
 
 1. **Every User Experience behaviour is traceable to a Technical Details
@@ -38,7 +38,7 @@ item is invisible once it has been sliced.
 
 Failing 3, 4 or 5 is a fix you can offer to make on the item's `README.md` and
 carry on. Failing 1 or 2 means the item is not planned yet: point at
-`/msg-roadmap-plan-item` and stop.
+`/msg:roadmap-plan-item` and stop.
 
 An item still in the old single-file shape — `docs/roadmap/NN-slug.md` with no
 folder around it — cannot be broken down here. Stop and tell the user to run
@@ -141,14 +141,14 @@ already answered it earlier in this conversation.
    implementers, never here — a single `test-script.md`. See "Acceptance: the
    boxes and the test script".
 
-8. **Run `/msg-roadmap-sync`.** It fills that table, adds the tasks README row,
+8. **Run `/msg:roadmap-sync`.** It fills that table, adds the tasks README row,
    and moves the roadmap item to `in-progress` once a box is ticked. Never write
    a status or a table row by hand.
 
 ## When run unattended
 
 This section applies only when the caller says in so many words that the run is
-unattended, as `/msg-autopilot` does. Never infer it from anything else: a skill
+unattended, as `/msg:autopilot` does. Never infer it from anything else: a skill
 that guessed it would stop asking a person who is sitting right there.
 
 Unattended, nothing above changes except how questions are answered:
@@ -287,7 +287,7 @@ sections below.
 **The tier line**
 
 `**Tier:**` sits on its own line below the header, followed by one line of why.
-It says how much model the task needs: `/msg-autopilot` spawns the task's
+It says how much model the task needs: `/msg:autopilot` spawns the task's
 implementer on the model the tier maps to in `project.yml`. Pick it by this
 rubric:
 
@@ -312,7 +312,7 @@ the tier line, followed by the documents it changes:
 ```
 
 Every other task has no kind line. The line tells the implementer, the verifier
-and `/msg-autopilot` to hold the task to its criteria and not to a perfect
+and `/msg:autopilot` to hold the task to its criteria and not to a perfect
 document (see "Documentation tasks" below). The sync engine reads nothing from
 it.
 
@@ -467,7 +467,7 @@ is not a step. A box is ticked only after the step has actually been run.
 - [ ] `docker compose down -v`
 ```
 
-Then `/msg-roadmap-sync` counts the criteria and everything derived follows. The
+Then `/msg:roadmap-sync` counts the criteria and everything derived follows. The
 sync engine never reads `test-script.md` — it stays outside derived state.
 
 **Ticked checkboxes are sacred**, in the criteria and in `test-script.md` alike.

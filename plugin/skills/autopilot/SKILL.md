@@ -13,23 +13,23 @@ and answer the one question it asks at the end.
 takes hours, and your context will have been summarised by then. What is on
 disk is what is true; what you remember may not be.
 
-The work is done by four role agents, each with a fixed brief: `msg-implementer`,
-`msg-verifier`, `msg-breakdown-reviewer` and `msg-cleaner`. Their briefs live in
+The work is done by four role agents, each with a fixed brief: `msg:implementer`,
+`msg:verifier`, `msg:breakdown-reviewer` and `msg:cleaner`. Their briefs live in
 the agents, not here. You plan, check, commit and decide.
 
 ## Invocation
 
-- `/msg-autopilot docs/prompts/NN-slug.md` — run that brief. If its run log has
+- `/msg:autopilot docs/prompts/NN-slug.md` — run that brief. If its run log has
   no `Run ended` line, resume it (see "Resuming"). If its run has ended and its
   `## Nice to haves` still lists something, build on it (see "A later
   session").
-- `/msg-autopilot 04 05` — run roadmap items that are already planned. Ask the
+- `/msg:autopilot 04 05` — run roadmap items that are already planned. Ask the
   MVP question first here too (see "Intake", step 2). Write a brief whose scope
   is those items, ask only what they leave open, and skip loop steps 2 to 4 for
   them. With an MVP focus, the extras offer starts from what those items keep
   under their own `## Nice to haves`. A picked extra becomes a scope entry of
   its own, after the planned items, and the loop plans it as a new item.
-- `/msg-autopilot` — start from an idea. See "Intake".
+- `/msg:autopilot` — start from an idea. See "Intake".
 
 ## Before anything
 
@@ -56,16 +56,16 @@ now, because once the run starts you ask nothing until its last line.
    that still does its job; the rest can be built in a later session. The
    answer is the run's **focus**, and "MVP focus" says what it changes.
 3. **Ask for the idea**, if the user has not given it.
-4. **Run `/msg-brainstorm`** on the idea, at its own defaults. Tell it the
+4. **Run `/msg:brainstorm`** on the idea, at its own defaults. Tell it the
    focus in so many words, so it does not ask the MVP question again.
-5. **Run `/msg-grill-me` at `high` effort and `med` verbosity**, tell it the
+5. **Run `/msg:grill-me` at `high` effort and `med` verbosity**, tell it the
    focus the same way, and walk these branches:
    - **What kind of application** — web, desktop, command line, an API, a front
      end over an existing API, a library — and its stack.
    - **The features, in build order**, each with its behaviour decided: who uses
      it and why, the rules, the screens and their empty, loading and error
-     states, and what fails. Decide enough that `/msg-pre-roadmap` and
-     `/msg-roadmap-plan-item` can answer every question from the brief alone.
+     states, and what fails. Decide enough that `/msg:pre-roadmap` and
+     `/msg:roadmap-plan-item` can answer every question from the brief alone.
      With an MVP focus, decide all of this for the must-haves only. A
      nice-to-have gets one line that says what it is: deciding it now is the
      work an MVP is meant to save.
@@ -83,12 +83,12 @@ now, because once the run starts you ask nothing until its last line.
    item**: the framework scaffold, the test runner, and the check commands.
    Every later task needs working checks to pass.
 8. **Say once, without fixing it, what would mislead the run:** rule docs that
-   are empty stubs or name another stack — recommend `/msg-docs-adapt` before
+   are empty stubs or name another stack — recommend `/msg:docs-adapt` before
    the run starts — and an `autopilot` block with no `checks`, with the lines
    the user could add. Record both under "Where things stand". The intake writes
    only the brief.
-9. **Write the brief** from `.claude/skills/msg-autopilot/brief-template.md`,
-   as a prompt file: numbered and headed the way `/msg-write-prompt` does it.
+9. **Write the brief** from `${CLAUDE_SKILL_DIR}/brief-template.md`,
+   as a prompt file: numbered and headed the way `/msg:write-prompt` does it.
 10. **Get one approval.** One `AskUserQuestion` call: start the run, or change
     something. Apply changes and ask again until it is approved. Then start.
 
@@ -101,7 +101,7 @@ the run calls reads it there.
 **With `MVP`**, the run builds the smallest thing that works, and the rest
 waits for a later session:
 
-- **The interview sorts before it asks.** `/msg-brainstorm` and `/msg-grill-me`
+- **The interview sorts before it asks.** `/msg:brainstorm` and `/msg:grill-me`
   split the idea in two. A must is something without which the feature does not
   do its job for the person it is for. Everything else is nice to have. Every
   question they ask then recommends the MVP option, and its label says so, so
@@ -154,7 +154,7 @@ grows.
    to build, and stop. Write nothing.
 3. **What is picked becomes the scope of a new brief**, with its own number:
    the next free one under `docs/prompts/`. Decide each picked extra's
-   behaviour, screens and errors with `/msg-grill-me` at `high` effort and
+   behaviour, screens and errors with `/msg:grill-me` at `high` effort and
    `med` verbosity, told in so many words that the focus is MVP. Carry the
    finished brief's Guardrails, Fixed answers and Ending over, and ask whether
    this run differs.
@@ -175,8 +175,8 @@ For each roadmap item in the brief's scope, in order:
 
 1. **Read this file, the brief and its run log again**, then the rule docs and
    any design reference the brief names.
-2. **Record the requirements, then the item.** Run `/msg-pre-roadmap`, then
-   `/msg-roadmap-plan-item`, telling each in so many words: the run is
+2. **Record the requirements, then the item.** Run `/msg:pre-roadmap`, then
+   `/msg:roadmap-plan-item`, telling each in so many words: the run is
    unattended, the brief is at its path, and decisions go to its run log.
 3. **Change any rule doc the item would break**, before the code that breaks
    it. A rule changed after the code is a rule the code broke. Log the change as
@@ -186,9 +186,9 @@ For each roadmap item in the brief's scope, in order:
    and `-b`: the branch guard blocks every code edit, a sub-agent's included,
    until it has seen this session create a branch, and that is the form it
    recognises. Branch from the previous item's branch, so the items stack.
-5. **Break the item down.** Run `/msg-roadmap-task-breakdown` unattended, and
+5. **Break the item down.** Run `/msg:roadmap-task-breakdown` unattended, and
    tell it where checks that need a person go.
-6. **Spawn `msg-breakdown-reviewer` at `heavy`** with the item number and the
+6. **Spawn `msg:breakdown-reviewer` at `heavy`** with the item number and the
    guardrails — not your reasoning for the slices. Tell it the run's focus in
    so many words, because it cannot ask. With an MVP focus, give it the brief's
    path too, so the review pulls no nice-to-have back in. Check its diff holds
@@ -210,7 +210,7 @@ breakdown plans stay a plan.
    `standard`. A `**Kind:** documentation` line makes it a documentation task:
    a change to documents only, held to its criteria and not to a perfect
    document.
-2. **Spawn `msg-implementer`** on the model of that tier, with the task file's
+2. **Spawn `msg:implementer`** on the model of that tier, with the task file's
    path and the brief's Guardrails section word for word — never summarised, a
    sub-agent knows only what its brief says. On a retry, add the failing output.
 3. **Check it yourself**, cheapest first:
@@ -223,7 +223,7 @@ breakdown plans stay a plan.
    - every box under the task's `## Acceptance criteria` is ticked;
    - no step of the item's `test-script.md` is open;
    - the diff holds nothing that belongs to another task.
-4. **Spawn `msg-verifier`** one tier above the implementer and never below
+4. **Spawn `msg:verifier`** one tier above the implementer and never below
    `standard`, with the task file's path, the uncommitted diff and the
    guardrails — not the implementer's report. An agent handed a conclusion
    tends to hand it back confirmed. Add no demand of your own, above all to a
@@ -262,7 +262,7 @@ the user has less to review.
 
 1. **List what is uncommitted before it starts**: the brief, and any file you
    logged under "Before anything". None of it is the clean-up's.
-2. **Spawn `msg-cleaner` at `heavy`** with the item number, the item's `extra`
+2. **Spawn `msg:cleaner` at `heavy`** with the item number, the item's `extra`
    lines from the run log word for word, the range of the item's task commits,
    and the guardrails. Add no opinion of your own on the notes: the agent
    judges each one, because a note can be wrong.
@@ -281,7 +281,7 @@ the user has less to review.
    line of the agent's report, word for word. Every `extra` line of the item
    then has a line that says what became of it.
 
-**When a clean-up fails** one of those checks, spawn `msg-cleaner` again, once,
+**When a clean-up fails** one of those checks, spawn `msg:cleaner` again, once,
 with the failing output. After a second failure, put the item back as its last
 task left it: restore each file the clean-up changed to its committed state,
 and no other file — never the brief, never a file that was uncommitted before
@@ -366,7 +366,7 @@ from it, with the last failing output.
 
 An item whose last task is committed and whose log has no `clean-up` line has
 not been cleaned up yet. Run its clean-up before the next item. Removals left
-by a stopped clean-up stay too: the next `msg-cleaner` starts from them.
+by a stopped clean-up stay too: the next `msg:cleaner` starts from them.
 
 ## When the run stops early
 
@@ -388,7 +388,7 @@ From the brief's Ending, else `autopilot` → `ending`:
 
 - **`leave-branches`** (default) — commit the brief and its run log on the last
   branch, and stop. The stack of branches stays unmerged for the user.
-- **`fast-forward`** — commit what is left with `/msg-commit`, unattended and
+- **`fast-forward`** — commit what is left with `/msg:commit`, unattended and
   limited to this run's files. Then check out the target and merge the last
   branch with `--ff-only`. If the acceptance hook refuses, stop with what it
   printed.
@@ -406,7 +406,7 @@ with `autopilot` → `manualChecks` at `report`, the default, none of them is in
 a task file, so this list is the only place they are.
 
 With an MVP focus, end with the nice-to-haves the brief still holds, in its
-order, and say that `/msg-autopilot` on this brief offers them again.
+order, and say that `/msg:autopilot` on this brief offers them again.
 
 The last line of the run is the brief's Status update and the rating question,
-as `/msg-write-prompt` describes them.
+as `/msg:write-prompt` describes them.

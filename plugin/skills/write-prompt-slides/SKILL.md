@@ -9,9 +9,9 @@ Turn what the user already said into a structured deck prompt, and interview
 them only for the parts they didn't cover. The prompt is the deliverable —
 write it, don't summarize it.
 
-This is the deck sibling of `msg-write-prompt`. Same discipline, different
+This is the deck sibling of `/msg:write-prompt`. Same discipline, different
 template. Use this one whenever the thing being built is a slide deck; use
-`msg-write-prompt` for everything else.
+`/msg:write-prompt` for everything else.
 
 The decks this covers are technical and product explainers, and status/review
 decks — a system, a feature, or what changed since last time. The audience
@@ -129,14 +129,14 @@ style rather than replacing the whole thing.
    - Visual System is a gap only when the user wants to deviate from the
      house style and hasn't said how.
    - Tone and Examples are never gaps.
-3. **Map the gap size to a `msg-grill-me` effort level:**
+3. **Map the gap size to a `/msg:grill-me` effort level:**
    - No real gaps → skip the grill; draft directly.
    - A little missing (e.g. the arc is implied, everything else clear) →
      `low` effort.
    - A lot missing (audience unknown, no takeaway, no slide list) → `high`
      effort.
    - Verbosity is always `med` — fixed, not inferred.
-4. **Invoke `/msg-grill-me`** at the effort level from step 3 and `med`
+4. **Invoke `/msg:grill-me`** at the effort level from step 3 and `med`
    verbosity, stating both explicitly. Point it at exactly the missing
    template fields as the branches to walk — not a generic plan grill.
 5. **Assemble the prompt** from the original request plus the grill's
@@ -145,7 +145,7 @@ style rather than replacing the whole thing.
 6. **Name and number the file.** Prompt files live under `docs/prompts/`
    (create the directory if it doesn't exist) and are named
    `NN-<kebab-slug-of-the-goal>.md`. `NN` is the zero-padded, project-wide
-   sequence shared with `msg-write-prompt` — one counter for both skills.
+   sequence shared with `/msg:write-prompt` — one counter for both skills.
    Scan existing filenames for the highest `NN` prefix (ignore unnumbered
    legacy files) and increment by one. Numbers are permanent: never reuse or
    renumber an existing file.

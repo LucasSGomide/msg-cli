@@ -2,7 +2,7 @@
 # PostToolUse on Bash: when this session lands or merges a feature branch whose
 # name carries a roadmap item number, stamp `**Landed:**` / `**Merged:**` onto
 # that item's roadmap doc. That marker is the one signal that retires the item's
-# task breakdown (see /msg-roadmap-sync) — reaching `done` never does, because a
+# task breakdown (see /msg:roadmap-sync) — reaching `done` never does, because a
 # reviewer needs the breakdown through the whole review. This hook only saves
 # you writing the marker by hand once the branch is actually in.
 #
@@ -139,7 +139,7 @@ try_stamp() {
   ' "$doc" >"$tmp" && mv "$tmp" "$doc"
 
   echo "retire-breakdown: stamped **${verb}:** ${today} on ${doc#"$root"/}" >&2
-  echo "  run 'make roadmap-sync', then /msg-roadmap-sync to retire ${tasks_rel}/${slug}/." >&2
+  echo "  run 'make roadmap-sync', then /msg:roadmap-sync to retire ${tasks_rel}/${slug}/." >&2
 }
 
 while IFS= read -r seg; do

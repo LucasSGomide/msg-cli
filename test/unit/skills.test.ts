@@ -84,12 +84,12 @@ describe('the unattended mode', () => {
 
   it('keeps the plan-item research agent inline and the agents folder to the four roles', () => {
     const text = skillText('roadmap-plan-item');
-    expect(text).not.toContain('**not** a\nfile under `templates/agents/`');
+    expect(text).not.toContain('**not** a\nfile under `${CLAUDE_PLUGIN_ROOT}/agents/`');
     expect(text).toContain('holds only the four role agents');
   });
 });
 
-describe('msg-autopilot', () => {
+describe('/msg:autopilot', () => {
   const text = skillText('autopilot');
   const template = readFileSync(join(SKILLS_DIR, 'autopilot', 'brief-template.md'), 'utf8');
   const body = text.slice(text.indexOf('\n---\n', 4) + 5);
@@ -105,7 +105,7 @@ describe('msg-autopilot', () => {
 
   it('names every role and leaves their briefs to the agents', () => {
     for (const role of ROLES.filter((name) => name !== 'review-agent'))
-      expect(body).toContain(`\`msg-${role}\``);
+      expect(body).toContain(`\`msg:${role}\``);
   });
 
   it('keeps the loop, the stop rules and the endings', () => {
@@ -205,8 +205,8 @@ describe('lean building', () => {
   it('cleans each item up once, and a failed clean-up never stops the run', () => {
     const text = flat('autopilot');
     expect(text).toContain('## The clean-up');
-    expect(text).toContain('**Spawn `msg-cleaner` at `heavy`**');
-    expect(text).toContain('spawn `msg-cleaner` again, once, with the failing output');
+    expect(text).toContain('**Spawn `msg:cleaner` at `heavy`**');
+    expect(text).toContain('spawn `msg:cleaner` again, once, with the failing output');
     expect(text).toContain('A failed clean-up never stops the run');
     expect(text).toContain('never counts toward the three failures of a task');
     expect(text).toContain('- clean-up · 04 · removed 1, kept 1 · ');

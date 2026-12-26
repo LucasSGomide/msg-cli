@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review a change with fresh sub-agents, so the verdict is never the author's own — a reviewer that looks for bugs, security issues, broken project rules, copied code, docs the change made false and what can be removed, then a validator that tries to refute every finding — and report only after both rounds. Reports no optional change. Posts the confirmed must-fixes, should-fixes and removals on a pull request when one is named, as the last step and only when the whole process ran. Use when asked to review code, a branch or a pull request, "code review", or "/msg-code-review".
+description: Review a change with fresh sub-agents, so the verdict is never the author's own — a reviewer that looks for bugs, security issues, broken project rules, copied code, docs the change made false and what can be removed, then a validator that tries to refute every finding — and report only after both rounds. Reports no optional change. Posts the confirmed must-fixes, should-fixes and removals on a pull request when one is named, as the last step and only when the whole process ran. Use when asked to review code, a branch or a pull request, "code review", or "/msg:code-review".
 ---
 
 # Review a change with a reviewer and a validator
@@ -15,7 +15,7 @@ issue, a broken project rule; what should change although nothing breaks
 (`should-fix`) — copied code, and a doc or a description the code proves false;
 and what can be removed (`remove`). An optional change is never reported.
 
-Everything with one right answer is done by `review.mjs`, beside this file. You
+Everything with one right answer is done by `${CLAUDE_SKILL_DIR}/review.mjs`. You
 run it, spawn the agents, and show what it prints. The strongest model only
 finds and settles; cheaper ones do the searching and the checking.
 
@@ -24,11 +24,11 @@ spawn the agents, and the user has to be able to stop it.
 
 ## Invocation
 
-- `/msg-code-review <PR link or number>` — review that pull request, and post
+- `/msg:code-review <PR link or number>` — review that pull request, and post
   on it as the last step.
-- `/msg-code-review <branch>` or `/msg-code-review <base>..<head>` — review
+- `/msg:code-review <branch>` or `/msg:code-review <base>..<head>` — review
   that range. Nothing is posted.
-- `/msg-code-review` — review the current branch against the target branch,
+- `/msg:code-review` — review the current branch against the target branch,
   with its uncommitted changes. Nothing is posted.
 
 Anything else the user writes after the target is the **stated goal**: what the
@@ -36,7 +36,7 @@ feature is for, in their words. Pass it on word for word.
 
 ## Steps
 
-Run each command as `node <this skill's folder>/review.mjs <command>`, from the
+Run each command as `node ${CLAUDE_SKILL_DIR}/review.mjs <command>`, from the
 repository.
 
 1. **`prepare [<target>] --goal -`**, with the stated goal on standard input
@@ -75,7 +75,7 @@ repository.
 
 ## The agents
 
-Spawn each one as `msg-review-agent` when the harness offers that kind of
+Spawn each one as `msg:review-agent` when the harness offers that kind of
 sub-agent: it starts with few tools, so it costs less. Otherwise use a general
 one. Pass each prompt word for word.
 
@@ -93,7 +93,7 @@ none is dropped on its word alone.
 Pass the tier's value as the `model` of the spawn. Claude Code takes an alias
 there, not a full model id.
 
-The models under `autopilot` in `project.yml` belong to `/msg-autopilot` and
+The models under `autopilot` in `project.yml` belong to `/msg:autopilot` and
 change nothing in a review.
 
 If the harness gives no way to choose a model for a spawn, spawn anyway and add

@@ -27,14 +27,14 @@ What a skill tells the assistant to do stays as it is. A skill that says to run 
 
 ## Acceptance criteria
 
-- [ ] `(unit)` no file under `plugin/` holds one of the nineteen old skill names or five old agent names, the string `msg-cleaner.${extension}` and the comment markers that start `<!-- msg-` in `review.mjs` excepted
-- [ ] `(unit)` no file under `plugin/` holds the text `.claude/` or `templates/`
-- [ ] `(unit)` every `${CLAUDE_SKILL_DIR}/<path>` and `${CLAUDE_PLUGIN_ROOT}/<path>` named by a file under `plugin/` exists
-- [ ] `(integration)` for a pull request in no stack, the review script refuses with a message that names `/msg:code-review`
-- [ ] `(read)` the three comment markers of `review.mjs` are unchanged, and the tests that post and recognise a comment are not edited for them
-- [ ] `(read)` `autopilot` names `${CLAUDE_SKILL_DIR}/brief-template.md`, `code-review` runs `node ${CLAUDE_SKILL_DIR}/review.mjs`, and `stack-review` and `address-review` run `node ${CLAUDE_PLUGIN_ROOT}/skills/code-review/review.mjs`; `address-review` names `${CLAUDE_PLUGIN_ROOT}/skills/code-review/judge-brief.md`
-- [ ] `(read)` every skill another skill invokes is written `/msg:<name>`, and every agent a skill spawns `msg:<name>`, `msg:review-agent` in `code-review` and `stack-review` included
-- [ ] `(read)` the diff changes names and paths only: no instruction of a skill, an agent or a hook is added, removed or changed in meaning
+- [x] `(unit)` no file under `plugin/` holds one of the nineteen old skill names or five old agent names, the string `msg-cleaner.${extension}` and the comment markers that start `<!-- msg-` in `review.mjs` excepted
+- [x] `(unit)` no file under `plugin/` holds the text `.claude/` or `templates/`
+- [x] `(unit)` every `${CLAUDE_SKILL_DIR}/<path>` and `${CLAUDE_PLUGIN_ROOT}/<path>` named by a file under `plugin/` exists
+- [x] `(integration)` for a pull request in no stack, the review script refuses with a message that names `/msg:code-review`
+- [x] `(read)` the three comment markers of `review.mjs` are unchanged, and the tests that post and recognise a comment are not edited for them
+- [x] `(read)` `autopilot` names `${CLAUDE_SKILL_DIR}/brief-template.md`, `code-review` runs `node ${CLAUDE_SKILL_DIR}/review.mjs`, and `stack-review` and `address-review` run `node ${CLAUDE_PLUGIN_ROOT}/skills/code-review/review.mjs`; `address-review` names `${CLAUDE_PLUGIN_ROOT}/skills/code-review/judge-brief.md`
+- [x] `(read)` every skill another skill invokes is written `/msg:<name>`, and every agent a skill spawns `msg:<name>`, `msg:review-agent` in `code-review` and `stack-review` included
+- [x] `(read)` the diff changes names and paths only: no instruction of a skill, an agent or a hook is added, removed or changed in meaning
 
 ## References
 

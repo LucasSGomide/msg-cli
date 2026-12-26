@@ -5,13 +5,13 @@ description: Audit an existing task breakdown against its roadmap item and fix t
 
 # Review a task breakdown
 
-`/msg-roadmap-task-breakdown` writes the plan. This skill checks whether that plan
+`/msg:roadmap-task-breakdown` writes the plan. This skill checks whether that plan
 actually covers the roadmap item, and **applies the fixes itself**. It is not a
 planning conversation — it reads, decides, edits, and reports.
 
 **Read `project.yml` first** for the folders and the area vocabulary.
 
-Invocation: `/msg-roadmap-task-review 04` — the roadmap item number, or the task
+Invocation: `/msg:roadmap-task-review 04` — the roadmap item number, or the task
 folder name. Bare invocation with exactly one task folder present reviews that
 one; with several, ask which.
 
@@ -50,7 +50,7 @@ session.
 focus on MVP?", with one `AskUserQuestion` call: yes, marked recommended, or
 no. Do not ask it when the caller told you the answer in so many words, or when
 the user already answered it earlier in this conversation. Given a brief, as
-`msg-breakdown-reviewer` is, read the answer from its `**Focus:**` line; a
+`msg:breakdown-reviewer` is, read the answer from its `**Focus:**` line; a
 brief with no such line is full scope.
 
 **With no**, nothing in this section applies. Review as always.
@@ -97,11 +97,11 @@ breakdown is lost.
 - An endpoint the item's tasks implement that has no matching path in
   `docs/roadmap/NN-slug/openapi.json` is a gap — the request and response shapes
   were left to be re-derived at implementation time, once by the implementer and
-  again by the caller. Fill it by running `/msg-api-contracts` against the item.
+  again by the caller. Fill it by running `/msg:api-contracts` against the item.
 - A **new route** the item's tasks add — a path + method the application does
   not serve yet — with no block in `docs/roadmap/NN-slug/sequence-diagrams.md`
   is a gap: the request path was left to be re-derived. Fill it by running
-  `/msg-sequence-diagrams` against the item.
+  `/msg:sequence-diagrams` against the item.
 - A slice that only touches migrations, seeders, mappers, config or an internal
   refactor needs neither a diagram nor a contract.
 - A block in the item's `sequence-diagrams.md` with no **Architecture rules**
@@ -121,7 +121,7 @@ Only when the parent has a `## User Experience` section.
   the design-doc rule number or `file:line`.
 - A `back-end` task carrying a UX section is a gap the other way. Remove it.
 - A screen the item's `## User Experience` describes with no file under the item
-  folder's `wireframes/` is a gap. Fill it by running `/msg-wireframes` against
+  folder's `wireframes/` is a gap. Fill it by running `/msg:wireframes` against
   the item.
 - A `front-end` or `full-stack` task that renders a screen but whose
   `## References` does not link the item folder's `wireframes/` is a gap — add
@@ -163,7 +163,7 @@ that builds them.
   touches must be asserted by a criterion, where the rule is about what the
   running code does. A rule about how the code is written needs no criterion.
 - Every task carries a `**Tier:**` line with one line of why. A missing line is
-  a gap — infer the tier from the rubric in `/msg-roadmap-task-breakdown` and
+  a gap — infer the tier from the rubric in `/msg:roadmap-task-breakdown` and
   write it. A tier the rubric contradicts is a gap too: work that crosses areas,
   sets a pattern, touches security or concurrency, or has an open blocker is
   `heavy`; mechanical work with no decision left is `light`. Correct it.
@@ -183,7 +183,7 @@ Something the roadmap item commits to that no task covers.
 
 ## After applying
 
-1. Run `/msg-roadmap-sync` — new tasks and new criteria change the counts, and it
+1. Run `/msg:roadmap-sync` — new tasks and new criteria change the counts, and it
    is the only thing that writes those tables.
 2. Do not touch roadmap statuses yourself. Review changes no checkbox, so no
    status moves.

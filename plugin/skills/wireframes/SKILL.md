@@ -16,12 +16,12 @@ The wireframes go into the item's own folder, at
 the item's permanent home — nothing in it is deleted when a task breakdown is
 retired — so the wireframes drawn here outlive the branch that implements them.
 
-This skill never decides UX. It draws what `msg-roadmap-plan-item` already wrote
+This skill never decides UX. It draws what `/msg:roadmap-plan-item` already wrote
 in the item's `## User Experience` section — if that section is thin, the
 wireframe will be too, and that is a planning problem, not this skill's to fix.
 
-Invocation: `/msg-wireframes <item>` against a roadmap item number, or invoked
-automatically by `msg-roadmap-plan-item` right after it writes the item's
+Invocation: `/msg:wireframes <item>` against a roadmap item number, or invoked
+automatically by `/msg:roadmap-plan-item` right after it writes the item's
 `README.md`. Invoked bare, ask which item.
 
 ## Locate context

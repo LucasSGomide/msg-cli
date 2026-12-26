@@ -12,7 +12,7 @@ new route as a mermaid `sequenceDiagram` and cites the exact architecture rules
 the flow has to follow, so the diagram and the rule sit next to each other
 instead of in two documents nobody cross-checks.
 
-It is the back-end counterpart of `msg-wireframes`, and it works the same way:
+It is the back-end counterpart of `/msg:wireframes`, and it works the same way:
 the diagrams go into the item's own folder, in one file at
 `docs/roadmap/NN-slug/sequence-diagrams.md`. That folder is the item's permanent
 home, so the diagrams drawn here outlive the branch that implements them.
@@ -20,16 +20,16 @@ home, so the diagrams drawn here outlive the branch that implements them.
 It is **not** the skill for a contract change. When the route already exists and
 only its payload, response, status codes or auth move, the flow is unchanged and
 a diagram redraws what the codebase already answers. That change gets an OpenAPI
-contract from `msg-api-contracts` instead — which fires for every endpoint an
+contract from `/msg:api-contracts` instead — which fires for every endpoint an
 item adds or changes, new route or not.
 
-This skill never designs the endpoint. It draws what `msg-roadmap-plan-item`
+This skill never designs the endpoint. It draws what `/msg:roadmap-plan-item`
 already wrote in the item's `## Technical Details` → `### Back-end` prose — if
 that prose is thin, the diagram will be too, and that is a planning problem, not
 this skill's to fix.
 
-Invocation: `/msg-sequence-diagrams <item>` against a roadmap item number, or
-invoked automatically by `msg-roadmap-plan-item` right after it writes the
+Invocation: `/msg:sequence-diagrams <item>` against a roadmap item number, or
+invoked automatically by `/msg:roadmap-plan-item` right after it writes the
 item's `README.md` and its `openapi.json`. Invoked bare, ask which item.
 
 ## When it applies
@@ -41,7 +41,7 @@ one.
 An item that only **changes** an existing route — its payload, its response, a
 status code, an auth or validation rule — gets **no** diagram. The participants
 and the order of calls are already in the codebase; only the contract moved, and
-that is `msg-api-contracts`' job. Say so in one line and move on.
+that is `/msg:api-contracts`' job. Say so in one line and move on.
 
 An item that only touches migrations, seeders, mappers, config or an internal
 refactor gets no diagram either. Do not draw the internal call graph of work
@@ -52,7 +52,7 @@ Deciding whether a route is new is a **read, not a guess**:
 - the item's `### Back-end` prose — "add `POST /characters`" is new, "add
   `avatarUrl` to `POST /characters`" is not;
 - the item's own `docs/roadmap/NN-slug/openapi.json`, written moments earlier by
-  `msg-api-contracts` — it lists exactly the paths and methods this item adds or
+  `/msg:api-contracts` — it lists exactly the paths and methods this item adds or
   changes;
 - the project's served spec and its routes — a path + method the application
   already serves is not new.

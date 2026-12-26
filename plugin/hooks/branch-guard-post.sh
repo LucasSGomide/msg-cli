@@ -5,7 +5,7 @@
 # blocking code edits. Neither tool is mandatory; either satisfies the gate.
 #
 # Addressing review comments is not new work and needs no new branch. When
-# msg-address-review goes to the branch of a pull request, that branch, and no
+# /msg:address-review goes to the branch of a pull request, that branch, and no
 # other, is opened for this session.
 set -euo pipefail
 

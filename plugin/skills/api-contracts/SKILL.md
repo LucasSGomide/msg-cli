@@ -12,7 +12,7 @@ whoever calls it. This skill closes that gap: it writes the endpoint as an
 OpenAPI operation into a real spec file, so the contract can be linted, mocked
 and diffed against the implementation instead of read out of a paragraph.
 
-It is the third sibling of `msg-wireframes` and `msg-sequence-diagrams`, and it
+It is the third sibling of `/msg:wireframes` and `/msg:sequence-diagrams`, and it
 splits the back-end job with the second one by **what changed**. A new route
 gets a sequence diagram, because nobody can read the flow anywhere yet. **Any**
 endpoint the item adds or changes gets a contract, because the shapes are what
@@ -24,12 +24,12 @@ the item's permanent home, so the contract written here outlives the branch that
 implements it.
 
 This skill never designs the endpoint. It writes down what
-`msg-roadmap-plan-item` already wrote in the item's `## Technical Details` →
+`/msg:roadmap-plan-item` already wrote in the item's `## Technical Details` →
 `### Back-end` prose — if that prose is thin, there is no contract to write, and
 that is a planning problem, not this skill's to fix.
 
-Invocation: `/msg-api-contracts <item>` against a roadmap item number, or
-invoked automatically by `msg-roadmap-plan-item` right after it writes the
+Invocation: `/msg:api-contracts <item>` against a roadmap item number, or
+invoked automatically by `/msg:roadmap-plan-item` right after it writes the
 item's `README.md`. Invoked bare, ask which item.
 
 ## When it applies
@@ -37,7 +37,7 @@ item's `README.md`. Invoked bare, ask which item.
 The trigger is the endpoint, not the scope. The item qualifies when its
 `### Back-end` prose **adds or changes an API endpoint** — a route added, a
 payload or response changed, a status code, auth rule or validation altered.
-This is the superset of the `msg-sequence-diagrams` trigger, which fires only
+This is the superset of the `/msg:sequence-diagrams` trigger, which fires only
 for a route the application does not serve yet.
 
 An item that only touches migrations, seeders, mappers, config or an internal

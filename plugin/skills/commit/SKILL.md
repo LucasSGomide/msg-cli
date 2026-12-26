@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Commit uncommitted changes as an ordered set of semantic commits — lowest-dependency files first, grouped by change type — after showing the full plan for confirmation. Use when asked to commit work, "commit my changes", "make commits", "split this into commits", or "/msg-commit".
+description: Commit uncommitted changes as an ordered set of semantic commits — lowest-dependency files first, grouped by change type — after showing the full plan for confirmation. Use when asked to commit work, "commit my changes", "make commits", "split this into commits", or "/msg:commit".
 ---
 
 # Commit changes as an ordered set of semantic commits
@@ -11,7 +11,7 @@ each commit only depends on the ones before it, and split so a feature and a
 bug fix never ride in the same commit. It computes the whole plan first, shows
 it, and does nothing until the user confirms.
 
-Invocation: `/msg-commit`. Bare, it works on everything uncommitted, giving the
+Invocation: `/msg:commit`. Bare, it works on everything uncommitted, giving the
 files this session touched priority (see step 2). It never pushes and never
 opens a pull request.
 
@@ -106,7 +106,7 @@ Examples:
 - `feat(api): add user authentication endpoint`
 - `fix(shared): resolve type mismatch in validation helper`
 - `refactor(web): simplify dashboard state management`
-- `docs(cli): update command reference for msg-commit`
+- `docs(cli): update command reference for /msg:commit`
 
 ## 6. Show the plan and confirm
 
@@ -145,7 +145,7 @@ Commit oldest-first, in the confirmed order.
 ## When run unattended
 
 This section applies only when the caller says in so many words that the run is
-unattended, as `/msg-autopilot` does. Never infer it from anything else: a skill
+unattended, as `/msg:autopilot` does. Never infer it from anything else: a skill
 that guessed it would stop asking a person who is sitting right there.
 
 Unattended, nothing above changes except how questions are answered:
