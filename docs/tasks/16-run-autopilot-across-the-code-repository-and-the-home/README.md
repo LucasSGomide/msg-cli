@@ -6,7 +6,7 @@ Sliced by document. The autopilot skill is one long file, so it takes two tasks:
 
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
-| [01](01-autopilot-finds-the-project-and-commits-the-planning-in-the-home.md) | Autopilot finds the project and commits the planning in the home | back-end | — | 0/6 | not-started |
+| [01](01-autopilot-finds-the-project-and-commits-the-planning-in-the-home.md) | Autopilot finds the project and commits the planning in the home | back-end | — | 6/6 | done |
 | [02](02-autopilot-builds-a-task-across-the-two-repositories.md) | Autopilot builds a task across the two repositories | back-end | 01 | 0/7 | not-started |
 | [03](03-the-agents-and-the-brief-template-name-the-two-trees.md) | The agents and the brief template name the two trees | back-end | 02 | 0/6 | not-started |
 | [04](04-the-readme-describes-a-run-across-the-two-repositories.md) | The README describes a run across the two repositories | back-end | 03 | 0/4 | not-started |

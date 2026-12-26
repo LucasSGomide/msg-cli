@@ -32,12 +32,12 @@ It is one slice because these parts decide where a run reads and writes before a
 
 ## Acceptance criteria
 
-- [ ] `(read)` "Before anything" finds the project folder from the session context or `msg where`, and with none stops, repeats the error line, names `msg add-repo <path>` and writes nothing; a project folder with no `project.yml` stops it too
-- [ ] `(read)` the brief is read from and written into `docs/prompts/` of the project folder, in "Invocation", "Intake" and "A later session"
-- [ ] `(read)` "Before anything" takes the code repository's branch as the target, lists the uncommitted files of both repositories, and calls everything uncommitted in the home but the brief someone else's
-- [ ] `(read)` the loop creates the item's branch in the code repository with exactly `git checkout -b <type>/<NN>-<slug>`, gives the home no branch, and commits the planning and the breakdown in the home with the two `git -C` commands, only the run's paths, no identity set and no push
-- [ ] `(read)` `msg sync` and `msg sync --check` stand where the two `make` targets stood, and the checks run in the code repository
-- [ ] `(unit)` the skill holds `msg where`, `msg add-repo` and `msg sync --check`, and holds neither `make roadmap-` nor `npx @lucas-gomide/msg-cli`
+- [x] `(read)` "Before anything" finds the project folder from the session context or `msg where`, and with none stops, repeats the error line, names `msg add-repo <path>` and writes nothing; a project folder with no `project.yml` stops it too
+- [x] `(read)` the brief is read from and written into `docs/prompts/` of the project folder, in "Invocation", "Intake" and "A later session"
+- [x] `(read)` "Before anything" takes the code repository's branch as the target, lists the uncommitted files of both repositories, and calls everything uncommitted in the home but the brief someone else's
+- [x] `(read)` the loop creates the item's branch in the code repository with exactly `git checkout -b <type>/<NN>-<slug>`, gives the home no branch, and commits the planning and the breakdown in the home with the two `git -C` commands, only the run's paths, no identity set and no push
+- [x] `(read)` `msg sync` and `msg sync --check` stand where the two `make` targets stood, and the checks run in the code repository
+- [x] `(unit)` the skill holds `msg where`, `msg add-repo` and `msg sync --check`, and holds neither `make roadmap-` nor `npx @lucas-gomide/msg-cli`
 
 ## References
 

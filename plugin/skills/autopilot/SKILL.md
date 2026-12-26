@@ -22,7 +22,7 @@ the agents, not here. You plan, check, commit and decide.
 - `/msg:autopilot docs/prompts/NN-slug.md` — run that brief. If its run log has
   no `Run ended` line, resume it (see "Resuming"). If its run has ended and its
   `## Nice to haves` still lists something, build on it (see "A later
-  session").
+  session"). The path is taken from the project folder, or is absolute.
 - `/msg:autopilot 04 05` — run roadmap items that are already planned. Ask the
   MVP question first here too (see "Intake", step 2). Write a brief whose scope
   is those items, ask only what they leave open, and skip loop steps 2 to 4 for
@@ -33,14 +33,27 @@ the agents, not here. You plan, check, commit and decide.
 
 ## Before anything
 
-1. **Read `project.yml`.** No `project.yml`: stop and tell the user to run
-   `npx @lucas-gomide/msg-cli init`. Read the `autopilot` block; a key it leaves
-   out takes its default (see "Tiers and models").
+**Find the project folder first.** The planning documents are in a home, a git
+repository of the user's own, and not in the code repository. The session
+context names the project folder on its `Project folder:` line. When the context
+does not hold it, run `msg where`, which prints it. When `msg where` refuses,
+stop, repeat its error line, say that `msg add-repo <path>` registers the
+repository, and write nothing.
+
+`project.yml`, `docs/prompts/` and every planning path this skill names are
+inside the project folder. "The repository" means the code repository.
+
+1. **Read `project.yml`.** If the project folder has no `project.yml`, stop and
+   say so. Read the `autopilot` block; a key it leaves out takes its default
+   (see "Tiers and models"). The commands under its `checks` run in the code
+   repository.
 2. **If the brief's Status says `executed on …`, say so before going on.**
-3. **Note the branch you start on.** It is the run's target unless the brief's
-   Ending names another.
-4. **List any uncommitted file that is not the brief's.** It is someone else's
-   work. Never stage it, never commit it, and log it once.
+3. **Note the branch the code repository is on.** It is the run's target unless
+   the brief's Ending names another.
+4. **List the uncommitted files of both repositories**, and log them once. In
+   the home, everything uncommitted but the brief is someone else's work, and so
+   is everything uncommitted in the code repository. Never stage it, never
+   commit it.
 
 ## Intake
 
@@ -87,8 +100,9 @@ now, because once the run starts you ask nothing until its last line.
    the run starts — and an `autopilot` block with no `checks`, with the lines
    the user could add. Record both under "Where things stand". The intake writes
    only the brief.
-9. **Write the brief** from `${CLAUDE_SKILL_DIR}/brief-template.md`,
-   as a prompt file: numbered and headed the way `/msg:write-prompt` does it.
+9. **Write the brief** into `docs/prompts/` of the project folder, from
+   `${CLAUDE_SKILL_DIR}/brief-template.md`, as a prompt file: numbered and
+   headed the way `/msg:write-prompt` does it.
 10. **Get one approval.** One `AskUserQuestion` call: start the run, or change
     something. Apply changes and ask again until it is approved. Then start.
 
@@ -153,11 +167,11 @@ grows.
    the user picks any of them, or none. With none picked, say there is nothing
    to build, and stop. Write nothing.
 3. **What is picked becomes the scope of a new brief**, with its own number:
-   the next free one under `docs/prompts/`. Decide each picked extra's
-   behaviour, screens and errors with `/msg:grill-me` at `high` effort and
-   `med` verbosity, told in so many words that the focus is MVP. Carry the
-   finished brief's Guardrails, Fixed answers and Ending over, and ask whether
-   this run differs.
+   the next free one under `docs/prompts/` of the project folder. Decide each
+   picked extra's behaviour, screens and errors with `/msg:grill-me` at `high`
+   effort and `med` verbosity, told in so many words that the focus is MVP.
+   Carry the finished brief's Guardrails, Fixed answers and Ending over, and ask
+   whether this run differs.
 4. **What is still not picked is carried into the new brief's
    `## Nice to haves`**, in the same order, with the same lines. What this
    grill sets aside follows it there, and is not offered now: an offer is made
@@ -181,22 +195,37 @@ For each roadmap item in the brief's scope, in order:
 3. **Change any rule doc the item would break**, before the code that breaks
    it. A rule changed after the code is a rule the code broke. Log the change as
    a decision taken in the user's place.
-4. **Create the item's branch, then commit the planning as one commit.** Use
-   exactly `git checkout -b <type>/<NN>-<slug>`, with nothing between `checkout`
-   and `-b`: the branch guard blocks every code edit, a sub-agent's included,
-   until it has seen this session create a branch, and that is the form it
-   recognises. Branch from the previous item's branch, so the items stack.
-5. **Break the item down.** Run `/msg:roadmap-task-breakdown` unattended, and
+4. **Commit the planning in the home as one commit**: the requirements, the
+   roadmap entry, any rule doc the item changes, and the tables `msg sync`
+   rewrote. Commit on the branch the home is on. Name only the paths this run
+   wrote, in both commands, so other changes in the home stay as they are,
+   staged ones included:
+
+   ```sh
+   git -C "<project folder>" add -- <paths>
+   git -C "<project folder>" commit -m "<type>: summary" -- <paths>
+   ```
+
+   Set no name, email or author: the home's own git settings carry the identity.
+   Never push.
+5. **Create the item's branch.** The home gets no branch. Use exactly
+   `git checkout -b <type>/<NN>-<slug>`, run in the code repository, with
+   nothing between `checkout` and `-b`: the branch guard blocks every code edit,
+   a sub-agent's included, until it has seen this session create a branch, and
+   that is the form it recognises. Branch from the previous item's branch, so
+   the items stack.
+6. **Break the item down.** Run `/msg:roadmap-task-breakdown` unattended, and
    tell it where checks that need a person go.
-6. **Spawn `msg:breakdown-reviewer` at `heavy`** with the item number and the
+7. **Spawn `msg:breakdown-reviewer` at `heavy`** with the item number and the
    guardrails — not your reasoning for the slices. Tell it the run's focus in
    so many words, because it cannot ask. With an MVP focus, give it the brief's
    path too, so the review pulls no nice-to-have back in. Check its diff holds
-   documents only. Run `make roadmap-sync` and commit the breakdown.
-7. **Build each task, in dependency order**, as "One task" says.
-8. **Clean the item up**, once its last task is committed, as "The clean-up"
+   documents only. Run `msg sync`, then `msg sync --check`, and commit the
+   breakdown in the home as one commit, as step 4 does.
+8. **Build each task, in dependency order**, as "One task" says.
+9. **Clean the item up**, once its last task is committed, as "The clean-up"
    says.
-9. **Run `make roadmap-sync` and `make roadmap-check`**, then the next item.
+10. **Run `msg sync`, then `msg sync --check`**, then the next item.
 
 Then end the run as "Ending" says, and report.
 
@@ -219,7 +248,7 @@ breakdown plans stay a plan.
      creates it is committed; from then on it must pass. With no checks
      configured, rerun the tests behind the task's behaviour criteria, and log
      that the project names none;
-   - `make roadmap-sync`, then `make roadmap-check` passes;
+   - `msg sync`, then `msg sync --check` passes;
    - every box under the task's `## Acceptance criteria` is ticked;
    - no step of the item's `test-script.md` is open;
    - the diff holds nothing that belongs to another task.
@@ -272,7 +301,7 @@ the user has less to review.
    - its diff changes no task file and no `test-script.md`;
    - its diff only removes: deleted lines, a comment cut shorter, or old text
      put back. Anything else it adds is a failure;
-   - `make roadmap-sync`, then `make roadmap-check` passes.
+   - `msg sync`, then `msg sync --check` passes.
 4. **Commit once**: the files it changed and the tables the sync rewrote, one
    clean-up commit on the item's branch, in the repository's own commit
    convention. The agent never commits. With nothing removed there is no

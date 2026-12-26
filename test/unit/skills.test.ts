@@ -204,6 +204,13 @@ describe('/msg:autopilot', () => {
     );
   });
 
+  it('finds the project folder and uses the commands of msg', () => {
+    for (const words of ['msg where', 'msg add-repo', 'msg sync --check'])
+      expect(body).toContain(words);
+    for (const words of ['make roadmap-', 'npx @lucas-gomide/msg-cli'])
+      expect(body).not.toContain(words);
+  });
+
   it('offers three kinds of guardrail and ships none as a default', () => {
     expect(body).toContain('none\n     is a default');
     expect(template).not.toMatch(/may only\s+read|must not be started/);

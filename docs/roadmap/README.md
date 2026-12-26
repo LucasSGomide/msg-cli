@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [16](16-run-autopilot-across-the-code-repository-and-the-home/README.md) | Run autopilot across the code repository and the home | 8 | 15 | not-started |
+| [16](16-run-autopilot-across-the-code-repository-and-the-home/README.md) | Run autopilot across the code repository and the home | 8 | 15 | in-progress |
 
 ## Blocked
 
