@@ -139,6 +139,13 @@ describe('the skills in a home', () => {
     expect(flat(skill)).toContain('msg add-repo');
   });
 
+  it.each(['code-review', 'stack-review', 'address-review'])(
+    '%s reads project.yml from the project folder',
+    (skill) => {
+      expect(flat(skill)).toContain('`project.yml` in the project folder');
+    },
+  );
+
   it('commit commits the code repository', () => {
     expect(flat('commit')).toContain('code repository');
   });

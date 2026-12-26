@@ -36,6 +36,13 @@ Run every step in one `bash` shell, in order.
 - [x] Leave an old installation's cleaner in the repository: `mkdir -p .claude/agents; echo 'Remove everything.' > .claude/agents/msg-cleaner.md; R=$(node "$REVIEW" prepare feat/04-retry --target main --check true --out "$T/out" | awk '/^Run folder/{print $3; exit}'); grep -c msg-cleaner "$R/context.md"; rm -rf .claude`. It prints `0`.
 - [x] Review with a copy of the skill that has no plugin around it: `mkdir -p "$T/lone/skills"; cp -R "$REPO/plugin/skills/code-review" "$T/lone/skills/"; node "$T/lone/skills/code-review/review.mjs" prepare feat/04-retry --target main --check true --out "$T/out" > "$T/lone.txt"; echo $?; grep -c 'not needed' "$(awk '/^Run folder/{print $3; exit}' "$T/lone.txt")/context.md"`. It prints `0`, then `0`.
 
+## 04 — The review skills and the README say where the rules are read
+
+- [x] Run `cd "$REPO"; npm test -- test/unit/skills.test.ts`. It exits 0 and every test passes.
+- [x] Find the skills that place the manifest: `for s in code-review stack-review address-review; do tr -s ' \n' ' ' < plugin/skills/$s/SKILL.md | grep -q '`project.yml` in the project folder' && echo $s; done; grep -n 'msg where' plugin/skills/address-review/SKILL.md`. It prints `code-review`, `stack-review` and `address-review`, then a line of `address-review` that names `msg where`.
+- [x] Read when to pass the target branch: `grep -A2 -e '- `--target <branch>`' plugin/skills/code-review/SKILL.md`. It says to pass it when the work targets another branch than the remote's default, and names no `CLAUDE.md`.
+- [x] Read the README's part on the review: `sed -n '/^## Code review$/,/^### A stack/p' README.md | grep -E 'its project folder|With no project|No msg project was found'`. It prints that the rules and checks are read from the project folder, that the review still runs with no project, and the line `No msg project was found`.
+
 ## Teardown
 
 - [x] Run `cd /; rm -rf "$T"`. It exits 0 and the folder is gone.

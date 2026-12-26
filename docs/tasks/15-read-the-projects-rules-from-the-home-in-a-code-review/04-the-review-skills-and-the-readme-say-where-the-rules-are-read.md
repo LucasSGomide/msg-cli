@@ -28,10 +28,10 @@ It is a documentation slice: no code changes, and one small test holds the words
 
 ## Acceptance criteria
 
-- [ ] `(read)` `code-review` says to pass `--target` when the work targets another branch than the remote's default, and names no `CLAUDE.md` for it
-- [ ] `(read)` each of the three skills says `project.yml` is in the project folder, and `address-review` names `msg where`
-- [ ] `(read)` the README's "Code review" part says the rules and checks come from the project folder, that the review runs with no project, and names the line `No msg project was found`
-- [ ] `(unit)` each of the three skills names the project folder beside `project.yml`
+- [x] `(read)` `code-review` says to pass `--target` when the work targets another branch than the remote's default, and names no `CLAUDE.md` for it
+- [x] `(read)` each of the three skills says `project.yml` is in the project folder, and `address-review` names `msg where`
+- [x] `(read)` the README's "Code review" part says the rules and checks come from the project folder, that the review runs with no project, and names the line `No msg project was found`
+- [x] `(unit)` each of the three skills names the project folder beside `project.yml`
 
 ## References
 

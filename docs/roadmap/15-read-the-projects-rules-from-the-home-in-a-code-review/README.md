@@ -1,6 +1,6 @@
 # 15 — Read the project's rules from the home in a code review
 
-**Depends on:** 14 · **Status:** in-progress · **Estimate:** 5
+**Depends on:** 14 · **Status:** done · **Estimate:** 5
 
 ## Context
 

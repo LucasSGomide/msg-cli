@@ -23,9 +23,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 ## Ready
 
-| # | Item | Est | Depends on | Status |
-|---|---|---|---|---|
-| [15](15-read-the-projects-rules-from-the-home-in-a-code-review/README.md) | Read the project's rules from the home in a code review | 5 | 14 | in-progress |
+_(none)_
 
 ## Blocked
 
@@ -53,3 +51,4 @@ _(none)_
 | [12](12-tell-a-session-which-project-it-is-in/README.md) | Tell a session which project it is in | 8 | 11 | done |
 | [13](13-keep-the-branch-guard-and-replace-the-two-gates/README.md) | Keep the branch guard and replace the two gates | 8 | 12 | done |
 | [14](14-make-the-planning-skills-work-in-a-home/README.md) | Make the planning skills work in a home | 8 | 13 | done |
+| [15](15-read-the-projects-rules-from-the-home-in-a-code-review/README.md) | Read the project's rules from the home in a code review | 5 | 14 | done |

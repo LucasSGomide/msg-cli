@@ -45,12 +45,13 @@ repository.
    checks, which can take many minutes: run it in the background, or with the
    longest time-out you have. It prints the **record**, a path every later
    command takes, and the scout's prompt. Add an option only when you know
-   its value from the user or from `CLAUDE.md`:
-   - `--target <branch>` — the target branch `CLAUDE.md` names. Without it, the
-     repository's default branch.
+   its value from the user or from the project's instructions:
+   - `--target <branch>` — the target branch, when the work targets another
+     branch than the remote's default, as the user or the project's instructions
+     say. Without it, the repository's default branch.
    - `--check "<command>"`, once for each — the checks, when `CLAUDE.md` or the
      user names them. Without it, they come from `autopilot` → `checks` in
-     `project.yml`, else from the scripts in `package.json`.
+     `project.yml` in the project folder, else from the scripts in `package.json`.
    - `--setup "<command>"`, once for each — what a fresh copy needs before its
      tests run, such as generating code.
 2. **Spawn the scout** at the `light` tier, with the prompt `prepare` printed.
@@ -93,8 +94,8 @@ none is dropped on its word alone.
 Pass the tier's value as the `model` of the spawn. Claude Code takes an alias
 there, not a full model id.
 
-The models under `autopilot` in `project.yml` belong to `/msg:autopilot` and
-change nothing in a review.
+The models under `autopilot` in `project.yml` in the project folder belong to
+`/msg:autopilot` and change nothing in a review.
 
 If the harness gives no way to choose a model for a spawn, spawn anyway and add
 `--model-not-chosen` to `report`, which then says so.

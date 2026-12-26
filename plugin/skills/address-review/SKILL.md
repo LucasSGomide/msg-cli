@@ -44,8 +44,9 @@ repository. Run each one alone, never joined to another command.
    - **`checkout <record> <pull request>`** goes to the branch to fix it on. That
      is the pull request of the comment, unless the list says `Fix on #6`.
    - Make the smallest change that solves the problem. Change nothing else.
-   - Run the checks the project names, in its instruction files or in
-     `project.yml` under `autopilot`. A fix whose checks fail is not done.
+   - Run the checks the project names, in its instruction files or under
+     `autopilot` in `project.yml` in the project folder, which `msg where`
+     prints. A fix whose checks fail is not done.
    - Commit it, by the project's own convention.
 
    In a stack, start with the lowest pull request.

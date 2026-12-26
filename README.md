@@ -395,10 +395,14 @@ report. It needs Node, `git` and, for a pull request, `gh`. Nothing in your
 checkout changes. An untracked or changed file that looks like a secret, such as
 `.env`, is left out of the review and named.
 
-The checks are the ones under `autopilot` → `checks` in `project.yml`, else the
-`typecheck`, `lint` and `test` scripts in `package.json`. When the project has
-neither, or a fresh copy needs a command first, such as generating code, say so
-when you start the review.
+The project's rules and checks are read from its project folder, the one
+`msg where` prints. The checks are the ones under `autopilot` → `checks` in the
+`project.yml` there, else the `typecheck`, `lint` and `test` scripts in
+`package.json`. When the project has neither, or a fresh copy needs a command
+first, such as generating code, say so when you start the review.
+
+With no project, as in a repository msg does not know, the review still runs. Its
+report then holds the line `No msg project was found`, with the reason.
 
 Given a pull request, the skill posts the findings both sides agree on as one
 comment review, and replaces the one an earlier run left there. They come in
