@@ -20,14 +20,14 @@ This is a documentation item. No code changes, no command changes, and the plugi
 
 ### Back-end
 
-The project has no rule doc for the back-end. `docs/naming.md` is the only rule doc and holds no rule yet, so the work follows the README as it stands and the conventions in `CLAUDE.md`. The brief's guardrails hold throughout, and one of them bears on every task here: no `claude` command is run, `claude plugin validate` included. The commands below are written into the README, never tried. Every task of this item is a documentation task that changes `README.md` only.
+The project has no rule doc for the back-end. `docs/naming.md` is the only rule doc and holds no rule yet, so the work follows the README as it stands and the conventions in `CLAUDE.md`. The brief's guardrails hold throughout, and one of them bears on every task here: no `claude` command is run, `claude plugin validate` included. The commands below are written into the README, never tried. Every task of this item is a documentation task that changes `README.md`; the last one also adds the test named at the end.
 
 The README gains five parts. Relative to each other they stand in this order; the parts the README already has stay where they are.
 
 **Install.** A part `## Install`, directly after the opening paragraphs and before `## Commands`. It says:
 
 - what must be on the `PATH`: `jq`, `git` and `node`;
-- `make install-local` builds the command line and links `msg` onto the `PATH`;
+- `npm install`, once in a fresh checkout, then `make install-local`, which builds the command line and links `msg` onto the `PATH`;
 - `claude plugin validate plugin/` is the first thing to run, from this checkout, and checks the plugin's files;
 - `claude plugin marketplace add <path of this checkout>`, then `claude plugin install msg@msg-cli`, install the plugin for the user. `msg-cli` is the name in `.claude-plugin/marketplace.json` and `msg` the name in `plugin/.claude-plugin/plugin.json`;
 - because the marketplace is a local folder, the plugin loads in place: after a `git pull` and `make install-local`, a new session has the new version.
@@ -46,16 +46,16 @@ It says `~/msg` is the default folder of the homes and that a machine with `MSG_
 
 **What a session gets.** A part `## What a session gets`, directly before `## The session context`. In a few lines it names the three things the parts below it describe, and links to each: the context at the start of a session and of a sub-agent, the branch guard, and the notice at the end of a session. It says the plugin is on for every session of the user and stays silent in a repository that is not registered, apart from its skills and agents being listed.
 
-**The skills and agents.** A part `## The skills and agents`, directly after `## The workflow`. One table of the eighteen skills under `plugin/skills/`, each as `/msg:<name>` with one line on what it does, taken from the `description` of its `SKILL.md`; and one table of the five agents under `plugin/agents/`, each as `msg:<name>` with one line. It says the old names, `/msg-<name>` and the agent `msg-<name>`, belong to the old copy.
+**The skills and agents.** A part `## The skills and agents`, directly after `## The workflow`. One table of the eighteen skills under `plugin/skills/`, each as `/msg:<name>` with one line on what it does, taken from the `description` of its `SKILL.md`; and one table of the five agents under `plugin/agents/`, each as `msg:<name>` with one line. It says the old names, `/msg-<name>` and the agent `msg-<name>`, belong to the old copy. In "Unattended runs", the sentence that says the four role agents "are installed beside the skills" is corrected: they come with the plugin.
 
 **Moving a repository off the old copy.** A part `## Moving a repository off the old copy`, directly before `## Development`, as numbered steps to run by hand:
 
 1. Create a home with `msg init <name>`, or pick one.
 2. `msg add-repo <path>` from the home, which makes the project folder.
-3. Copy the repository's `docs/` into the project folder, and the `areas` and `autopilot` blocks of the old `project.yml` into the project folder's `project.yml`.
-4. `msg sync --check` in the project.
+3. Copy the repository's `docs/` into the project folder, and the `areas` and `autopilot` blocks of the old `project.yml` into the project folder's `project.yml`, where the `areas` block takes the place of the one `msg add-repo` wrote.
+4. `msg sync --check` in the project. When it reports a stale table, `msg sync` rewrites it.
 5. Commit in the home.
-6. Remove from the repository: `.claude/skills/msg-*`, `.claude/agents/msg-*`, the four files under `.claude/hooks/` and their entries in `.claude/settings.json`, `scripts/roadmap-sync.mjs`, the msg blocks of the `Makefile`, `CLAUDE.md` and `.gitignore`, `.agents/skills/`, `project.yml` and the moved docs.
+6. Remove from the repository: `.claude/skills/msg-*`, `.claude/agents/msg-*`, the four files under `.claude/hooks/` and their entries in `.claude/settings.json`, `scripts/roadmap-sync.mjs`, the msg blocks of the `Makefile`, `CLAUDE.md` and `.gitignore`, the `msg-*` folders under `.agents/skills/`, `project.yml` and the moved docs. The msg blocks stand between the marker lines `# --- msg-roadmap:start` and `# --- msg-roadmap:end`, or `<!-- msg-roadmap:start -->` and `<!-- msg-roadmap:end -->` in `CLAUDE.md`; the rest of each file stays.
 
 It ends with: where the old copy was never committed, deleting the files and restoring the edited ones is all.
 
