@@ -218,6 +218,10 @@ Skills are invoked as `/msg:<name>`. For example:
 The engine is the only thing that writes tables; humans and skills write prose and
 tick checkboxes. That split is what keeps the derived state real.
 
+The planning skills find the project folder, read and write the planning
+documents there, and commit what they wrote in the home, never in the code
+repository.
+
 Rule docs start empty by default. A rule gets written the first time a decision
 repeats — not up front.
 

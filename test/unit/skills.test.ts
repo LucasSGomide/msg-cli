@@ -103,8 +103,9 @@ describe('the skills in a home', () => {
     'sequence-diagrams',
     'wireframes',
   ];
-  const WRITERS = [...PLANNING];
-  const WITHOUT_THE_OLD_INSTALL = [...WRITERS];
+  const PROMPTS = ['write-prompt', 'write-prompt-slides'];
+  const WRITERS = [...PLANNING, ...PROMPTS];
+  const WITHOUT_THE_OLD_INSTALL = [...WRITERS, 'brainstorm', 'grill-me', 'commit'];
 
   const GONE = [
     'npx @lucas-gomide/msg-cli',
@@ -131,6 +132,15 @@ describe('the skills in a home', () => {
 
   it.each(WITHOUT_THE_OLD_INSTALL)('%s names nothing of the old install', (skill) => {
     expect(GONE.filter((words) => flat(skill).includes(words))).toEqual([]);
+  });
+
+  it.each(PROMPTS)('%s writes into the project folder, or says how to get one', (skill) => {
+    expect(flat(skill)).toContain('msg where');
+    expect(flat(skill)).toContain('msg add-repo');
+  });
+
+  it('commit commits the code repository', () => {
+    expect(flat('commit')).toContain('code repository');
   });
 
   it('roadmap-sync checks with msg sync and names no hook', () => {

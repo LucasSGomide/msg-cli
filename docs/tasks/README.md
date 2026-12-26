@@ -8,7 +8,7 @@ this task's `test-script.md` section written and run.
 
 A folder lives from breakdown until the item's branch lands — through review and
 merge, not just until the boxes are ticked. It is retired only once the roadmap
-item's header carries `Landed:` or `Merged:`. Items 01–13 are `done`.
+item's header carries `Landed:` or `Merged:`. Items 01–14 are `done`.
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
@@ -16,4 +16,4 @@ item's header carries `Landed:` or `Merged:`. Items 01–13 are `done`.
 | [11](11-package-the-skills-agents-and-hooks-as-a-plugin/) | Package the skills, agents and hooks as a plugin | 4 | 4/4 | done |
 | [12](12-tell-a-session-which-project-it-is-in/) | Tell a session which project it is in | 4 | 4/4 | done |
 | [13](13-keep-the-branch-guard-and-replace-the-two-gates/) | Keep the branch guard and replace the two gates | 4 | 4/4 | done |
-| [14](14-make-the-planning-skills-work-in-a-home/) | Make the planning skills work in a home | 5 | 4/5 | in-progress |
+| [14](14-make-the-planning-skills-work-in-a-home/) | Make the planning skills work in a home | 5 | 5/5 | done |

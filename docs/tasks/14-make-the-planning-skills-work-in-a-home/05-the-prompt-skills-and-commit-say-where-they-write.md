@@ -35,11 +35,11 @@ A test holds the few words these rules depend on. An earlier slice wrote it; thi
 
 ## Acceptance criteria
 
-- [ ] `(read)` `write-prompt` and `write-prompt-slides` say the file is written into `docs/prompts/` of the project folder, and that with no current project the prompt is given in the conversation, no file is written, and `msg add-repo <path>` registers the repository
-- [ ] `(read)` both end with the part "Commit what you wrote", holding every rule of the commit, the unattended case included
-- [ ] `(read)` `commit` says it commits the code repository only and that planning documents are committed in the home by the skill that wrote them
-- [ ] `(read)` the README's part "The workflow" says the planning skills find the project folder, read and write the planning documents there, and commit them in the home, never in the code repository
-- [ ] `(unit)` `write-prompt` and `write-prompt-slides` name `msg where` and `msg add-repo` and hold the heading "Commit what you wrote" and the words `never push`; `commit` holds `code repository`; none of the five skills holds one of the gone commands and words
+- [x] `(read)` `write-prompt` and `write-prompt-slides` say the file is written into `docs/prompts/` of the project folder, and that with no current project the prompt is given in the conversation, no file is written, and `msg add-repo <path>` registers the repository
+- [x] `(read)` both end with the part "Commit what you wrote", holding every rule of the commit, the unattended case included
+- [x] `(read)` `commit` says it commits the code repository only and that planning documents are committed in the home by the skill that wrote them
+- [x] `(read)` the README's part "The workflow" says the planning skills find the project folder, read and write the planning documents there, and commit them in the home, never in the code repository
+- [x] `(unit)` `write-prompt` and `write-prompt-slides` name `msg where` and `msg add-repo` and hold the heading "Commit what you wrote" and the words `never push`; `commit` holds `code repository`; none of the five skills holds one of the gone commands and words
 
 ## References
 

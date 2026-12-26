@@ -15,6 +15,9 @@ Invocation: `/msg:commit`. Bare, it works on everything uncommitted, giving the
 files this session touched priority (see step 2). It never pushes and never
 opens a pull request.
 
+It commits the code repository only. Planning documents are committed in the
+home by the skill that wrote them.
+
 ## 1. Detect the commit tool
 
 - If `but` is on `PATH` and `but status` succeeds → use **GitButler**.

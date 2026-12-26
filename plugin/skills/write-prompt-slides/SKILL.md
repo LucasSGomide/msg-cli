@@ -17,6 +17,13 @@ The decks this covers are technical and product explainers, and status/review
 decks — a system, a feature, or what changed since last time. The audience
 shifts from deck to deck, so it is always captured, never assumed.
 
+**Find the project folder first.** Prompt files are planning documents, kept in
+a home, a git repository of the user's own, and not in the code repository. The
+session context names the project folder on its `Project folder:` line. When the
+context does not hold it, run `msg where`, which prints it. When `msg where`
+refuses, do not stop: give the deck prompt in the conversation, write no file,
+and say that `msg add-repo <path>` registers the repository.
+
 ## Template
 
 ````markdown
@@ -143,6 +150,7 @@ style rather than replacing the whole thing.
    answers, following the template and section rules above. Every prompt
    gets the `Status`/`Rating` block, set to `not executed` / `—`.
 6. **Name and number the file.** Prompt files live under `docs/prompts/`
+   of the project folder
    (create the directory if it doesn't exist) and are named
    `NN-<kebab-slug-of-the-goal>.md`. `NN` is the zero-padded, project-wide
    sequence shared with `/msg:write-prompt` — one counter for both skills.
@@ -150,7 +158,7 @@ style rather than replacing the whole thing.
    legacy files) and increment by one. Numbers are permanent: never reuse or
    renumber an existing file.
 7. **Write the file.** Never overwrite an existing prompt. Tell the user the
-   path. Don't also paste the full contents into chat.
+   path. When a file was written, don't also paste the full contents into chat.
 
 ## Executing a written prompt
 
@@ -183,3 +191,27 @@ it in) checks its Status block first:
 
 Short sentences, plain words. Lead with the point. No recapping what the
 user just said, no praise, no filler.
+
+## Commit what you wrote
+
+End by committing, in the home, the documents this skill wrote.
+
+- **When the caller said the run is unattended, do not commit.** The caller
+  does.
+- **Commit on the branch the home is on.** Never push, and never create a branch
+  there.
+- **Stage only the paths this skill wrote**: the prompt files under
+  `docs/prompts/`, and any table `msg sync` rewrote. Never stage a file it did
+  not write. Name the paths in both commands, so other changes in the home stay
+  as they are, staged ones included:
+
+  ```sh
+  git -C "<project folder>" add -- <paths>
+  git -C "<project folder>" commit -m "<type>: summary" -- <paths>
+  ```
+
+- **Write the message as `<type>: summary`**, such as `docs: <what was
+  recorded>`.
+- **Set no name, email or author.** The home's own git settings carry the
+  identity.
+- **When the commit fails**, print git's message and leave the files as they are.
