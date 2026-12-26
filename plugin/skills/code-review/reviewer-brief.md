@@ -56,8 +56,8 @@ more than one large one.
 Read what came with this brief before you open anything else. A project rule
 beats general good practice. Of a brief under `docs/prompts/`,
 `## Nice to haves` lists what was left out on purpose, and `## Run log` says
-what the clean-up kept. Where the project's `msg:cleaner` agent and this brief
-differ on what is not needed, the project's file wins.
+what the clean-up kept. Where msg's `msg:cleaner` agent and this brief
+differ on what is not needed, the agent's file wins.
 
 ## Step 2 — Read what is missing
 

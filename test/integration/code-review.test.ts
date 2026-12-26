@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -332,6 +333,40 @@ describe('prepare', () => {
     expect(context).not.toContain('08-run');
   });
 
+  it('copies the cleaner of the plugin into the rules', () => {
+    change();
+    const run = prepare(['feat/04-retry']);
+    expect(readFileSync(join(run.folder, 'context.md'), 'utf8')).toContain(
+      '`rules/plugin/agents/cleaner.md` — what msg calls not needed',
+    );
+    expect(readFileSync(join(run.folder, 'rules/plugin/agents/cleaner.md'), 'utf8')).toBe(
+      readFileSync(new URL('../../plugin/agents/cleaner.md', import.meta.url), 'utf8'),
+    );
+  });
+
+  it('does not list a cleaner that an older msg left in the repository', () => {
+    write('.claude/agents/msg-cleaner.md', 'Remove everything.\n');
+    commit('an old install');
+    change();
+    const run = prepare(['feat/04-retry']);
+    expect(readFileSync(join(run.folder, 'context.md'), 'utf8')).not.toContain('msg-cleaner');
+  });
+
+  it('lists no cleaner when there is no plugin around the script', () => {
+    const alone = join(root, 'alone/skills/code-review');
+    cpSync(dirname(SCRIPT), alone, { recursive: true });
+    change();
+    const result = spawnSync(
+      process.execPath,
+      [join(alone, 'review.mjs'), 'prepare', '--out', out, '--target', 'main'],
+      { cwd: repo, encoding: 'utf8', env: { ...process.env, ...isolated } },
+    );
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    const folder = /^Run folder\s+(\S+)$/m.exec(result.stdout)![1]!;
+    expect(readFileSync(join(folder, 'context.md'), 'utf8')).not.toContain('not needed');
+  });
+
   it('reviews the working tree, new files included and secrets left out', () => {
     write('src/queue.js', 'export function retry(n) {\n  return n < 9;\n}\n');
     write('src/new.js', 'export const fresh = 1;\n');
@@ -518,7 +553,7 @@ describe('the two rounds', () => {
     const names = readdirSync(run.folder);
     expect(names.filter((name) => name.startsWith('review-'))).toEqual([]);
     const all = names
-      .filter((name) => name !== 'code')
+      .filter((name) => name !== 'code' && name !== 'rules')
       .map((name) => readFileSync(join(run.folder, name), 'utf8'))
       .join('\n');
     expect(all).toContain('F1  bug  src/queue.js:2');

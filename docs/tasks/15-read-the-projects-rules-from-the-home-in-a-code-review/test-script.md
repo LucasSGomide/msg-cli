@@ -29,6 +29,13 @@ Run every step in one `bash` shell, in order.
 - [x] Review with no msg on the PATH: `mkdir "$T/nomsg"; for p in awk git node sh; do ln -s "$(command -v $p)" "$T/nomsg/$p"; done; (export PATH="$T/nomsg"; report "$T/shop")`. The report starts with **No msg project was found:**, and gives as the reason that msg is not on the PATH.
 - [x] Register the repository in a second home and review it: `msg init second --git-name Ada --git-email ada@work.example -y; mkdir -p "$MSG_HOMES/second/shop"; touch "$MSG_HOMES/second/shop/project.yml"; printf '{"projects":{"shop":{"path":"%s"}}}' "$T/shop" > "$MSG_HOMES/second/.msg-local.json"; report "$T/shop"`. The report starts with **No msg project was found:** and says that the repository is registered in two homes, as second/shop and work/shop.
 
+## 03 — Read the cleaner's rules from the plugin
+
+- [x] Run `cd "$REPO"; npm test -- test/integration/code-review.test.ts test/unit/plugin-shape.test.ts`. It exits 0 and every test passes.
+- [x] Prepare a review and look for the cleaner: `cd "$T/shop"; R=$(node "$REVIEW" prepare feat/04-retry --target main --check true --out "$T/out" | awk '/^Run folder/{print $3; exit}'); grep 'not needed' "$R/context.md"; cmp "$R/rules/plugin/agents/cleaner.md" "$REPO/plugin/agents/cleaner.md"; echo $?`. It prints `rules/plugin/agents/cleaner.md` with the label `what msg calls not needed`, then `0`.
+- [x] Leave an old installation's cleaner in the repository: `mkdir -p .claude/agents; echo 'Remove everything.' > .claude/agents/msg-cleaner.md; R=$(node "$REVIEW" prepare feat/04-retry --target main --check true --out "$T/out" | awk '/^Run folder/{print $3; exit}'); grep -c msg-cleaner "$R/context.md"; rm -rf .claude`. It prints `0`.
+- [x] Review with a copy of the skill that has no plugin around it: `mkdir -p "$T/lone/skills"; cp -R "$REPO/plugin/skills/code-review" "$T/lone/skills/"; node "$T/lone/skills/code-review/review.mjs" prepare feat/04-retry --target main --check true --out "$T/out" > "$T/lone.txt"; echo $?; grep -c 'not needed' "$(awk '/^Run folder/{print $3; exit}' "$T/lone.txt")/context.md"`. It prints `0`, then `0`.
+
 ## Teardown
 
 - [x] Run `cd /; rm -rf "$T"`. It exits 0 and the folder is gone.

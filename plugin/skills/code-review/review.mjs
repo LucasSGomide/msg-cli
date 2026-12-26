@@ -966,15 +966,16 @@ function gatherRules(repo, code, project, folder, files, branches) {
     /** @type {string} */ from,
     /** @type {string} */ path,
     /** @type {string} */ what,
+    /** @type {string} */ as = path,
   ) => {
     const source = join(from, path);
     if (looksSecret(path) || !statSync(source, { throwIfNoEntry: false })?.isFile()) return;
-    const target = join(folder, 'rules', path);
+    const target = join(folder, 'rules', as);
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(source, target);
-    rules.push([`rules/${path}`, what]);
+    rules.push([`rules/${as}`, what]);
   };
-  // Instructions and agents are often ignored by git, so a commit lacks them.
+  // Instructions are often ignored by git, so a commit lacks them.
   // Then the user's own copy is the one that holds.
   const add = (/** @type {string} */ path, /** @type {string} */ what) => {
     if (existsSync(join(code, path))) rules.push([`code/${path}`, what]);
@@ -1025,12 +1026,8 @@ function gatherRules(repo, code, project, folder, files, branches) {
       }
     }
   }
-  for (const [home, extension] of [
-    ['.claude', 'md'],
-    ['.codex', 'toml'],
-  ]) {
-    add(join(home, 'agents', `msg-cleaner.${extension}`), 'what the project calls not needed');
-  }
+  const plugin = join(dirname(fileURLToPath(import.meta.url)), '../..');
+  copy(plugin, 'agents/cleaner.md', 'what msg calls not needed', 'plugin/agents/cleaner.md');
   if (!manifest) {
     const config =
       /^(CONTRIBUTING.*|\.editorconfig|\.?(eslint|prettier|oxlint|stylelint)(rc)?(\..+)?|biome\.jsonc?|ruff\.toml|\.golangci\.ya?ml|\.rubocop\.yml)$/i;

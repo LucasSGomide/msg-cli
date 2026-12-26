@@ -101,11 +101,8 @@ describe('the plugin', () => {
     const old = new RegExp(`msg-(${names.join('|')})`, 'g');
     for (const file of files) {
       let text = readFileSync(file, 'utf8');
-      // The marker is how the script knows the comments it already posted, and the
-      // cleaner's rules are read from the file an older msg wrote into the repository.
-      if (file.endsWith('/review.mjs')) {
-        text = text.replaceAll('<!-- msg-', '').replaceAll('msg-cleaner.${extension}', '');
-      }
+      // The marker is how the script knows the comments it already posted.
+      if (file.endsWith('/review.mjs')) text = text.replaceAll('<!-- msg-', '');
       expect(text.match(old) ?? [], file).toEqual([]);
     }
   });

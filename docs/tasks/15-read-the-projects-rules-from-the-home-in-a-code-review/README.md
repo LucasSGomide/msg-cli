@@ -8,5 +8,5 @@ Sliced by what the review script reads and what it says. The first task moves ev
 |---|---|---|---|---|---|
 | [01](01-read-the-manifest-and-the-planning-files-from-the-project-folder.md) | Read the manifest and the planning files from the project folder | back-end | — | 10/10 | done |
 | [02](02-say-in-the-report-that-no-msg-project-was-found.md) | Say in the report that no msg project was found | back-end | 01 | 5/5 | done |
-| [03](03-read-the-cleaners-rules-from-the-plugin.md) | Read the cleaner's rules from the plugin | back-end | 02 | 0/5 | not-started |
+| [03](03-read-the-cleaners-rules-from-the-plugin.md) | Read the cleaner's rules from the plugin | back-end | 02 | 5/5 | done |
 | [04](04-the-review-skills-and-the-readme-say-where-the-rules-are-read.md) | The review skills and the README say where the rules are read | back-end | 03 | 0/4 | not-started |

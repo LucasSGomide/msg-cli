@@ -26,11 +26,11 @@ It is its own slice because it stands apart from the project folder: the file co
 
 ## Acceptance criteria
 
-- [ ] `(integration)` after `prepare`, the run folder holds `rules/plugin/agents/cleaner.md` with the text of `plugin/agents/cleaner.md`, and `context.md` lists it with the label `what msg calls not needed`
-- [ ] `(integration)` a `.claude/agents/msg-cleaner.md` in the repository under review is not listed among the rules
-- [ ] `(integration)` `prepare` run from a copy of the `code-review` folder alone, with no plugin around it, succeeds and lists no such rule
-- [ ] `(read)` the loop over the `.claude` and `.codex` agent files is gone, and `review.mjs` names `msg-cleaner` nowhere
-- [ ] `(read)` `reviewer-brief.md` no longer calls the `msg:cleaner` agent's file the project's
+- [x] `(integration)` after `prepare`, the run folder holds `rules/plugin/agents/cleaner.md` with the text of `plugin/agents/cleaner.md`, and `context.md` lists it with the label `what msg calls not needed`
+- [x] `(integration)` a `.claude/agents/msg-cleaner.md` in the repository under review is not listed among the rules
+- [x] `(integration)` `prepare` run from a copy of the `code-review` folder alone, with no plugin around it, succeeds and lists no such rule
+- [x] `(read)` the loop over the `.claude` and `.codex` agent files is gone, and `review.mjs` names `msg-cleaner` nowhere
+- [x] `(read)` `reviewer-brief.md` no longer calls the `msg:cleaner` agent's file the project's
 
 ## References
 
