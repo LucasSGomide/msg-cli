@@ -27,14 +27,14 @@ It also changes one line the engine writes into a document. The index of task br
 
 ## Acceptance criteria
 
-- [ ] `(integration)` `msg sync --check` on a project with a stale table exits `1` and its last line on standard error ends ``Run `msg sync`.``
-- [ ] `(unit)` a leftover `01-old.md` in the roadmap folder is reported as a problem that names `01-old/README.md` and no `msg migrate-roadmap`
-- [ ] `(integration)` with the roadmap folder missing, the engine exits `2` with `error: docs/roadmap/ does not exist — create the folder or correct structure.roadmap in project.yml`
-- [ ] `(unit)` `noBreakdownLine()` returns ``_No breakdown is open. Create one with `/msg:roadmap-task-breakdown NN`._`` and a newline
-- [ ] `(unit)` a tasks index with no open breakdown that holds the line in older words is rewritten to the engine's line with the rest of the text unchanged, and one that already holds it is returned unchanged
-- [ ] `(integration)` a project that `msg add-repo` just created passes `msg sync --check`
-- [ ] `(read)` no line of `templates/scripts/roadmap-sync.mjs` names `make roadmap-sync`, `make roadmap-check`, `msg migrate-roadmap`, `npx @lucas-gomide/msg-cli`, `msg init` or `node scripts/roadmap-sync.mjs`
-- [ ] `(read)` the golden files changed only in the strings this task changes
+- [x] `(integration)` `msg sync --check` on a project with a stale table exits `1` and its last line on standard error ends ``Run `msg sync`.``
+- [x] `(unit)` a leftover `01-old.md` in the roadmap folder is reported as a problem that names `01-old/README.md` and no `msg migrate-roadmap`
+- [x] `(integration)` with the roadmap folder missing, the engine exits `2` with `error: docs/roadmap/ does not exist — create the folder or correct structure.roadmap in project.yml`
+- [x] `(unit)` `noBreakdownLine()` returns ``_No breakdown is open. Create one with `/msg:roadmap-task-breakdown NN`._`` and a newline
+- [x] `(unit)` a tasks index with no open breakdown that holds the line in older words is rewritten to the engine's line with the rest of the text unchanged, and one that already holds it is returned unchanged
+- [x] `(integration)` a project that `msg add-repo` just created passes `msg sync --check`
+- [x] `(read)` no line of `templates/scripts/roadmap-sync.mjs` names `make roadmap-sync`, `make roadmap-check`, `msg migrate-roadmap`, `npx @lucas-gomide/msg-cli`, `msg init` or `node scripts/roadmap-sync.mjs`
+- [x] `(read)` the golden files changed only in the strings this task changes
 
 ## References
 

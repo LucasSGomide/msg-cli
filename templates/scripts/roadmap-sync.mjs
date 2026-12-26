@@ -22,14 +22,13 @@
  * What it never does: tick a checkbox, edit a task file, delete a task folder, or
  * touch hand-written prose. Those are judgement calls and belong to the skill.
  *
- * Paths come from `project.yml` at the repo root, so this file is the same in every
- * project that installs it. `msg init` writes that file.
+ * It works on a project folder in a home, and reads every path from the
+ * `project.yml` at that folder's root.
  *
- *     node scripts/roadmap-sync.mjs            # write
- *     node scripts/roadmap-sync.mjs --check    # verify freshness, exit 1 on drift
+ *     msg sync            # write
+ *     msg sync --check    # verify freshness, exit 1 on drift
  *
- * Vendored on purpose: the project owns its copy, so an upstream change cannot
- * silently alter how these tables render. Zero non-builtin imports, by rule.
+ * Zero non-builtin imports, by rule.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -52,8 +51,8 @@ const DEFAULT_STRUCTURE = {
   ditched: 'docs/ditched/',
 };
 
-const SYNC_COMMAND = 'make roadmap-sync';
-const BREAKDOWN_SKILL = '/msg-roadmap-task-breakdown';
+const SYNC_COMMAND = 'msg sync';
+const BREAKDOWN_SKILL = '/msg:roadmap-task-breakdown';
 
 // A breakdown is retired only when its roadmap item's header records that the
 // branch shipped — `Landed:` under GitButler, `Merged:` on plain git. Two
@@ -134,7 +133,7 @@ export function findRoot(start) {
  * A deliberately tiny YAML subset: scalars, one level of nesting, flow lists.
  *
  * project.yml is a manifest, not a program. Supporting the whole language would
- * mean a dependency, and the schema `msg init` writes never needs one.
+ * mean a dependency, and the schema `msg add-repo` writes never needs one.
  *
  * Returns Maps rather than objects because integer-like object keys reorder in
  * JS, and the areas block is rendered back out in the order it was written.
@@ -372,9 +371,9 @@ export function taskStatus(task) {
  *
  * Two things that used to be impossible are now just problems, not crashes:
  * a numbered folder with no `README.md`, and a leftover single file
- * `docs/roadmap/NN-slug.md` from before the folder layout. The second one names
- * the command that fixes it. Staying silent about either is how a repository
- * ends up half migrated.
+ * `docs/roadmap/NN-slug.md` from before the folder layout. The second one says
+ * where to move it. Staying silent about either is how a repository ends up half
+ * migrated.
  *
  * @param {Config} cfg
  * @param {string[]} problems
@@ -423,11 +422,11 @@ export function loadRoadmap(cfg, problems) {
   }
 
   // A file `docs/roadmap/NN-slug.md` is the old layout. Do not try to parse it
-  // and do not ignore it — tell the user the exact command that moves it.
+  // and do not ignore it — tell the user where it has to move.
   for (const name of listSorted(cfg.roadmap, isNumberedDoc)) {
     const slug = name.replace(/\.md$/, '');
     problems.push(
-      `${roadmapRel}/${name}: a roadmap item is a folder now — run \`msg migrate-roadmap\` to move it to ${slug}/README.md`,
+      `${roadmapRel}/${name}: a roadmap item is a folder now — move it to ${slug}/README.md`,
     );
   }
 
@@ -596,7 +595,7 @@ export function validate(cfg, items, problems) {
 
 /**
  * Every path named in project.yml must exist. That is the drift that happens.
- * Folded in here so `make roadmap-check` is the single gate.
+ * Folded in here so `msg sync --check` is the single gate.
  *
  * @param {Config} cfg
  * @param {string[]} problems
@@ -807,8 +806,7 @@ export function compressNumbers(numbers) {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
-// Matched by its opening words: the README that `msg init` writes names the skill
-// in other words than `noBreakdownLine` does.
+// Matched by its opening words, so that a line in older words is found too.
 const NO_BREAKDOWN_RE = /^_No breakdown is open\.[^\n]*/m;
 
 /** @returns {string} */
@@ -836,7 +834,7 @@ export function tasksReadme(cfg, items, current) {
   // An em dash for "none", the same convention the tables use. Without it an
   // empty list renders `Items  are \`done\`` — a double space in every freshly
   // scaffolded project, and the reason the seeded README would fail its own
-  // first `make roadmap-check`.
+  // first `msg sync --check`.
   const done =
     compressNumbers(byNumber.filter((i) => i.status === 'done').map((i) => i.number)) || DASH;
   // No /g: first occurrence only. Function replacement keeps `$` in `done` literal.
@@ -853,7 +851,7 @@ export function tasksReadme(cfg, items, current) {
     return replaceFirstTable(text, table, `${cfg.rel(cfg.tasks)}/README.md`);
   }
   const match = TABLE_RE.exec(text);
-  if (!match) return text;
+  if (!match) return text.replace(NO_BREAKDOWN_RE, () => noBreakdownLine().replace(/\n$/, ''));
   return text.slice(0, match.index) + noBreakdownLine() + text.slice(match.index + match[0].length);
 }
 
@@ -887,7 +885,7 @@ export function run(cfg, check) {
 
   try {
     if (!existsSync(cfg.roadmap) || !statSync(cfg.roadmap).isDirectory()) {
-      err.push(`error: ${cfg.rel(cfg.roadmap)}/ does not exist — run \`npx @lucas-gomide/msg-cli init\` first`);
+      err.push(`error: ${cfg.rel(cfg.roadmap)}/ does not exist — create the folder or correct structure.roadmap in project.yml`);
       return { code: 2, out, err };
     }
 
@@ -995,7 +993,8 @@ export function main(argv, startDir) {
 // inlines this module into its own entry point. There `import.meta.url` and
 // `argv[1]` are the same file, so the URL comparison alone is true and the
 // engine would hijack every CLI invocation. Only a file still named
-// roadmap-sync.mjs — what `msg init` vendors — is allowed to self-execute.
+// roadmap-sync.mjs is allowed to self-execute: the golden tests still run it as
+// a script.
 const entry = process.argv[1];
 const isVendoredScript = import.meta.url.endsWith('/roadmap-sync.mjs');
 if (isVendoredScript && entry !== undefined && import.meta.url === pathToFileURL(entry).href) {

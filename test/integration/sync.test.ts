@@ -117,9 +117,13 @@ describe('msg sync', () => {
     expect(await msg(repo, 'sync', '--check')).toEqual({
       code: 1,
       out: STALE,
-      err: '\n1 file(s) stale, 0 problem(s). Run `make roadmap-sync`.\n',
+      err: '\n1 file(s) stale, 0 problem(s). Run `msg sync`.\n',
     });
     expect(snapshot(project)).toEqual(before);
+  });
+
+  it('passes --check on a project add-repo just created', async () => {
+    expect(await msg(repo, 'sync', '--check')).toEqual(UP_TO_DATE);
   });
 
   it('reports a rule doc that does not exist', async () => {
@@ -174,7 +178,7 @@ describe('msg sync', () => {
     expect(await msg(repo, 'sync')).toEqual({
       code: 2,
       out: '',
-      err: 'error: docs/roadmap/ does not exist — run `npx @lucas-gomide/msg-cli init` first\n',
+      err: 'error: docs/roadmap/ does not exist — create the folder or correct structure.roadmap in project.yml\n',
     });
   });
 

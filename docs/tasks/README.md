@@ -12,4 +12,4 @@ item's header carries `Landed:` or `Merged:`. Items 01–09 are `done`.
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [10](10-make-the-engine-name-the-cli/) | Make the engine name the CLI | 2 | 0/2 | not-started |
+| [10](10-make-the-engine-name-the-cli/) | Make the engine name the CLI | 2 | 1/2 | in-progress |

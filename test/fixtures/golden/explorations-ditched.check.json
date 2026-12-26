@@ -1,7 +1,7 @@
 {
   "code": 1,
   "stdout": "  stale   docs/explorations/README.md\n  stale   docs/ditched/README.md\n",
-  "stderr": "\n2 file(s) stale, 0 problem(s). Run `make roadmap-sync`.\n",
+  "stderr": "\n2 file(s) stale, 0 problem(s). Run `msg sync`.\n",
   "tree": {
     "docs/ditched/01-old.md": "# 01 — An old idea\n\n**Ditched:** 2026-01-15\n\n## Why not\n\n- Superseded by 02.\n",
     "docs/ditched/02-tie.md": "# 02 — A tie\n\n**Ditched:** 2026-03-01\n\n## Why not\n\n- Too costly.\n",

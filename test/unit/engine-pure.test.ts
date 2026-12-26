@@ -14,6 +14,7 @@ const {
   firstBullet,
   loadConfig,
   loadRoadmap,
+  noBreakdownLine,
   parseDeps,
   parseHeader,
   parseSimpleYaml,
@@ -23,6 +24,7 @@ const {
   sectionOf,
   sortQueue,
   splitLines,
+  tasksReadme,
   taskStatus,
 } = engine as Record<string, any>;
 
@@ -182,6 +184,31 @@ describe('sortQueue', () => {
   });
 });
 
+describe('noBreakdownLine', () => {
+  it('names the skill that creates a breakdown', () => {
+    expect(noBreakdownLine()).toBe(
+      '_No breakdown is open. Create one with `/msg:roadmap-task-breakdown NN`._\n',
+    );
+  });
+});
+
+describe('tasksReadme with no open breakdown', () => {
+  const index = (line: string) =>
+    `# Task breakdowns\n\nItems — are \`done\`.\n\n${line}\n\nAfter.\n`;
+  const current = index(
+    '_No breakdown is open. Create one with `/msg:roadmap-task-breakdown NN`._',
+  );
+
+  it('rewrites the line in older words and leaves the current one alone', () => {
+    const old = index(
+      '_No breakdown is open. Create one with the `msg-roadmap-task-breakdown` skill._',
+    );
+
+    expect(tasksReadme({}, new Map(), old)).toBe(current);
+    expect(tasksReadme({}, new Map(), current)).toBe(current);
+  });
+});
+
 describe('firstBullet', () => {
   it('returns the first bullet under the heading', () => {
     expect(firstBullet('## Why not\n\n- because\n- and also\n', '## Why not')).toBe('because');
@@ -313,7 +340,7 @@ describe('loadRoadmap folder shape', () => {
     );
   });
 
-  it('reports a leftover single-file item and names `msg migrate-roadmap`', () => {
+  it('reports a leftover single-file item and names where to move it', () => {
     const dir = project();
     writeFileSync(
       join(dir, 'docs', 'roadmap', '01-old.md'),
@@ -326,7 +353,7 @@ describe('loadRoadmap folder shape', () => {
     expect(items.size).toBe(0);
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain('docs/roadmap/01-old.md');
-    expect(problems[0]).toContain('msg migrate-roadmap');
+    expect(problems[0]).not.toContain('msg migrate-roadmap');
     expect(problems[0]).toContain('01-old/README.md');
   });
 

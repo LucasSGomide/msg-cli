@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [10](10-make-the-engine-name-the-cli/README.md) | Make the engine name the CLI | 2 | — | not-started |
+| [10](10-make-the-engine-name-the-cli/README.md) | Make the engine name the CLI | 2 | — | in-progress |
 
 ## Blocked
 

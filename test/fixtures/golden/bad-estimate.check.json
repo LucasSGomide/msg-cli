@@ -1,7 +1,7 @@
 {
   "code": 1,
   "stdout": "  problem roadmap 01: estimate 'soon' is not a number\n  stale   docs/roadmap/README.md\n",
-  "stderr": "\n1 file(s) stale, 1 problem(s). Run `make roadmap-sync`.\n",
+  "stderr": "\n1 file(s) stale, 1 problem(s). Run `msg sync`.\n",
   "tree": {
     "docs/roadmap/01-vague/README.md": "# 01 — Vague\n\n**Depends on:** — · **Estimate:** soon · **Status:** not-started\n\n## Context\n\n- Something worth doing.\n",
     "docs/roadmap/02-sized/README.md": "# 02 — Sized\n\n**Depends on:** — · **Estimate:** 3 · **Status:** not-started\n\n## Context\n\n- Something worth doing.\n",
