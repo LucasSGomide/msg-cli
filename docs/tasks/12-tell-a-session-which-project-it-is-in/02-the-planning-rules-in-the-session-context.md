@@ -26,13 +26,13 @@ The command appends this text unless it is asked for the short form. The whole o
 
 ## Acceptance criteria
 
-- [ ] `(integration)` `msg context` ends with the planning rules, after the commands, and `msg context --short` prints the same text without them
-- [ ] `(integration)` for a project created with every area, the whole output of `msg context` is under 10,000 characters
-- [ ] `(unit)` the planning rules name `msg sync`, `msg status`, `/msg:pre-roadmap`, `/msg:roadmap-plan-item`, `**Merged:**` and `**Landed:**`, and hold no `make roadmap-`, no `CLAUDE.md`, no `.claude/`, no `{{` and no `msg-roadmap:` marker
-- [ ] `(integration)` the packed tarball lists `templates/project/session-context.md` and no `claude-block.md`
-- [ ] `(read)` the text says each of the nine rules of the Technical details, and names no installer, no gate that stops a merge and no hook that stamps a marker
-- [ ] `(read)` `templates/project/claude-block.md` is gone, and no second copy of its text is left in `templates/`
-- [ ] `(read)` the usage text and the README say that `msg context` ends with the planning rules and that `--short` leaves them out
+- [x] `(integration)` `msg context` ends with the planning rules, after the commands, and `msg context --short` prints the same text without them
+- [x] `(integration)` for a project created with every area, the whole output of `msg context` is under 10,000 characters
+- [x] `(unit)` the planning rules name `msg sync`, `msg status`, `/msg:pre-roadmap`, `/msg:roadmap-plan-item`, `**Merged:**` and `**Landed:**`, and hold no `make roadmap-`, no `CLAUDE.md`, no `.claude/`, no `{{` and no `msg-roadmap:` marker
+- [x] `(integration)` the packed tarball lists `templates/project/session-context.md` and no `claude-block.md`
+- [x] `(read)` the text says each of the nine rules of the Technical details, and names no installer, no gate that stops a merge and no hook that stamps a marker
+- [x] `(read)` `templates/project/claude-block.md` is gone, and no second copy of its text is left in `templates/`
+- [x] `(read)` the usage text and the README say that `msg context` ends with the planning rules and that `--short` leaves them out
 
 ## References
 

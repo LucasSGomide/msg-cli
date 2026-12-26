@@ -61,10 +61,11 @@ describe('the published tarball', () => {
       'ditched-README.md',
       'tasks-README.md',
       'rule-doc.md',
-      'claude-block.md',
+      'session-context.md',
     ]) {
       expect(entries).toContain(`templates/project/${name}`);
     }
+    expect(entries).not.toContain('templates/project/claude-block.md');
   });
 
   it('ships every hook the scaffolder installs', () => {

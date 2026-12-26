@@ -6,7 +6,7 @@ derived table honest.
 
 This version installs nothing into a repository. The skills, agents and hooks are
 the plugin in `plugin/`, stored as Claude Code loads them. `templates/` holds what
-`msg add-repo` writes and the engine.
+`msg add-repo` writes, the engine and the planning rules `msg context` prints.
 `0.2.0` is the last version whose `init` writes into a repository.
 
 ## Commands
@@ -51,7 +51,7 @@ it defaults to the current folder.
 project you are in; the full paths of its folder, its home and its code
 repository; where the manifest, the planning folders, the requirements file,
 `docs/prompts/` and each area's rule doc are; and the commands that work on the
-project. `--short` is accepted and changes nothing yet.
+project. It ends with the planning rules; `--short` leaves them out.
 
 `msg sync [--check] [--root <dir>]` recomputes the tables and derived statuses of
 the current project's planning docs, as described under [Projects](#projects).
@@ -428,7 +428,8 @@ npm run build
 ```
 
 The skills, agents and hooks are the plugin in `plugin/`, stored as Claude Code
-loads them. `templates/` holds what `msg add-repo` writes and the engine. The
+loads them. `templates/` holds what `msg add-repo` writes, the engine and the
+planning rules `msg context` prints. The
 payload in `templates/` ships byte-identical — it is never bundled or formatted.
 `templates/scripts/roadmap-sync.mjs` is hand-written with zero
 non-builtin imports, enforced by a test.

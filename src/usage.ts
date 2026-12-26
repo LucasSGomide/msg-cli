@@ -14,7 +14,8 @@ Usage
   msg context [--short] [--root <dir>]
                                 print, as Markdown, the name of that project, where it,
                                 its home and its repository are, where each planning
-                                doc is, and the commands that work on it
+                                doc is, and the commands that work on it; it ends with
+                                the planning rules, which --short leaves out
   msg sync [--check] [--root <dir>]
                                 recompute the tables and statuses of that project;
                                 --check only reports what is stale, writing nothing

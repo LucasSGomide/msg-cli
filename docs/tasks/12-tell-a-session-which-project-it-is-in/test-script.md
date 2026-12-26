@@ -21,6 +21,20 @@ Run every step from the repository's root, in one shell. No step starts Claude C
 - [x] `node $M --help` lists `msg context [--short] [--root <dir>]` and says what it prints
 - [x] `npm test` exits 0 and every test passes
 
+## 02 — The planning rules, rewritten, end the context
+
+The steps reuse the home `work`, the repository `$T/shop` and `$M` of section 01.
+
+- [x] `(cd $T/shop && node $M context >$T/full && node $M context --short >$T/short)` exits 0, and `head -n $(wc -l < $T/short) $T/full | diff - $T/short` exits 0 and prints nothing
+- [x] `grep -c '^## Planning rules' $T/full $T/short` prints `1` for `full` and `0` for `short`
+- [x] `tail -n +$(($(wc -l < $T/short)+1)) $T/full` prints the planning rules: the project folder and `project.yml`, requirements before an item, permanent numbers, only the engine writing tables with `msg sync`, commits in the home, a branch before the first code edit, accepting a task, `msg status` in place of a merge gate, and retiring a breakdown on a `**Merged:**` or `**Landed:**` line
+- [x] `grep -cE 'make roadmap-|CLAUDE\.md|\.claude/|\{\{|msg-roadmap:' $T/full` prints `0`
+- [x] `git init -q $T/everything && git -C $T/everything config user.email ada@work.example && (cd $T/homes/work && node $M add-repo $T/everything --new --shape both --auth -y)` exits 0
+- [x] `(cd $T/everything && node $M context) | grep -c '^- Rules for '` prints `7`, and `(cd $T/everything && node $M context) | wc -c` prints a number under `10000`
+- [x] `node $M --help` says under `msg context` that it ends with the planning rules, which `--short` leaves out
+- [x] `npm pack --dry-run 2>&1 | grep -E 'session-context|claude-block'` prints one line, for `templates/project/session-context.md`
+- [x] `npm test` exits 0 and every test passes
+
 ## Teardown
 
 - [x] `rm -rf "$T"` exits 0, and `ls "$T"` then fails because the folder is gone

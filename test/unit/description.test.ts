@@ -97,22 +97,17 @@ describe('describeScaffold', () => {
   });
 });
 
-describe('the CLAUDE.md block and the requirements step', () => {
-  const block = readProjectTemplate('claude-block.md');
+describe('the planning rules and the requirements step', () => {
+  const rules = readProjectTemplate('session-context.md');
 
   it('names docs/requirements.md', () => {
-    expect(block).toContain('docs/requirements.md');
+    expect(rules).toContain('docs/requirements.md');
   });
 
   it('states that pre-roadmap runs before plan-item', () => {
-    expect(block).toContain('/msg-pre-roadmap');
-    expect(block).toContain('/msg-roadmap-plan-item');
-    expect(block.indexOf('/msg-pre-roadmap')).toBeLessThan(block.indexOf('/msg-roadmap-plan-item'));
-    expect(block).toMatch(/before/);
-  });
-
-  it('still opens and closes with its markers', () => {
-    expect(block.trimStart().startsWith('<!-- msg-roadmap:start -->')).toBe(true);
-    expect(block.trimEnd().endsWith('<!-- msg-roadmap:end -->')).toBe(true);
+    expect(rules).toContain('/msg:pre-roadmap');
+    expect(rules).toContain('/msg:roadmap-plan-item');
+    expect(rules.indexOf('/msg:pre-roadmap')).toBeLessThan(rules.indexOf('/msg:roadmap-plan-item'));
+    expect(rules).toMatch(/before/);
   });
 });

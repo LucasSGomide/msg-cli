@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { loadConfig } from '../../templates/scripts/roadmap-sync.mjs';
 import { findCurrentHome } from '../core/homes';
 import { mainRepository, readLocal, withProject, type Project } from '../core/projects';
+import { readProjectTemplate } from '../core/templates';
 
 export interface ContextOptions {
   readonly short?: boolean;
@@ -14,7 +15,7 @@ export interface ContextResult {
   readonly err: string[];
 }
 
-export function context(root: string, _options: ContextOptions): ContextResult {
+export function context(root: string, options: ContextOptions): ContextResult {
   return withProject(root, (project) => ({
     code: 0,
     out: [
@@ -34,6 +35,7 @@ export function context(root: string, _options: ContextOptions): ContextResult {
       '- `msg sync --check`: report what is stale, writing nothing',
       '- `msg status`: list what is half done',
       '- `msg where`: print the project folder',
+      ...(options.short ? [] : ['', readProjectTemplate('session-context.md').trimEnd()]),
     ],
     err: [],
   }));

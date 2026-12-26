@@ -127,11 +127,22 @@ describe('the README and msg-autopilot', () => {
   });
 });
 
-describe('the project instructions block', () => {
-  const block = readProjectTemplate('claude-block.md');
+describe('the planning rules msg context prints', () => {
+  const rules = readProjectTemplate('session-context.md');
 
-  it('says msg-autopilot exists and runs in the main session', () => {
-    expect(block).toContain('`/msg-autopilot`');
-    expect(block).toContain('main session, never inside a sub-agent');
+  it('names the commands, skills and marker lines of the rules, and nothing of the old block', () => {
+    for (const word of [
+      'msg sync',
+      'msg status',
+      '/msg:pre-roadmap',
+      '/msg:roadmap-plan-item',
+      '**Merged:**',
+      '**Landed:**',
+    ]) {
+      expect(rules).toContain(word);
+    }
+    for (const word of ['make roadmap-', 'CLAUDE.md', '.claude/', '{{', 'msg-roadmap:']) {
+      expect(rules).not.toContain(word);
+    }
   });
 });

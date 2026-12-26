@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from '../../src/cli';
+import { AREA_SLUGS } from '../../src/core/areas';
+import { readProjectTemplate } from '../../src/core/templates';
 
 const EMAIL = 'ada@work.example';
 
@@ -131,6 +133,28 @@ describe('msg context', () => {
         '',
       ].join('\n'),
     );
+  });
+
+  it('ends with the planning rules, after the commands, unless --short is given', async () => {
+    const full = await msg(repo, 'context');
+    const short = await msg(repo, 'context', '--short');
+
+    expect(short.out.endsWith('- `msg where`: print the project folder\n')).toBe(true);
+    expect(full.out).toBe(`${short.out}\n${readProjectTemplate('session-context.md')}`);
+  });
+
+  it('stays under 10,000 characters for a project with every area', async () => {
+    const full = join(root, 'code', 'full');
+    mkdirSync(full);
+    git(full, 'init', '--quiet');
+    git(full, 'config', 'user.email', EMAIL);
+    await msg(home, 'add-repo', full, '--new', '--shape', 'both', '--auth', '-y');
+
+    const { out } = await msg(full, 'context');
+
+    expect(out.match(/^- Rules for /gm)).toHaveLength(AREA_SLUGS.length);
+    expect(out).toContain(readProjectTemplate('session-context.md'));
+    expect(out.length).toBeLessThan(10_000);
   });
 
   it.each([
