@@ -9,25 +9,32 @@ The roadmap README is the source of truth for what to pick up next. It is only
 true if it was regenerated after the last change — so this skill runs after any
 change under the docs tree.
 
-**`scripts/roadmap-sync.mjs` does the computing. Do not do it by hand.** Counting
+**`msg sync` does the computing. Do not do it by hand.** Counting
 checkboxes, deriving statuses, sorting sections and rewriting five kinds of table
-are deterministic. Your job is the three things the script deliberately refuses to
-do: tick a checkbox, write `## As built`, and update the hand-written prose.
+are deterministic. Your job is the three things `msg sync` deliberately refuses
+to do: tick a checkbox, write `## As built`, and update the hand-written prose.
 
-**Read `project.yml` first** — it names the folders. No `project.yml` means stop
-and tell the user to run `npx @lucas-gomide/msg-cli init`.
+**Find the project folder first.** The planning documents are in a home, a git
+repository of the user's own, and not in the code repository. The session
+context names the project folder on its `Project folder:` line. When the context
+does not hold it, run `msg where`, which prints it. When `msg where` refuses,
+stop, repeat its error line and write nothing.
+
+`project.yml` and every planning path this skill names are inside the project
+folder. "The repository" means the code repository, where code, a `package.json`
+or a served API description is read.
+
+**Then read `project.yml`** — it names the folders. If the project folder has no
+`project.yml`, stop and say so.
 
 ```
-make roadmap-sync     # write
-make roadmap-check    # verify freshness — put it in whatever gate the project runs
+msg sync            # write
+msg sync --check    # report what is stale, without writing
 ```
 
-Those two targets are what `msg init` writes, and they are not configurable —
-the engine is vendored per project, so there is nothing for a manifest entry to
-vary. `roadmap-check` also fails on a path in `project.yml` that points at
-nothing, which is why there is no separate project-check target.
+`msg sync --check` also fails on a path in `project.yml` that points at nothing.
 
-## What the script derives
+## What `msg sync` derives
 
 | From                                    | To                                                             |
 | --------------------------------------- | -------------------------------------------------------------- |
@@ -46,7 +53,7 @@ decision, not a count.
 
 ## Flow
 
-1. **Run `make roadmap-sync`.** Read its output — every line is `status`, `wrote`,
+1. **Run `msg sync`.** Read its output — every line is `status`, `wrote`,
    `problem` or `retire`.
 2. **Handle each `problem` line.** They are real inconsistencies, not noise:
    - _depends on NN, which does not exist_ — a typo or a retired number. Fix the
@@ -60,7 +67,7 @@ decision, not a count.
      the box is a forgotten tick (tick it, if the work is really done). Never
      tick a box for absent work.
    - _estimate is not a number_ / _no metadata header_ — fix the doc.
-3. **Retire every breakdown the script lists under `retire`.**
+3. **Retire every breakdown `msg sync` lists under `retire`.**
 4. **Re-run** until it reports no problems.
 5. **Refresh the prose above the roadmap table** — see below. This is the part
    only you can do.
@@ -72,7 +79,7 @@ from is wrong.
 ## Ticking checkboxes is not this skill's job
 
 Acceptance criteria are ticked by whoever did the work, as part of doing it. They
-know what they proved; a counting script does not. This skill runs **after** that
+know what they proved; `msg sync` does not. This skill runs **after** that
 and only reads what is already ticked.
 
 If asked to sync and criteria are visibly satisfied but unticked, say so and stop.
@@ -94,24 +101,20 @@ step of landing the branch:
 They are one signal in two spellings; the value is a free-text note (a date, a PR
 link). Add it to the header line alongside `**Status:**`, `·`-separated. Nothing
 else — not a ticked criterion, not a status flip — ever retires a folder. Until
-the marker is there, `make roadmap-sync` and `make roadmap-check` treat a
+the marker is there, `msg sync` and `msg sync --check` treat a
 present, fully-ticked breakdown as valid, not stale.
 
-The `retire-breakdown-post.sh` hook that `msg init` installs usually writes the
-marker for you: when this session runs `but land <branch>` or `git merge <branch>`
-and the branch name carries the item number (`feat/04-…`), it stamps `Landed:` /
-`Merged:` on that `done` item. It is a convenience, not the source of truth —
-add the marker by hand whenever the hook did not (a branch without the number, a
-land from a terminal).
+**The user writes the marker by hand**, after the item's branch was merged in
+the code repository, and then runs `msg sync`.
 
-Once the marker is present, `make roadmap-sync` lists the folder under `retire`.
-Then:
+Once the marker is present, `msg sync` lists the folder under `retire`. Then:
 
 1. Read the task files. Add or extend `## As built` on the roadmap doc, **above
    `## Blockers:`** when one exists. Bullets only.
-2. Delete the task folder, using whatever version-control command the project
-   uses. The skills do not assume one.
+2. Delete the task folder.
 3. Re-run the sync — the tables and the "Items … are `done`" line fix themselves.
+4. Commit in the home, the deleted folder included, as "Commit what you wrote"
+   below says.
 
 **`## As built` is what the breakdown learned that the plan did not** — a decision
 that came out differently, a constraint nobody saw, a test that had to be shaped a
@@ -129,7 +132,7 @@ still in review.
 
 ## The prose above the table
 
-The paragraphs above `## Ready` are hand-written and the script never touches
+The paragraphs above `## Ready` are hand-written and `msg sync` never touches
 them. They carry what the table cannot: **why** the next item is next. The table
 sorts by estimate, and estimate is not priority.
 
@@ -147,8 +150,35 @@ that lives.
 
 ## Rules
 
-- The script is the only thing that writes a table. You write prose and
+- `msg sync` is the only thing that writes a table. You write prose and
   `## As built`.
 - Never tick, untick, or edit an acceptance criterion.
 - Never renumber anything. Numbers are permanent IDs in every folder.
 - The check failing is drift, never a reason to edit the expected output.
+
+## Commit what you wrote
+
+End by committing, in the home, the documents this skill wrote.
+
+- **When the caller said the run is unattended, do not commit.** The caller
+  does.
+- **Commit on the branch the home is on.** Never push, and never create a branch
+  there.
+- **Stage only the paths this skill wrote**: the roadmap documents it edited,
+  the task folder it deleted, and the tables and statuses `msg sync` rewrote.
+  Never stage a file it did not write. Name the paths in both
+  commands, so other changes in the home stay as they are, staged ones included:
+
+  ```sh
+  git -C "<project folder>" add -- <paths>
+  git -C "<project folder>" commit -m "<type>: summary" -- <paths>
+  ```
+
+- **Write the message as `<type>: summary`**, such as `docs: <what was
+  recorded>`.
+- **Set no name, email or author.** The home's own git settings carry the
+  identity.
+- **When the commit fails**, print git's message and leave the files as they are.
+
+Commit these paths also when another skill invoked this one, unless it told you
+the run is unattended.

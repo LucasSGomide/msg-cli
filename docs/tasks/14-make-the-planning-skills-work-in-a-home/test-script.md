@@ -28,6 +28,16 @@ Run every step in one shell, in order.
 - [x] Commit with the two commands the skills give: `F="docs/tasks/01-first/01-slice.md docs/tasks/01-first/README.md docs/tasks/README.md docs/roadmap/README.md"; git -C "$P" add -- $F; git -C "$P" commit -q -m "docs: break down item 01" -- $F; git -C "$P" show --format='%s %ae' --name-only; git -C "$P" status --short` (in `bash`, which splits `$F` into paths). It prints `docs: break down item 01 ada@work.example`, paths under `shop/docs/tasks/`, then `docs/other.md` as still staged and not committed.
 - [x] Leave the task half accepted and ask for it: `sed -i 's/- \[ \] `(unit)` one/- [x] `(unit)` one/' "$P/docs/tasks/01-first/01-slice.md"; node "$CLI" status`. It exits 0 and prints `docs/tasks/01-first/01-slice.md  1/2`.
 
+## 03 — roadmap-sync and docs-adapt work in a home
+
+- [x] Run `cd "$REPO"; npm test -- test/unit/skills.test.ts`. It exits 0 and every test passes.
+- [x] Run `grep -c 'msg where' plugin/skills/roadmap-sync/SKILL.md plugin/skills/docs-adapt/SKILL.md`. Each file is listed with a count above 0.
+- [x] Run `grep -nE 'msg init|add-area|msg uninstall|make roadmap|vendored|retire-breakdown|acceptance-criteria-gate' plugin/skills/roadmap-sync/SKILL.md plugin/skills/docs-adapt/SKILL.md`. It prints nothing and exits 1.
+- [x] Make a finished item with its breakdown, and commit it: `cd "$T/shop"; mkdir "$P/docs/roadmap/02-second" "$P/docs/tasks/02-second"; printf '# 02 — Second\n\n**Depends on:** — · **Status:** not-started · **Estimate:** 1\n' > "$P/docs/roadmap/02-second/README.md"; printf '# 02 — Second\n\n| #   | Task | Scope | Depends on | Criteria | Status |\n| --- | ---- | ----- | ---------- | -------- | ------ |\n' > "$P/docs/tasks/02-second/README.md"; printf '# 01 — Slice\n\n**Depends on:** —\n\n## Acceptance criteria\n\n- [x] `(unit)` one\n' > "$P/docs/tasks/02-second/01-slice.md"; node "$CLI" sync; F="docs/roadmap/02-second/README.md docs/roadmap/README.md docs/tasks/02-second docs/tasks/README.md"; git -C "$P" add -- $F; git -C "$P" commit -q -m "docs: item 02" -- $F`. It exits 0.
+- [x] Write the marker by hand, as after a merge, and sync: `sed -i 's/\*\*Estimate:\*\* 1/**Estimate:** 1 · **Merged:** 2026-12-26/' "$P/docs/roadmap/02-second/README.md"; node "$CLI" sync`. It prints a `retire` line for `docs/tasks/02-second/`.
+- [x] Retire it as `roadmap-sync` says: `printf '\n## As built\n\n- Nothing learned.\n' >> "$P/docs/roadmap/02-second/README.md"; rm -rf "$P/docs/tasks/02-second"; node "$CLI" sync && node "$CLI" sync --check`. It exits 0.
+- [x] Commit with the two commands the skill gives: `git -C "$P" add -- $F; git -C "$P" commit -q -m "docs: retire breakdown 02" -- $F; git -C "$P" show --format='%s %ae' --name-status; git -C "$P" status --short`. It prints `docs: retire breakdown 02 ada@work.example`, the two files under `shop/docs/tasks/02-second/` as deleted, and `docs/other.md` is still staged and not committed.
+
 ## Teardown
 
 - [x] Run `cd /; rm -rf "$T"`. It exits 0 and the folder is gone.

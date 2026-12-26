@@ -97,6 +97,8 @@ describe('the skills in a home', () => {
     'roadmap-plan-item',
     'roadmap-task-breakdown',
     'roadmap-task-review',
+    'roadmap-sync',
+    'docs-adapt',
   ];
   const WRITERS = [...PLANNING];
   const WITHOUT_THE_OLD_INSTALL = [...WRITERS];
@@ -126,6 +128,17 @@ describe('the skills in a home', () => {
 
   it.each(WITHOUT_THE_OLD_INSTALL)('%s names nothing of the old install', (skill) => {
     expect(GONE.filter((words) => flat(skill).includes(words))).toEqual([]);
+  });
+
+  it('roadmap-sync checks with msg sync and names no hook', () => {
+    const text = flat('roadmap-sync');
+    expect(text).toContain('msg sync --check');
+    const gone = ['retire-breakdown', 'acceptance-criteria-gate'];
+    expect(gone.filter((words) => text.includes(words))).toEqual([]);
+  });
+
+  it('docs-adapt starts from what msg add-repo leaves', () => {
+    expect(flat('docs-adapt')).toContain('msg add-repo');
   });
 
   it('roadmap-task-breakdown points at msg status and names no hook or single-file item', () => {

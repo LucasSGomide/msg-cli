@@ -1,12 +1,13 @@
 ---
 name: docs-adapt
-description: Adapt a project's rule docs — architecture, stack, design, naming, auth — to how this project actually differs from them, by interviewing the user and rewriting each doc in its existing shape. Use right after `msg init` when the seeded standards are close but not right (a different framework, database, design baseline), when filling empty rule-doc stubs, or when the user says "adapt the docs", "change the stack in the docs" or "we're using X instead".
+description: Adapt a project's rule docs — architecture, stack, design, naming, auth — to how this project actually differs from them, by interviewing the user and rewriting each doc in its existing shape. Use right after `msg add-repo` when the seeded standards are close but not right (a different framework, database, design baseline), when filling empty rule-doc stubs, or when the user says "adapt the docs", "change the stack in the docs" or "we're using X instead".
 ---
 
 # Adapt the rule docs to this project
 
-`msg init` leaves a project with rule docs that are either seeded with msg-cli's
-defaults or empty stubs. A new project usually wants most of a standard but not
+`msg add-repo`, which registers a repository, writes the rule docs: it leaves a
+project with rule docs that are either seeded with msg-cli's defaults or empty
+stubs. A new project usually wants most of a standard but not
 all of it — Next.js instead of React + Vite, SQLite instead of Postgres, a
 mobile-first PWA instead of a desktop app. This skill finds out what differs,
 then rewrites the docs so they say that, in the shape they already have.
@@ -14,21 +15,31 @@ then rewrites the docs so they say that, in the shape they already have.
 It edits the project's own docs and `project.yml`. Nothing else.
 
 Invocation: `/msg:docs-adapt` for every area, or `/msg:docs-adapt <area>` for
-one. It works right after `init` or at any later point.
+one. It works right after `msg add-repo` or at any later point.
 
 ## Locate context
 
-Read `project.yml` first. `areas` maps each area label to its rule doc; resolve
+**Find the project folder first.** The planning documents are in a home, a git
+repository of the user's own, and not in the code repository. The session
+context names the project folder on its `Project folder:` line. When the context
+does not hold it, run `msg where`, which prints it. When `msg where` refuses,
+stop, repeat its error line and write nothing.
+
+`project.yml` and every planning path this skill names are inside the project
+folder. "The repository" means the code repository, where code, a `package.json`
+or a served API description is read.
+
+**Then read `project.yml`.** `areas` maps each area label to its rule doc; resolve
 every doc through it — never hard-code `docs/<area>.md`, which is only the
 default.
 
-- **No `project.yml`** — this is not a msg-cli planning workspace. Say so and
-  stop. Point at `npx @lucas-gomide/msg-cli init`.
+- **No `project.yml`** in the project folder — stop and say so.
 - **An area whose doc is missing** — report it as a finding; do not create the
   file silently.
 
-Then read every area doc in full, and the repo itself: `package.json`, lockfiles,
-config files, the source layout. Anything the repo already answers — "this is a
+Then read every area doc in full, and the code repository itself: `package.json`,
+lockfiles, config files, the source layout. The rule docs and `project.yml` are
+written in the project folder. Anything the repo already answers — "this is a
 Next.js app", "there is no `packages/` folder" — is a fact, not a question.
 
 ## Infer each doc's shape
@@ -77,7 +88,7 @@ it says about how rules are written. Fill it in that shape.
    retired, sections touched, table rows changed. Short, specific, one line
    each. Nothing is written yet.
 6. **Apply** only what the user approved, then report what changed, one line
-   per doc. If `make roadmap-check` exists, run it and report the result.
+   per doc. Run `msg sync --check` and report the result.
 
 ## Writing the changes
 
@@ -104,11 +115,8 @@ it says about how rules are written. Fill it in that shape.
 Areas live in `project.yml` under `areas`: the key is the label roadmap items
 use, the value is the doc.
 
-- **Add a known area** with `npx @lucas-gomide/msg-cli add-area <slug>` — it
-  writes the doc and the manifest line. Pass `--seed` only if the user wants
-  the default content as a starting point.
-- **Add a custom area** by appending one line under `areas:` and writing the
-  doc. Edit `project.yml` as text so its comments survive.
+- **Add an area** by hand: append one line under `areas:` in `project.yml` and
+  create the doc. Edit `project.yml` as text so its comments survive.
 - **Drop an area** by removing its line from `areas`. Ask before deleting the
   doc file itself.
 - **Merge areas** by pointing both labels at one doc, rather than removing a
@@ -127,6 +135,27 @@ finding a rule doc.
 - Never write a rule nobody agreed to.
 - Never renumber, and never retire a rule without asking.
 - Report the full set of changes before applying any of them.
-- An adapted doc no longer matches what `init` wrote, so `msg uninstall` will
-  keep it as the project's own. That is expected; mention it once if the user
-  asks about uninstalling.
+
+## Commit what you wrote
+
+End by committing, in the home, the documents this skill wrote.
+
+- **When the caller said the run is unattended, do not commit.** The caller
+  does.
+- **Commit on the branch the home is on.** Never push, and never create a branch
+  there.
+- **Stage only the paths this skill wrote**: the rule docs it edited, added or
+  removed, `project.yml`, any planning document it changed, and any table
+  `msg sync` rewrote. Never stage a file it did not write. Name the paths in both
+  commands, so other changes in the home stay as they are, staged ones included:
+
+  ```sh
+  git -C "<project folder>" add -- <paths>
+  git -C "<project folder>" commit -m "<type>: summary" -- <paths>
+  ```
+
+- **Write the message as `<type>: summary`**, such as `docs: <what was
+  recorded>`.
+- **Set no name, email or author.** The home's own git settings carry the
+  identity.
+- **When the commit fails**, print git's message and leave the files as they are.

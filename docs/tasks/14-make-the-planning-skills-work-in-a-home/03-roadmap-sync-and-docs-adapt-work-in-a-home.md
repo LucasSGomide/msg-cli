@@ -35,10 +35,10 @@ A test holds the few words these rules depend on. An earlier slice wrote it; thi
 
 ## Acceptance criteria
 
-- [ ] `(read)` `roadmap-sync` and `docs-adapt` each begin by finding the project folder from the session context or `msg where`, say to stop, repeat the refusal and write nothing when `msg where` refuses, and end with the part "Commit what you wrote", holding every rule of the commit, the unattended case included
-- [ ] `(read)` `roadmap-sync` says `msg sync` and `msg sync --check` do what the two build targets did, and that the marker which retires a breakdown is written by hand after the item's branch was merged in the code repository, followed by `msg sync` and a commit in the home
-- [ ] `(read)` `docs-adapt` says `msg add-repo` leaves a project with its rule docs, that the stack is read from the code repository and the rule docs are written in the project folder, and that an area is added by hand with a line under `areas:` and a new doc
-- [ ] `(unit)` each of the two skills names `msg where` and `Project folder`, holds the heading "Commit what you wrote" and the words `never push`, and holds none of the gone commands and words; `roadmap-sync` holds neither `retire-breakdown` nor `acceptance-criteria-gate`
+- [x] `(read)` `roadmap-sync` and `docs-adapt` each begin by finding the project folder from the session context or `msg where`, say to stop, repeat the refusal and write nothing when `msg where` refuses, and end with the part "Commit what you wrote", holding every rule of the commit, the unattended case included
+- [x] `(read)` `roadmap-sync` says `msg sync` and `msg sync --check` do what the two build targets did, and that the marker which retires a breakdown is written by hand after the item's branch was merged in the code repository, followed by `msg sync` and a commit in the home
+- [x] `(read)` `docs-adapt` says `msg add-repo` leaves a project with its rule docs, that the stack is read from the code repository and the rule docs are written in the project folder, and that an area is added by hand with a line under `areas:` and a new doc
+- [x] `(unit)` each of the two skills names `msg where` and `Project folder`, holds the heading "Commit what you wrote" and the words `never push`, and holds none of the gone commands and words; `roadmap-sync` holds neither `retire-breakdown` nor `acceptance-criteria-gate`
 
 ## References
 
