@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 16, run autopilot across the code repository and the home.** Items 10 to 15 made the engine name the CLI, moved the skills, agents and hooks into `plugin/`, gave a session the paths and rules of its project, fitted the hooks that act during a session to a project in a home, rewrote the planning skills to read and write the project folder, and made the code review read the project's rules from there. Items 16 and 17 are the rest of the run that turns msg into a Claude Code plugin (`docs/prompts/43-msg-as-a-claude-code-plugin.md`): 16 rewrites the autopilot skill and the agents for two working trees, and 17 describes installing the plugin. Items 05 to 09 moved the planning state into homes and are on the working branch `msg-cli-v1`. The evals are the brief after this run.
+**Next up: 17, describe installing the plugin and leaving the old copy.** Items 10 to 16 made the engine name the CLI, moved the skills, agents and hooks into `plugin/`, gave a session the paths and rules of its project, fitted the hooks that act during a session to a project in a home, rewrote the planning skills to read and write the project folder, made the code review read the project's rules from there, and rewrote autopilot and its agents for two working trees. Item 17 is the last of the run that turns msg into a Claude Code plugin (`docs/prompts/43-msg-as-a-claude-code-plugin.md`): the README says how the plugin is installed and how a repository on the old copy is moved. Items 05 to 09 moved the planning state into homes and are on the working branch `msg-cli-v1`. The evals are the brief after this run.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [17](17-describe-installing-the-plugin-and-leaving-the-old-copy/README.md) | Describe installing the plugin and leaving the old copy | 3 | 16 | not-started |
 
 ## Blocked
 
