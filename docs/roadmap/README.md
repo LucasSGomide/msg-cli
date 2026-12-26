@@ -19,7 +19,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: nothing is ready.** Items 05 to 09 moved the planning state into homes and are on the working branch `msg-cli-v1`. The next items come from the run that turns msg into a Claude Code plugin and gives it evals (`docs/prompts/42-refine-the-claude-code-plugin-for-msg.md`).
+**Next up: nothing is ready.** Items 05 to 09 moved the planning state into homes and are on the working branch `msg-cli-v1`. The next items, 10 to 17, come from the run that turns msg into a Claude Code plugin (`docs/prompts/43-msg-as-a-claude-code-plugin.md`). The evals are the brief after it.
 
 ## Ready
 
