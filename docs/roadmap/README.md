@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 10, make the engine name the CLI.** It is the first item of the run that turns msg into a Claude Code plugin (`docs/prompts/43-msg-as-a-claude-code-plugin.md`), and the items after it build on its messages. Items 05 to 09 moved the planning state into homes and are on the working branch `msg-cli-v1`. The evals are the brief after this run.
+**Next up: 11, package the skills, agents and hooks as a plugin.** Item 10 made the engine name the CLI. Items 11 to 17 are the rest of the run that turns msg into a Claude Code plugin (`docs/prompts/43-msg-as-a-claude-code-plugin.md`), and each builds on the one before it: 11 is the move into `plugin/` that every later item edits. Items 05 to 09 moved the planning state into homes and are on the working branch `msg-cli-v1`. The evals are the brief after this run.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [11](11-package-the-skills-agents-and-hooks-as-a-plugin/README.md) | Package the skills, agents and hooks as a plugin | 8 | 10 | not-started |
 
 ## Blocked
 
