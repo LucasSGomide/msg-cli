@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [13](13-keep-the-branch-guard-and-replace-the-two-gates/README.md) | Keep the branch guard and replace the two gates | 8 | 12 | not-started |
+| [13](13-keep-the-branch-guard-and-replace-the-two-gates/README.md) | Keep the branch guard and replace the two gates | 8 | 12 | in-progress |
 
 ## Blocked
 

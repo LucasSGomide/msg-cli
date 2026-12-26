@@ -1,6 +1,6 @@
 # 13 — Keep the branch guard and replace the two gates
 
-**Depends on:** 12 · **Status:** not-started · **Estimate:** 8
+**Depends on:** 12 · **Status:** in-progress · **Estimate:** 8
 
 ## Context
 

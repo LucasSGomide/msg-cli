@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from '../../src/cli';
+import { recordProject } from '../../src/core/projects';
 
 const EMAIL = 'ada@work.example';
 const NOTHING = { code: 0, out: 'nothing half done in shop\n', err: '' };
@@ -175,6 +176,55 @@ describe('msg status', () => {
       code: 0,
       out: "cannot read the docs — 01-first: status 'paused' not one of not-started, in-progress, parked, done\n",
       err: '',
+    });
+  });
+});
+
+describe('msg status --quiet', () => {
+  const SILENT = { code: 0, out: '', err: '' };
+
+  it('prints exactly the lines the plain command prints', async () => {
+    addHalfDoneTask();
+    const plain = await msg(repo, 'status');
+
+    expect(plain.out).toBe(HALF);
+    expect(await msg(repo, 'status', '--quiet')).toEqual(plain);
+  });
+
+  it('prints nothing when nothing is half done', async () => {
+    expect(await msg(repo, 'status', '--quiet')).toEqual(SILENT);
+  });
+
+  function unregistered(): string {
+    const other = join(root, 'code', 'other');
+    mkdirSync(other);
+    git(other, 'init', '--quiet');
+    return other;
+  }
+
+  it.each([
+    ['a repository no home has registered', () => ({ cwd: unregistered(), args: [] })],
+    [
+      'a repository registered in two homes',
+      async () => {
+        await msg(root, 'init', 'play', '--git-name', 'Ada', '--git-email', EMAIL, '-y');
+        recordProject(join(root, 'homes', 'play'), 'shop', repo);
+        return { cwd: repo, args: [] };
+      },
+    ],
+    ['a folder in no git repository', () => ({ cwd: root, args: [] })],
+    ['a --root that does not exist', () => ({ cwd: repo, args: ['--root', join(root, 'gone')] })],
+  ])('prints nothing and succeeds for %s', async (_, place) => {
+    const { cwd, args } = await place();
+
+    expect(await msg(cwd, 'status', '--quiet', ...args)).toEqual(SILENT);
+  });
+
+  it('refuses --all', async () => {
+    expect(await msg(repo, 'status', '--quiet', '--all')).toEqual({
+      code: 2,
+      out: '',
+      err: expect.stringMatching(/^error: .*\n$/),
     });
   });
 });

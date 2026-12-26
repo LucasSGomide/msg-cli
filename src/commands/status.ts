@@ -20,12 +20,14 @@ export interface StatusResult {
   readonly err: string[];
 }
 
-export function status(root: string): StatusResult {
-  return withProject(root, ({ name, folder }) => {
+export function status(root: string, { quiet = false } = {}): StatusResult {
+  const result = withProject(root, ({ name, folder }) => {
     const lines = halfDone(folder);
-    const out = lines.length ? lines : [`nothing half done in ${name}`];
+    const out = lines.length || quiet ? lines : [`nothing half done in ${name}`];
     return { code: 0, out, err: [] };
   });
+  // A refusal is the only result with another code.
+  return quiet && result.code !== 0 ? { code: 0, out: [], err: [] } : result;
 }
 
 export function statusAll(): StatusResult {

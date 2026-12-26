@@ -27,11 +27,11 @@ The command also has a form that lists every project of every home, `--all`. Not
 
 ## Acceptance criteria
 
-- [ ] `(integration)` in a registered repository with one task accepted half way, `msg status --quiet` prints exactly the lines `msg status` prints there and exits `0`
-- [ ] `(integration)` in a registered repository with nothing half done, `msg status --quiet` prints nothing on stdout and stderr and exits `0`
-- [ ] `(integration)` in a git repository no home has registered, in one registered in two homes, in a folder that is in no git repository, and with a `--root` that does not exist, `msg status --quiet` prints nothing on stdout and stderr and exits `0`
-- [ ] `(integration)` `msg status --quiet --all` exits `2` with one `error:` line on stderr
-- [ ] `(read)` the usage text and the README's "Commands" part name `--quiet` and say what it prints
+- [x] `(integration)` in a registered repository with one task accepted half way, `msg status --quiet` prints exactly the lines `msg status` prints there and exits `0`
+- [x] `(integration)` in a registered repository with nothing half done, `msg status --quiet` prints nothing on stdout and stderr and exits `0`
+- [x] `(integration)` in a git repository no home has registered, in one registered in two homes, in a folder that is in no git repository, and with a `--root` that does not exist, `msg status --quiet` prints nothing on stdout and stderr and exits `0`
+- [x] `(integration)` `msg status --quiet --all` exits `2` with one `error:` line on stderr
+- [x] `(read)` the usage text and the README's "Commands" part name `--quiet` and say what it prints
 
 ## References
 

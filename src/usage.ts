@@ -23,11 +23,13 @@ Usage
   msg sync [--check] [--root <dir>]
                                 recompute the tables and statuses of that project;
                                 --check only reports what is stale, writing nothing
-  msg status [--all] [--root <dir>]
+  msg status [--quiet] [--all] [--root <dir>]
                                 list what is half done in that project: each task file
                                 with some boxes ticked and some not, and each
                                 test-script.md with open steps; --all covers every
-                                project of every home
+                                project of every home; --quiet prints only the lines
+                                of what is half done, nothing otherwise, and always
+                                exits 0
 
 Options for init
   --git-name <name>     the name the home commits with

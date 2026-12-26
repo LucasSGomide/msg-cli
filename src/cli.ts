@@ -23,6 +23,7 @@ export type ExitCode = 0 | 1 | 2;
 const OPTIONS = {
   root: { type: 'string' },
   all: { type: 'boolean' },
+  quiet: { type: 'boolean' },
   'git-name': { type: 'string' },
   'git-email': { type: 'string' },
   'ssh-host': { type: 'string' },
@@ -98,7 +99,10 @@ export async function run(argv: string[]): Promise<ExitCode> {
       case 'set-remote':
         return emit(setRemote(positionals[0]));
       case 'status':
-        return emit(values.all ? statusAll() : status(resolveRoot(values.root)));
+        if (values.quiet && values.all) throw new UsageError('--quiet cannot be used with --all');
+        return emit(
+          values.all ? statusAll() : status(resolveRoot(values.root), { quiet: values.quiet }),
+        );
       case 'sync':
         return emit(sync(resolveRoot(values.root), values.check === true));
       case 'where':

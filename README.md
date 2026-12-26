@@ -20,7 +20,7 @@ msg homes
 msg where [--root <dir>]
 msg context [--short] [--root <dir>]
 msg sync [--check] [--root <dir>]
-msg status [--all] [--root <dir>]
+msg status [--quiet] [--all] [--root <dir>]
 msg -h, --help
 msg -v, --version
 ```
@@ -57,8 +57,11 @@ project. It ends with the planning rules; `--short` leaves them out.
 the current project's planning docs, as described under [Projects](#projects).
 With `--check` it writes nothing and only reports what is stale.
 
-`msg status [--all] [--root <dir>]` lists what is half done, as described under
-[Projects](#projects). `--all` lists every project of every home.
+`msg status [--quiet] [--all] [--root <dir>]` lists what is half done, as
+described under [Projects](#projects). `--all` lists every project of every home.
+`--quiet` prints only the lines of what is half done, nothing otherwise, and
+always exits `0`, also in a folder msg does not know. It cannot be used with
+`--all`.
 
 ## Homes
 
