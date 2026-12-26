@@ -9,6 +9,22 @@
 - Keep commit messages and pull request descriptions succinct: explain what
   changed, why it changed, and any important decision.
 
+### Working branch for v1
+
+- **Until the user says otherwise, the target branch is `msg-cli-v1`, tracking
+  `origin/msg-cli-v1`, and not `main`.** The work there moves msg's planning
+  state into homes. It breaks every existing install and may become version 1,
+  so it stays off `main` until the user decides to release it.
+- Wherever this file names `main` or `origin/main` as the target — updating,
+  rebasing, landing, landing docs-only work — read `msg-cli-v1` and
+  `origin/msg-cli-v1`. A session branch starts from `msg-cli-v1`.
+- Never merge into `main`, land on it or push it. Bringing `msg-cli-v1` into
+  `main` is the user's decision and needs an explicit request.
+- The hooks under `.claude/hooks/` still take `origin/main` as the target. The
+  acceptance gate therefore judges a merge against `main`, and no breakdown is
+  retired by landing on `msg-cli-v1`: leave the `docs/tasks/<item>/` folders in
+  place, and stamp no `**Merged:**` line, until the work reaches `main`.
+
 ### Amend local fixes into the right commits
 
 - For small cleanup or follow-up fixes, amend an unpublished local commit when
