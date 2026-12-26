@@ -211,6 +211,11 @@ describe('/msg:autopilot', () => {
       expect(body).not.toContain(words);
   });
 
+  it('ties the two commits of a task together and names no removed hook', () => {
+    expect(body).toContain('short hash');
+    expect(body).not.toContain('acceptance hook');
+  });
+
   it('offers three kinds of guardrail and ships none as a default', () => {
     expect(body).toContain('none\n     is a default');
     expect(template).not.toMatch(/may only\s+read|must not be started/);

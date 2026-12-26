@@ -20,6 +20,16 @@ Run every step in one `bash` shell, in order.
 - [x] Commit the planning with the two commands the loop gives: `F="docs/roadmap/01-first/README.md docs/roadmap/README.md"; git -C "$P" add -- $F; git -C "$P" commit -q -m "docs: plan item 01" -- $F; git -C "$P" show --format='%s %ae' --name-only; git -C "$P" status --short`. It prints `docs: plan item 01 ada@work.example`, the two paths under `shop/docs/roadmap/`, then `docs/other.md` as still staged and `docs/prompts/01-first.md` as untracked.
 - [x] Create the item's branch as the loop says: `git checkout -b feat/01-first; git branch --format='%(refname:short)'; git -C "$P" branch --format='%(refname:short)'`. The code repository lists `feat/01-first` beside `main`, and the home lists only the one branch it had.
 
+## 02 — Autopilot builds a task across the two repositories
+
+- [x] Run `cd "$REPO"; npm test -- test/unit/skills.test.ts`. It exits 0 and every test passes.
+- [x] Run `grep -n 'acceptance hook' plugin/skills/autopilot/SKILL.md`. It prints nothing and exits 1.
+- [x] Do what an implementer leaves behind, code in one repository and ticked boxes in the other: `cd "$T/shop"; mkdir -p "$P/docs/tasks/01-first"; echo 'export const a = 1;' > a.js; printf '# 01 — A\n\n**Roadmap:** [01](../../roadmap/01-first/README.md) · **Scope:** back-end · **Depends on:** —\n\n## Acceptance criteria\n\n- [x] it works\n' > "$P/docs/tasks/01-first/01-a.md"; printf '# Test script\n\n## 01 — A\n\n- [x] it runs\n' > "$P/docs/tasks/01-first/test-script.md"; node "$CLI" sync && node "$CLI" sync --check`. It exits 0.
+- [x] Make the first commit of the task, in the code repository: `git add -- a.js; git commit -q -m "feat: add a" -- a.js; H=$(git rev-parse --short HEAD); git show --format=%s --name-only; git status --short`. It prints `feat: add a` and `a.js`, and no other line.
+- [x] Look for a task with no record in the home, as a resumed run does: `git -C "$P" log --oneline --grep="$H"; git -C "$P" status --short -- docs/tasks`. No commit is printed, and `docs/tasks/01-first/` is listed as untracked.
+- [x] Make the second commit, in the home: `F="docs/tasks docs/roadmap"; git -C "$P" add -- $F; git -C "$P" commit -q -m "docs: record task 01/01, code commit $H" -- $F; git -C "$P" log --format=%s --grep="$H"; git -C "$P" show --format= --name-only; git -C "$P" status --short`. It prints the message with the short hash, paths under `shop/docs/tasks/` and `shop/docs/roadmap/` only, then `docs/other.md` as still staged and `docs/prompts/01-first.md` as untracked.
+- [x] End the run as `fast-forward` says: `F=docs/prompts/01-first.md; printf '\n**Status:** executed on 2026-12-26\n\n## Run log\n\nRun ended 2026-12-26: fast-forward\n' >> "$P/$F"; git -C "$P" add -- $F; git -C "$P" commit -q -m "docs: record the run" -- $F; git -C "$P" show --format=%s --name-only; git checkout -q main && git merge -q --ff-only feat/01-first; git log -1 --format=%s`. It prints `docs: record the run` with the brief as its one path, then `feat: add a` as the last commit of `main`.
+
 ## Teardown
 
 - [x] Run `cd "$REPO"; rm -rf "$T"`. It exits 0 and the folder is gone.

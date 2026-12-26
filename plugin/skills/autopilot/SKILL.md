@@ -17,6 +17,11 @@ The work is done by four role agents, each with a fixed brief: `msg:implementer`
 `msg:verifier`, `msg:breakdown-reviewer` and `msg:cleaner`. Their briefs live in
 the agents, not here. You plan, check, commit and decide.
 
+**Every prompt that starts an agent gives it both paths**: the project folder,
+where the planning documents are, and the code repository. Write them out in
+plain words. A hook may add the project folder to an agent's context, but that
+is a help, not a promise, so never rely on it.
+
 ## Invocation
 
 - `/msg:autopilot docs/prompts/NN-slug.md` — run that brief. If its run log has
@@ -53,16 +58,19 @@ inside the project folder. "The repository" means the code repository.
 4. **List the uncommitted files of both repositories**, and log them once. In
    the home, everything uncommitted but the brief is someone else's work, and so
    is everything uncommitted in the code repository. Never stage it, never
-   commit it.
+   commit it. On a resumed run, what the stopped run left uncommitted is the
+   run's own and stays (see "Resuming"). The list it logged at its start says
+   which files are someone else's.
 
 ## Intake
 
 Only with no brief. This is the one conversation of the run: ask everything
 now, because once the run starts you ask nothing until its last line.
 
-1. **Read the repository first** — `project.yml`, the roadmap README, the
-   requirements file, the rule docs, the source layout. Never ask what the
-   repository answers.
+1. **Read the project folder and the code repository first** — `project.yml`,
+   the roadmap README, the requirements file and the rule docs in the project
+   folder, the source layout in the code repository. Never ask what they
+   answer.
 2. **Ask "Do you want to focus on MVP?"** It is the first question of the
    intake, asked before the idea is explored. One `AskUserQuestion` call with
    two options: yes, marked recommended, and no. An MVP is the smallest version
@@ -216,12 +224,13 @@ For each roadmap item in the brief's scope, in order:
    the items stack.
 6. **Break the item down.** Run `/msg:roadmap-task-breakdown` unattended, and
    tell it where checks that need a person go.
-7. **Spawn `msg:breakdown-reviewer` at `heavy`** with the item number and the
-   guardrails — not your reasoning for the slices. Tell it the run's focus in
-   so many words, because it cannot ask. With an MVP focus, give it the brief's
-   path too, so the review pulls no nice-to-have back in. Check its diff holds
-   documents only. Run `msg sync`, then `msg sync --check`, and commit the
-   breakdown in the home as one commit, as step 4 does.
+7. **Spawn `msg:breakdown-reviewer` at `heavy`** with the project folder, the
+   code repository, the item number and the guardrails — not your reasoning for
+   the slices. Tell it the run's focus in so many words, because it cannot ask.
+   With an MVP focus, give it the brief's path too, so the review pulls no
+   nice-to-have back in. Check its diff is in the home only and holds documents
+   only. Run `msg sync`, then `msg sync --check`, and commit the breakdown in
+   the home as one commit, as step 4 does.
 8. **Build each task, in dependency order**, as "One task" says.
 9. **Clean the item up**, once its last task is committed, as "The clean-up"
    says.
@@ -231,35 +240,38 @@ Then end the run as "Ending" says, and report.
 
 ## One task
 
-One at a time, in dependency order, never in parallel: every agent shares one
-working tree, so two implementers would write the same files. The waves the
-breakdown plans stay a plan.
+One at a time, in dependency order, never in parallel: every agent shares the
+working trees of the two repositories, so two implementers would write the same
+files. The waves the breakdown plans stay a plan.
 
 1. **Read the task's `**Tier:**` and `**Kind:**` lines.** No tier line means
    `standard`. A `**Kind:** documentation` line makes it a documentation task:
    a change to documents only, held to its criteria and not to a perfect
    document.
-2. **Spawn `msg:implementer`** on the model of that tier, with the task file's
-   path and the brief's Guardrails section word for word — never summarised, a
+2. **Spawn `msg:implementer`** on the model of that tier, with the project
+   folder, the code repository, the task file's path in the project folder and
+   the brief's Guardrails section word for word — never summarised, a
    sub-agent knows only what its brief says. On a retry, add the failing output.
 3. **Check it yourself**, cheapest first:
-   - every command under `autopilot` → `checks` exits 0. A command whose tool or
-     script does not exist yet is skipped and logged, until the task that
-     creates it is committed; from then on it must pass. With no checks
+   - every command under `autopilot` → `checks` exits 0, run in the code
+     repository. A command whose tool or script does not exist yet is skipped
+     and logged, until the task that creates it is committed; from then on it
+     must pass. With no checks
      configured, rerun the tests behind the task's behaviour criteria, and log
      that the project names none;
    - `msg sync`, then `msg sync --check` passes;
    - every box under the task's `## Acceptance criteria` is ticked;
    - no step of the item's `test-script.md` is open;
-   - the diff holds nothing that belongs to another task.
+   - the diff of each repository holds nothing that belongs to another task.
 4. **Spawn `msg:verifier`** one tier above the implementer and never below
-   `standard`, with the task file's path, the uncommitted diff and the
-   guardrails — not the implementer's report. An agent handed a conclusion
-   tends to hand it back confirmed. Add no demand of your own, above all to a
-   documentation task: no test per sentence, no exception to spell out. The
-   task file is the bar; a stricter one turns a short README into hours of
-   retries. Afterwards the working tree must be unchanged; if it is not,
-   discard nothing, log it and treat it as a failure.
+   `standard`, with the project folder, the code repository, the task file's
+   path, the uncommitted changes of both repositories and the guardrails — not
+   the implementer's report. An agent handed a conclusion tends to hand it back
+   confirmed. Add no demand of your own, above all to a documentation task: no
+   test per sentence, no exception to spell out. The task file is the bar; a
+   stricter one turns a short README into hours of retries. Afterwards both
+   working trees must be unchanged; if one is not, discard nothing, log it and
+   treat it as a failure.
 5. **Write each `note` line of the verdict to the run log**, whatever the
    verdict. A note is a sentence of a documentation task that is imprecise or
    false only in a rare case. It is for the user to decide after the run, so it
@@ -271,13 +283,19 @@ breakdown plans stay a plan.
    sends the task back and never counts as a failure; the clean-up judges it
    after the item's last task. Write no line the log already holds for this
    task.
-7. **Commit the task**, only after all three passed: its files and the tables
-   the sync rewrote, one commit, in the repository's own commit convention. The
-   implementer never commits.
-8. **Log one line**: the task, its tier, each attempt's tier, the commit.
+7. **Commit the task twice**, only after all three passed. The implementer
+   never commits.
+   - First in the code repository: the task's code and nothing else, one
+     commit, in the repository's own commit convention.
+   - Right after it in the home: the ticked boxes, the task's `test-script.md`
+     section and the tables the sync rewrote, one commit, made as step 4 of
+     the loop says. Its message carries the short hash of the code commit, as
+     in `docs: record task 04/01, code commit 3f2c1ab`.
+8. **Log one line**: the task, its tier, each attempt's tier, the code commit.
 
 **When a task fails** a check or its verification — a `verdict reject` — spawn
-a new implementer with the failing output at the same tier. A verdict that
+a new `msg:implementer`, given all that step 2 lists, with the failing output at
+the same tier. A verdict that
 accepts with notes is a pass. So is one that accepts with `extra` lines. A
 second failure moves one tier up. A third stops the run: later items build on
 this one.
@@ -289,20 +307,23 @@ starts. Each task was built alone, so each one added what it thought it needed.
 The clean-up looks at the item as a whole and removes what it does not need, so
 the user has less to review.
 
-1. **List what is uncommitted before it starts**: the brief, and any file you
-   logged under "Before anything". None of it is the clean-up's.
-2. **Spawn `msg:cleaner` at `heavy`** with the item number, the item's `extra`
-   lines from the run log word for word, the range of the item's task commits,
-   and the guardrails. Add no opinion of your own on the notes: the agent
+1. **List what is uncommitted in both repositories before it starts**: the
+   brief, and any file you logged under "Before anything". None of it is the
+   clean-up's.
+2. **Spawn `msg:cleaner` at `heavy`** with the project folder, the code
+   repository, the item number, the item's `extra` lines from the run log word
+   for word, the range of the item's task commits in the code repository, and
+   the guardrails. Add no opinion of your own on the notes: the agent
    judges each one, because a note can be wrong.
 3. **Check it yourself:**
    - every command under `autopilot` → `checks` that passed before the clean-up
      still exits 0;
-   - its diff changes no task file and no `test-script.md`;
+   - its diff is in the code repository only: it changes no task file and no
+     `test-script.md`;
    - its diff only removes: deleted lines, a comment cut shorter, or old text
      put back. Anything else it adds is a failure;
    - `msg sync`, then `msg sync --check` passes.
-4. **Commit once**: the files it changed and the tables the sync rewrote, one
+4. **Commit once, in the code repository**: only the files it changed, one
    clean-up commit on the item's branch, in the repository's own commit
    convention. The agent never commits. With nothing removed there is no
    commit.
@@ -311,11 +332,11 @@ the user has less to review.
    then has a line that says what became of it.
 
 **When a clean-up fails** one of those checks, spawn `msg:cleaner` again, once,
-with the failing output. After a second failure, put the item back as its last
-task left it: restore each file the clean-up changed to its committed state,
-and no other file — never the brief, never a file that was uncommitted before
-the clean-up started. Log it and go on to the next item. The `extra` lines stay
-in the log for the user.
+with the failing output and all that step 2 lists. After a second failure, put
+the item back as its last task left it: restore each file of the code repository
+the clean-up changed to its committed state, and no other file — never a file in
+the home, never a file that was uncommitted before the clean-up started. Log it
+and go on to the next item. The `extra` lines stay in the log for the user.
 
 A failed clean-up never stops the run, whatever made it fail, and never counts
 toward the three failures of a task. The item was complete before the clean-up
@@ -388,10 +409,16 @@ line is left without an answer.
 
 ## Resuming
 
-Invoked on a brief whose log has no `Run ended` line, read the log and
-`git log`, and carry on at the first task with no commit. Never redo a committed
-task. Uncommitted work left by a stopped task stays: the next implementer starts
-from it, with the last failing output.
+Invoked on a brief whose log has no `Run ended` line, read the log and the
+`git log` of both repositories, and carry on at the first task with no code
+commit. Never redo a committed task. Uncommitted work left by a stopped task
+stays, in either repository: the next implementer starts from it, with the last
+failing output.
+
+A task can have its code commit and no commit in the home: no message there
+carries that commit's short hash, and the task's ticked boxes are still
+uncommitted. Make the missing commit, as step 7 of "One task" says, write the
+`task` line if the log has none, and go on.
 
 An item whose last task is committed and whose log has no `clean-up` line has
 not been cleaned up yet. Run its clean-up before the next item. Removals left
@@ -402,25 +429,29 @@ by a stopped clean-up stay too: the next `msg:cleaner` starts from them.
 Only for these:
 
 - the third failure of one task;
-- a tool the work cannot go on without;
+- a tool the work cannot go on without, or a commit in the home that fails:
+  every later task builds on that record;
 - a hook that refuses an action, where the honest fix is not obvious.
 
 A failed clean-up is not one of them.
 
-Log the reason as `Run stopped <date>: …`, leave the working tree as it is, and
-report. Never work around a hook. Never tick a box for work that does not exist.
-Never untick, rewrite or delete a ticked box.
+Log the reason as `Run stopped <date>: …`, leave both working trees as they
+are, and report. Never work around a hook. Never tick a box for work that does
+not exist. Never untick, rewrite or delete a ticked box.
 
 ## Ending
 
-From the brief's Ending, else `autopilot` → `ending`:
+Update the brief's `Status` line first, as `/msg:write-prompt` describes it, and
+write the `Run ended` line, so the commit of the brief holds both. Then, from
+the brief's Ending, else `autopilot` → `ending`:
 
-- **`leave-branches`** (default) — commit the brief and its run log on the last
-  branch, and stop. The stack of branches stays unmerged for the user.
-- **`fast-forward`** — commit what is left with `/msg:commit`, unattended and
-  limited to this run's files. Then check out the target and merge the last
-  branch with `--ff-only`. If the acceptance hook refuses, stop with what it
-  printed.
+- **`leave-branches`** (default) — commit the brief and its run log in the home,
+  as step 4 of the loop does, and stop. The stack of branches in the code
+  repository stays unmerged for the user.
+- **`fast-forward`** — commit the brief and its run log in the home the same
+  way. Then, in the code repository, commit what is left with `/msg:commit`,
+  unattended and limited to this run's files, check out the target and merge the
+  last branch with `--ff-only`.
 
 No ending pushes, opens a pull request, deletes a branch or retires a breakdown.
 
@@ -437,5 +468,5 @@ a task file, so this list is the only place they are.
 With an MVP focus, end with the nice-to-haves the brief still holds, in its
 order, and say that `/msg:autopilot` on this brief offers them again.
 
-The last line of the run is the brief's Status update and the rating question,
-as `/msg:write-prompt` describes them.
+The last line of the run is the rating question, as `/msg:write-prompt`
+describes it. The answer is the user's to write into the brief.

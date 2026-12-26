@@ -35,13 +35,13 @@ Two more parts follow from having two histories. A run that was stopped is resum
 
 ## Acceptance criteria
 
-- [ ] `(read)` every spawn names its agent with the `msg:` prefix and gives it the project folder and the code repository in the prompt, and the skill says the context a hook adds is a help, not a promise
-- [ ] `(read)` "One task" gives the implementer the task file in the project folder, runs the checks in the code repository, gives the verifier the uncommitted changes of both repositories and asks that both working trees are unchanged after it
-- [ ] `(read)` a task is committed twice: its code in the code repository and nothing else, then the ticked boxes, the test-script section and the tables in the home, with the code commit's short hash in the message; the `task` log line keeps the code commit
-- [ ] `(read)` the breakdown reviewer's diff is in the home only, and the clean-up's range, diff, commit and restoring are in the code repository only, with no table in the clean-up commit
-- [ ] `(read)` "Resuming" reads both histories and makes the missing commit in the home for a task that has a code commit
-- [ ] `(read)` a commit in the home that fails stops the run; `leave-branches` and `fast-forward` commit the brief, with its `Status` already updated, and its run log in the home; no acceptance hook is named
-- [ ] `(unit)` the skill holds the words `short hash` and does not hold `acceptance hook`
+- [x] `(read)` every spawn names its agent with the `msg:` prefix and gives it the project folder and the code repository in the prompt, and the skill says the context a hook adds is a help, not a promise
+- [x] `(read)` "One task" gives the implementer the task file in the project folder, runs the checks in the code repository, gives the verifier the uncommitted changes of both repositories and asks that both working trees are unchanged after it
+- [x] `(read)` a task is committed twice: its code in the code repository and nothing else, then the ticked boxes, the test-script section and the tables in the home, with the code commit's short hash in the message; the `task` log line keeps the code commit
+- [x] `(read)` the breakdown reviewer's diff is in the home only, and the clean-up's range, diff, commit and restoring are in the code repository only, with no table in the clean-up commit
+- [x] `(read)` "Resuming" reads both histories and makes the missing commit in the home for a task that has a code commit
+- [x] `(read)` a commit in the home that fails stops the run; `leave-branches` and `fast-forward` commit the brief, with its `Status` already updated, and its run log in the home; no acceptance hook is named
+- [x] `(unit)` the skill holds the words `short hash` and does not hold `acceptance hook`
 
 ## References
 
