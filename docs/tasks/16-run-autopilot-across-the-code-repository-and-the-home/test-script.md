@@ -36,6 +36,12 @@ Run every step in one `bash` shell, in order.
 - [x] Run `grep -L 'project folder' plugin/agents/{implementer,verifier,breakdown-reviewer,cleaner}.md; grep -L 'no commit' plugin/agents/*.md; grep -L 'run folder' plugin/agents/review-agent.md`. It prints no file name.
 - [x] Run `grep -c 'msg:autopilot docs/prompts/NN-slug.md' plugin/skills/autopilot/brief-template.md; grep -A1 'checked in the code repository' plugin/skills/autopilot/brief-template.md`. It prints `1`, then the first two lines of the hint, which name the code repository and the project folder.
 
+## 04 — The README describes a run across the two repositories
+
+- [x] Run `cd "$REPO"; npm test -- test/unit/docs.test.ts`. It exits 0 and every test passes.
+- [x] Run `grep -nE 'acceptance hook|one working tree' README.md`. It prints nothing and exits 1.
+- [x] Run `sed -n '/^## Unattended runs/,/^## Code review/p' README.md | grep -E 'project folder|Nothing is pushed|commit in the home that fails|both repositories|in the home\.'`. It prints the lines that say where the brief and its path are, that nothing is pushed, that "Resuming" reads both repositories and stops on a failed commit in the home, and that both endings commit the brief there.
+
 ## Teardown
 
 - [x] Run `cd "$REPO"; rm -rf "$T"`. It exits 0 and the folder is gone.

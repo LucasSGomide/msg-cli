@@ -30,10 +30,10 @@ It is a small slice of its own because the README is read by a person and the ot
 
 ## Acceptance criteria
 
-- [ ] `(read)` "Unattended runs" says a run works across the code repository and the home, and that the brief is in `docs/prompts/` of the project folder
-- [ ] `(read)` it says what a run commits in the code repository and what it commits in the home, and that nothing is pushed
-- [ ] `(read)` it says a commit in the home that fails stops the run, and "Resuming" names both histories and the missing commit in the home
-- [ ] `(read)` "The two endings" names no acceptance hook and says the brief and its run log are committed in the home
+- [x] `(read)` "Unattended runs" says a run works across the code repository and the home, and that the brief is in `docs/prompts/` of the project folder
+- [x] `(read)` it says what a run commits in the code repository and what it commits in the home, and that nothing is pushed
+- [x] `(read)` it says a commit in the home that fails stops the run, and "Resuming" names both histories and the missing commit in the home
+- [x] `(read)` "The two endings" names no acceptance hook and says the brief and its run log are committed in the home
 
 ## References
 

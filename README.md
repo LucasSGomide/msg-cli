@@ -238,10 +238,21 @@ records the requirements, plans the item, breaks it into tasks, has a reviewer
 agent check the breakdown, then builds the tasks one by one: an implementer
 agent writes each one test first, the orchestrator runs the checks itself, a
 verifier agent judges the change against the task file, and the orchestrator
-commits it. One task at a time, because every agent shares one working tree.
+commits it. One task at a time, because the agents share the working trees of
+the two repositories.
 After an item's last task, a clean-up agent removes what the item did not need
 — a test that proves no behaviour, a comment that repeats the code, a document
 nobody asked for — as one more commit.
+
+A run works across two repositories: your code repository and the home. The
+brief and its run log are in `docs/prompts/` of the project folder.
+
+- **In the code repository**, a branch for each item, stacked, and a commit for
+  each task and each clean-up.
+- **In the home**, no branch: a commit for each item's planning, one for its
+  breakdown, one for each task's ticked boxes, and one at the end for the brief.
+
+Nothing is pushed.
 
 It is a skill, run by your main session — never inside a sub-agent — so you can
 watch the run and stop it. The four role agents it spawns are installed beside
@@ -256,8 +267,9 @@ the skills:
 
 ### Writing a brief
 
-A run is described by one prompt file under `docs/prompts/`, numbered and
-headed the way `/msg:write-prompt` does it. Its sections, from the template the
+A run is described by one prompt file under `docs/prompts/` of the project
+folder, numbered and headed the way `/msg:write-prompt` does it. Its sections,
+from the template the
 skill ships beside its `SKILL.md`: the goal; the scope, as an ordered list of
 features with each one's behaviour already decided; **Where things stand**,
 facts with the date they were checked; **Guardrails**, your project's own limits
@@ -292,6 +304,8 @@ hand; a skill called by another is told the answer and does not ask again.
 /msg:autopilot docs/prompts/12-capture-and-export.md
 ```
 
+The path is taken from the project folder, or is absolute.
+
 Give roadmap item numbers instead (`/msg:autopilot 04 05`) to build items that
 are already planned; the skill skips planning them. Give nothing to start the
 intake.
@@ -308,10 +322,12 @@ the conversation, is the run's memory.
 ### Resuming
 
 Run the skill again on the same brief. If its log has no `Run ended` line, the
-skill reads the log and `git log` and carries on at the first task without a
-commit. It never redoes a committed task. A run stops early only on the third
-failure of one task, a missing tool the work needs, or a hook refusing an action
-with no obvious honest fix.
+skill reads the log and the `git log` of both repositories and carries on at the
+first task without a code commit. It never redoes a committed task. For a task
+whose code was committed but not yet recorded in the home, it makes the missing
+commit there. A run stops early only on the third failure of one task, a missing
+tool the work needs, a commit in the home that fails, since every later task
+builds on that record, or a hook refusing an action with no obvious honest fix.
 
 ### Tiers and models
 
@@ -349,11 +365,12 @@ force, marking each default, and fails on a block it cannot read.
 
 - **`leave-branches`** (the default) — each item has its own branch, stacked on
   the one before, and the run leaves them unmerged for you to review.
-- **`fast-forward`** — the run commits what is left with `/msg:commit`, then moves
-  the target branch to the last item's branch with a fast-forward merge only. If
-  the acceptance hook refuses, the run stops with what the hook printed.
+- **`fast-forward`** — in the code repository, the run commits what is left with
+  `/msg:commit`, then moves the target branch to the last item's branch with a
+  fast-forward merge only.
 
-Neither ending pushes, opens a pull request, deletes a branch or retires a
+Both endings commit the brief and its run log in the home. Neither ending
+pushes, opens a pull request, deletes a branch or retires a
 breakdown. Checks that need a person stay out of the task files by default and
 come as one list in the final report; `manualChecks: task-files` keeps them as
 `(manual)` criteria instead.

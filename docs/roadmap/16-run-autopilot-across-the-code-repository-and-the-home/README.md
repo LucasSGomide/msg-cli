@@ -1,6 +1,6 @@
 # 16 — Run autopilot across the code repository and the home
 
-**Depends on:** 15 · **Status:** in-progress · **Estimate:** 8
+**Depends on:** 15 · **Status:** done · **Estimate:** 8
 
 ## Context
 
