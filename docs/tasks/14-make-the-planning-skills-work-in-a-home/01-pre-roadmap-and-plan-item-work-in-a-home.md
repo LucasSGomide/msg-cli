@@ -29,10 +29,10 @@ A test cannot say whether instructions are good. It can hold the few words each 
 
 ## Acceptance criteria
 
-- [ ] `(read)` `pre-roadmap` and `roadmap-plan-item` each begin by finding the project folder from the session context or `msg where`, say to stop, repeat the refusal and write nothing when `msg where` refuses, and say to stop when the project folder has no `project.yml`
-- [ ] `(read)` both read `project.yml`, the requirements file and the roadmap from the project folder, `roadmap-plan-item` runs `msg sync` and `msg sync --check` where it ran the two `make` commands, and it says a path to code is written from the code repository's root
-- [ ] `(read)` both end with the part "Commit what you wrote", which holds every rule of the commit: the home's branch, only the paths written, the `<type>: summary` message, no identity set, no push, no new branch, git's message on failure, and no commit when the run is unattended
-- [ ] `(unit)` each of the two skills names `msg where` and `Project folder`, holds the heading "Commit what you wrote" and the words `never push`, and holds none of `npx @lucas-gomide/msg-cli`, `make roadmap-sync`, `make roadmap-check`, `msg init`, `add-area`, `migrate-roadmap`, `msg uninstall`, `Makefile`, `scripts/roadmap-sync.mjs` and `vendored`
+- [x] `(read)` `pre-roadmap` and `roadmap-plan-item` each begin by finding the project folder from the session context or `msg where`, say to stop, repeat the refusal and write nothing when `msg where` refuses, and say to stop when the project folder has no `project.yml`
+- [x] `(read)` both read `project.yml`, the requirements file and the roadmap from the project folder, `roadmap-plan-item` runs `msg sync` and `msg sync --check` where it ran the two `make` commands, and it says a path to code is written from the code repository's root
+- [x] `(read)` both end with the part "Commit what you wrote", which holds every rule of the commit: the home's branch, only the paths written, the `<type>: summary` message, no identity set, no push, no new branch, git's message on failure, and no commit when the run is unattended
+- [x] `(unit)` each of the two skills names `msg where` and `Project folder`, holds the heading "Commit what you wrote" and the words `never push`, and holds none of `npx @lucas-gomide/msg-cli`, `make roadmap-sync`, `make roadmap-check`, `msg init`, `add-area`, `migrate-roadmap`, `msg uninstall`, `Makefile`, `scripts/roadmap-sync.mjs` and `vendored`
 
 ## References
 

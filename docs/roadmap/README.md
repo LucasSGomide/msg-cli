@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [14](14-make-the-planning-skills-work-in-a-home/README.md) | Make the planning skills work in a home | 8 | 13 | not-started |
+| [14](14-make-the-planning-skills-work-in-a-home/README.md) | Make the planning skills work in a home | 8 | 13 | in-progress |
 
 ## Blocked
 

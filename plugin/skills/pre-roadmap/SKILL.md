@@ -9,10 +9,19 @@ The phase before `/msg:roadmap-plan-item`. Takes a feature name, ends with rows
 in the requirements log. Runs in the main thread, not a subagent — every step
 but the research one is a live interview.
 
-**Read `project.yml` first.** If there is no `project.yml`, stop and tell the
-user to run `npx @lucas-gomide/msg-cli init`. If `project.yml` has no
-`requirementsFile` key, stop and say that key is missing — don't guess a path
-(it means an install that predates that manifest addition).
+**Find the project folder first.** The planning documents are in a home, a git
+repository of the user's own, and not in the code repository. The session
+context names the project folder on its `Project folder:` line. When the context
+does not hold it, run `msg where`, which prints it. When `msg where` refuses,
+stop, repeat its error line and write nothing.
+
+`project.yml` and every planning path this skill names are inside the project
+folder. "The repository" means the code repository, where code, a `package.json`
+or a served API description is read.
+
+**Then read `project.yml`.** If the project folder has no `project.yml`, stop and
+say so. If `project.yml` has no `requirementsFile` key, stop and say that key is
+missing — don't guess a path.
 
 ## Argument
 
@@ -137,7 +146,8 @@ always.
    - **Addition Date** — today, `YYYY-MM-DD`.
    - One row per need or requirement. Never renumber or rewrite an existing
      row for another feature or module — this file only grows.
-6. **Hand off.** Tell the user the feature now has requirements recorded and
+6. **Hand off.** Commit first, as "Commit what you wrote" below says. Then
+   tell the user the feature now has requirements recorded and
    that `/msg:roadmap-plan-item` is the next step. If research ran, say so and
    name what it found, so the user can hand those findings to plan-item —
    they land in that skill's `### Technical References` section. Do not invoke
@@ -178,3 +188,26 @@ Unattended, nothing above changes except how questions are answered:
 
 Short sentences, plain words. Lead with the point. No recap of what the user
 just said.
+
+## Commit what you wrote
+
+End by committing, in the home, the documents this skill wrote.
+
+- **When the caller said the run is unattended, do not commit.** The caller
+  does.
+- **Commit on the branch the home is on.** Never push, and never create a branch
+  there.
+- **Stage only the paths this skill wrote**: the requirements file, and nothing
+  else. Never stage a file it did not write. Name the paths in both commands, so
+  other changes in the home stay as they are, staged ones included:
+
+  ```sh
+  git -C "<project folder>" add -- <paths>
+  git -C "<project folder>" commit -m "<type>: summary" -- <paths>
+  ```
+
+- **Write the message as `<type>: summary`**, such as `docs: <what was
+  recorded>`.
+- **Set no name, email or author.** The home's own git settings carry the
+  identity.
+- **When the commit fails**, print git's message and leave the files as they are.

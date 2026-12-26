@@ -89,6 +89,41 @@ describe('the unattended mode', () => {
   });
 });
 
+describe('the skills in a home', () => {
+  const flat = (skill: string) => skillText(skill).replace(/\s+/g, ' ');
+
+  const PLANNING = ['pre-roadmap', 'roadmap-plan-item'];
+  const WRITERS = [...PLANNING];
+  const WITHOUT_THE_OLD_INSTALL = [...WRITERS];
+
+  const GONE = [
+    'npx @lucas-gomide/msg-cli',
+    'make roadmap-sync',
+    'make roadmap-check',
+    'msg init',
+    'add-area',
+    'migrate-roadmap',
+    'msg uninstall',
+    'Makefile',
+    'scripts/roadmap-sync.mjs',
+    'vendored',
+  ];
+
+  it.each(PLANNING)('%s finds the project folder', (skill) => {
+    expect(flat(skill)).toContain('msg where');
+    expect(flat(skill)).toContain('Project folder');
+  });
+
+  it.each(WRITERS)('%s commits what it wrote and never pushes', (skill) => {
+    expect(skillText(skill)).toMatch(/^## Commit what you wrote$/m);
+    expect(flat(skill)).toMatch(/never push/i);
+  });
+
+  it.each(WITHOUT_THE_OLD_INSTALL)('%s names nothing of the old install', (skill) => {
+    expect(GONE.filter((words) => flat(skill).includes(words))).toEqual([]);
+  });
+});
+
 describe('/msg:autopilot', () => {
   const text = skillText('autopilot');
   const template = readFileSync(join(SKILLS_DIR, 'autopilot', 'brief-template.md'), 'utf8');

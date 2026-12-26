@@ -16,10 +16,23 @@ was the wrong call: a thin item makes a thin breakdown, and the breakdown then
 burns its budget deciding things that should have been decided once, here. So the
 item is now long and detailed, and the breakdown's job shrinks.
 
-**Read `project.yml` first.** It names the folders and the areas with their rule
+**Find the project folder first.** The planning documents are in a home, a git
+repository of the user's own, and not in the code repository. The session
+context names the project folder on its `Project folder:` line. When the context
+does not hold it, run `msg where`, which prints it. When `msg where` refuses,
+stop, repeat its error line and write nothing.
+
+`project.yml` and every planning path this skill names are inside the project
+folder. "The repository" means the code repository, where code, a `package.json`
+or a served API description is read.
+
+**Then read `project.yml`.** It names the folders and the areas with their rule
 docs. Everywhere below that says "the roadmap folder" means the path it gives. If
-there is no `project.yml`, stop and tell the user to run
-`npx @lucas-gomide/msg-cli init`.
+the project folder has no `project.yml`, stop and say so.
+
+**Write a path to code from the code repository's root**, in a `file:line` and
+anywhere else the document cites code: the two no longer share a folder. A link
+between two planning documents stays relative.
 
 ## How to talk
 
@@ -118,7 +131,7 @@ answer in so many words, so it does not ask again.
    "The User Experience section" below.
 6. **Ask the outcome**, with a recommendation: **roadmap** · **exploration** ·
    **ditch**. A ditch skips straight to the ditched template below, then
-   `make roadmap-sync`, and stops — no folder, no artifacts.
+   `msg sync` and the commit, and stops — no folder, no artifacts.
 7. **Front-end reference question.** Only for an item with a front-end aspect.
    Ask the user for a front-end reference — a URL to the running app, or an
    equivalent — with one `AskUserQuestion` call: "provide a reference"
@@ -132,9 +145,10 @@ answer in so many words, so it does not ask again.
 8. **Create the folder and write `README.md`** per the template below.
 9. **Generate the artifacts.** Invoke the three artifact skills against the
    folder. See "## Artifact generation".
-10. **Run `make roadmap-sync`.**
+10. **Run `msg sync`.**
 11. **Check it is ready to break down** against the bar below. If it is not, fix
     `README.md` now — a thin item becomes a thin breakdown.
+12. **Commit**, as "Commit what you wrote" below says.
 
 Read only what the grill actually touches. `grep` the metadata headers to learn
 the number space and dependency graph; open full docs on demand. Open an area's
@@ -198,11 +212,10 @@ exists.
 | `openapi.json`         | The item's OpenAPI contract, at the folder root                                                             |
 | `wireframes/`          | One markdown file per wireframe                                                                              |
 | `sequence-diagrams.md` | Every sequence diagram for the item, in one file                                                            |
-| `test-script.md`       | The hand-run verification runbook — **this skill does not create it**                                        |
+| `test-script.md`       | The hand-run verification runbook. Not in this folder: it is in `docs/tasks/<item>/`, beside the task files — **this skill does not create it** |
 
-`test-script.md` is written later, by the first task that reaches acceptance,
-exactly as it works today. Only its location moved. Name the path here, and leave
-the file alone.
+`test-script.md` is written later, by the first task that reaches acceptance.
+Leave the file alone.
 
 The Mermaid interaction diagrams are **not** a separate file. They live inline in
 `README.md`, inside the User Experience section.
@@ -326,7 +339,8 @@ Bullet prefixes, in this order:
 | `**New pattern**` | Only when nothing existing covers it                                               |
 
 **Every `**Pattern**` bullet cites** a numbered rule in the Design rule doc named
-by `project.yml`, or a `file:line`. Same rule Blockers carries, for the same
+by `project.yml`, or a `file:line` written from the code repository's root. Same
+rule Blockers carries, for the same
 reason: an uncited bullet is a wish, and nobody can check it.
 
 Then, **one Mermaid diagram per main user interaction**, each under its own
@@ -379,7 +393,8 @@ reading list. No bullet cap.
 ### The Blockers section
 
 Every bullet cites a concrete repo reference (file, table, field, doc number)
-that justifies it. A dependency is never a blocker — the header already carries
+that justifies it. A path to code is written from the code repository's root. A
+dependency is never a blocker — the header already carries
 it. Blockers are the real unknowns.
 
 Differences by folder:
@@ -429,6 +444,9 @@ skills against the roadmap item folder, in this order:
 A back-end-only item skips step 3. A UI-only item skips steps 1 and 2. These
 three used to run during task breakdown; they run here now.
 
+Each of them commits the paths it wrote. When the run is unattended, tell each
+one so in so many words, so it leaves the commit to the caller.
+
 ## Template — ditched
 
 ```markdown
@@ -450,7 +468,7 @@ position and no screen. A ditched record is a single file, not a folder.
 
 ## README regeneration
 
-**Run `make roadmap-sync`.** Never hand-patch a table — every one of them is
+**Run `msg sync`.** Never hand-patch a table — every one of them is
 derived from the docs' metadata headers, and a hand-edited row is drift the check
 will fail on.
 
@@ -488,7 +506,36 @@ names the gap. Check it yourself before you finish, so the refusal never happens
    and any reused pattern cites a numbered design rule.
 4. **Blockers are real unknowns, each with a repo reference.** A dependency is
    not a blocker; the header already carries it.
-5. **The estimate is a number.** `make roadmap-check` fails otherwise.
+5. **The estimate is a number.** `msg sync --check` fails otherwise.
 
 An item that fails 1 or 2 is not "needs more detail during breakdown" — it is not
 planned yet. Go back to the grill.
+
+## Commit what you wrote
+
+End by committing, in the home, the documents this skill wrote: a roadmap
+item, an exploration or a ditched record alike.
+
+- **When the caller said the run is unattended, do not commit.** The caller
+  does.
+- **Commit on the branch the home is on.** Never push, and never create a branch
+  there.
+- **Stage only the paths this skill wrote**: the document, any row you added
+  to the requirements file, a ditched doc a revival deleted, and the tables
+  `msg sync` rewrote. Never stage a file it did not write. Name the paths in both
+  commands, so other changes in the home stay as they are, staged ones included:
+
+  ```sh
+  git -C "<project folder>" add -- <paths>
+  git -C "<project folder>" commit -m "<type>: summary" -- <paths>
+  ```
+
+- **Write the message as `<type>: summary`**, such as `docs: <what was
+  recorded>`.
+- **Set no name, email or author.** The home's own git settings carry the
+  identity.
+- **When the commit fails**, print git's message and leave the files as they are.
+
+For a roadmap item, `/msg:api-contracts`, `/msg:sequence-diagrams` and
+`/msg:wireframes` each commit their own paths. Commit the item's `README.md` and
+the tables `msg sync` rewrote last.

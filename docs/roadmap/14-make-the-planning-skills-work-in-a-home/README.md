@@ -1,6 +1,6 @@
 # 14 — Make the planning skills work in a home
 
-**Depends on:** 13 · **Status:** not-started · **Estimate:** 8
+**Depends on:** 13 · **Status:** in-progress · **Estimate:** 8
 
 ## Context
 
