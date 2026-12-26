@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 15, read the project's rules from the home in a code review.** Items 10 to 14 made the engine name the CLI, moved the skills, agents and hooks into `plugin/`, gave a session the paths and rules of its project, fitted the hooks that act during a session to a project in a home, and rewrote the planning skills to read and write the project folder. Items 15 to 17 are the rest of the run that turns msg into a Claude Code plugin (`docs/prompts/43-msg-as-a-claude-code-plugin.md`), and each builds on the one before it: 15 makes the review script read the manifest, the rule docs and the task files from the project folder. Items 05 to 09 moved the planning state into homes and are on the working branch `msg-cli-v1`. The evals are the brief after this run.
+**Next up: 16, run autopilot across the code repository and the home.** Items 10 to 15 made the engine name the CLI, moved the skills, agents and hooks into `plugin/`, gave a session the paths and rules of its project, fitted the hooks that act during a session to a project in a home, rewrote the planning skills to read and write the project folder, and made the code review read the project's rules from there. Items 16 and 17 are the rest of the run that turns msg into a Claude Code plugin (`docs/prompts/43-msg-as-a-claude-code-plugin.md`): 16 rewrites the autopilot skill and the agents for two working trees, and 17 describes installing the plugin. Items 05 to 09 moved the planning state into homes and are on the working branch `msg-cli-v1`. The evals are the brief after this run.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [16](16-run-autopilot-across-the-code-repository-and-the-home/README.md) | Run autopilot across the code repository and the home | 8 | 15 | not-started |
 
 ## Blocked
 
