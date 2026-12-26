@@ -69,14 +69,11 @@ describe('the published tarball', () => {
   });
 
   it('ships every hook the scaffolder installs', () => {
-    for (const name of [
-      'branch-guard-pre.sh',
-      'branch-guard-post.sh',
-      'acceptance-criteria-gate.sh',
-      'retire-breakdown-post.sh',
-    ]) {
+    for (const name of ['branch-guard-pre.sh', 'branch-guard-post.sh']) {
       expect(entries).toContain(`plugin/hooks/${name}`);
     }
+    expect(entries).not.toContain('plugin/hooks/acceptance-criteria-gate.sh');
+    expect(entries).not.toContain('plugin/hooks/retire-breakdown-post.sh');
   });
 
   it('ships nothing from the old folders', () => {

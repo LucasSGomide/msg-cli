@@ -34,6 +34,12 @@ The task accepted half way is the one section 01 seeded.
 - [x] Run `for p in msg jq git; do mv "$BIN/$p" "$T/$p.off"; end "$T/shop"; echo $?; mv "$T/$p.off" "$BIN/$p"; done`. It prints `0` three times and nothing else.
 - [x] Run `mv "$BIN/msg" "$T/msg.off"; printf '#!/usr/bin/env bash\necho broken >&2\nexit 1\n' > "$BIN/msg"; chmod +x "$BIN/msg"; end "$T/shop"; echo $?; mv "$T/msg.off" "$BIN/msg"`. It prints `0` alone.
 
+## 03 — Remove the acceptance gate and the retire hook
+
+- [x] Run `ls "${CLI%/dist/cli.js}/plugin/hooks/acceptance-criteria-gate.sh" "${CLI%/dist/cli.js}/plugin/hooks/retire-breakdown-post.sh"`. Both fail with `No such file or directory` and it exits 2.
+- [x] From the root of this repository, run `npm pack --dry-run 2>&1 | grep 'plugin/hooks/'`. It lists `plugin/hooks/branch-guard-pre.sh` and `plugin/hooks/branch-guard-post.sh`, and no line names `acceptance-criteria-gate.sh` or `retire-breakdown-post.sh`.
+- [x] From the root of this repository, run `npm test -- test/integration/hooks.test.ts test/integration/pack.test.ts`. It exits 0 and every test passes.
+
 ## Teardown
 
 - [x] Run `cd /; rm -rf "$T"`. It exits 0 and the folder is gone.

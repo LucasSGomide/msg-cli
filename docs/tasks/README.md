@@ -15,4 +15,4 @@ item's header carries `Landed:` or `Merged:`. Items 01–12 are `done`.
 | [10](10-make-the-engine-name-the-cli/) | Make the engine name the CLI | 2 | 2/2 | done |
 | [11](11-package-the-skills-agents-and-hooks-as-a-plugin/) | Package the skills, agents and hooks as a plugin | 4 | 4/4 | done |
 | [12](12-tell-a-session-which-project-it-is-in/) | Tell a session which project it is in | 4 | 4/4 | done |
-| [13](13-keep-the-branch-guard-and-replace-the-two-gates/) | Keep the branch guard and replace the two gates | 4 | 2/4 | in-progress |
+| [13](13-keep-the-branch-guard-and-replace-the-two-gates/) | Keep the branch guard and replace the two gates | 4 | 3/4 | in-progress |

@@ -26,10 +26,10 @@ What the gate did for the developer is taken over by a notice at the end of a se
 
 ## Acceptance criteria
 
-- [ ] `(read)` `plugin/hooks/` holds neither `acceptance-criteria-gate.sh` nor `retire-breakdown-post.sh`
-- [ ] `(read)` a search of `src/`, `test/` and `plugin/hooks/` for `acceptance-criteria-gate`, `retire-breakdown`, `ACCEPTANCE_GATE_SRC` and `RETIRE_BREAKDOWN_SRC` finds only the lines of the package test that expect the two files to be absent
-- [ ] `(integration)` the list of files `npm pack` would publish holds `plugin/hooks/branch-guard-pre.sh` and `plugin/hooks/branch-guard-post.sh` and neither removed script
-- [ ] `(read)` the `branch-guard-pre.sh` tests in `test/integration/hooks.test.ts` are unchanged
+- [x] `(read)` `plugin/hooks/` holds neither `acceptance-criteria-gate.sh` nor `retire-breakdown-post.sh`
+- [x] `(read)` a search of `src/`, `test/` and `plugin/hooks/` for `acceptance-criteria-gate`, `retire-breakdown`, `ACCEPTANCE_GATE_SRC` and `RETIRE_BREAKDOWN_SRC` finds only the lines of the package test that expect the two files to be absent
+- [x] `(integration)` the list of files `npm pack` would publish holds `plugin/hooks/branch-guard-pre.sh` and `plugin/hooks/branch-guard-post.sh` and neither removed script
+- [x] `(read)` the `branch-guard-pre.sh` tests in `test/integration/hooks.test.ts` are unchanged
 
 ## References
 

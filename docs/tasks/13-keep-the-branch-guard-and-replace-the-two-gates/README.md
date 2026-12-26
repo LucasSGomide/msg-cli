@@ -8,5 +8,5 @@ Four slices, built in order: the quiet form of the status command, the hook that
 |---|---|---|---|---|---|
 | [01](01-msg-status-quiet-prints-only-what-is-half-done.md) | msg status --quiet prints only what is half done | back-end | — | 5/5 | done |
 | [02](02-a-hook-says-what-is-half-done-when-a-session-ends.md) | A hook says what is half done when a session ends | back-end | 01 | 6/6 | done |
-| [03](03-remove-the-acceptance-gate-and-the-retire-hook.md) | Remove the acceptance gate and the retire hook | back-end | — | 0/4 | not-started |
+| [03](03-remove-the-acceptance-gate-and-the-retire-hook.md) | Remove the acceptance gate and the retire hook | back-end | — | 4/4 | done |
 | [04](04-the-branch-guard-acts-only-on-the-code-repository-of-a-project.md) | The branch guard acts only on the code repository of a project | back-end | 02, 03 | 0/10 | not-started |
