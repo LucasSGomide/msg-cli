@@ -21,7 +21,7 @@ import { AREAS } from '../../src/core/areas';
 import type { Recorder } from '../../src/core/fs';
 import { scaffold } from '../../src/core/scaffold';
 import { areasForShape, type Shape } from '../../src/core/shapes';
-import { readDocTemplate, readProjectTemplate } from '../../src/core/templates';
+import { readDocTemplate } from '../../src/core/templates';
 import { TIERS } from '../../src/core/tiers';
 
 const VERSION = '9.9.9';
