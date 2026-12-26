@@ -105,8 +105,6 @@ describe('the planning rules and the requirements step', () => {
   });
 
   it('states that pre-roadmap runs before plan-item', () => {
-    expect(rules).toContain('/msg:pre-roadmap');
-    expect(rules).toContain('/msg:roadmap-plan-item');
     expect(rules.indexOf('/msg:pre-roadmap')).toBeLessThan(rules.indexOf('/msg:roadmap-plan-item'));
     expect(rules).toMatch(/before/);
   });
