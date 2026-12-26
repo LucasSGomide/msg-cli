@@ -19,11 +19,13 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: nothing is ready.** Items 05 to 09 moved the planning state into homes and are on the working branch `msg-cli-v1`. The next items, 10 to 17, come from the run that turns msg into a Claude Code plugin (`docs/prompts/43-msg-as-a-claude-code-plugin.md`). The evals are the brief after it.
+**Next up: 10, make the engine name the CLI.** It is the first item of the run that turns msg into a Claude Code plugin (`docs/prompts/43-msg-as-a-claude-code-plugin.md`), and the items after it build on its messages. Items 05 to 09 moved the planning state into homes and are on the working branch `msg-cli-v1`. The evals are the brief after this run.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [10](10-make-the-engine-name-the-cli/README.md) | Make the engine name the CLI | 2 | — | not-started |
 
 ## Blocked
 
