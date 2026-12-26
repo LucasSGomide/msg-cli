@@ -92,7 +92,12 @@ describe('the unattended mode', () => {
 describe('the skills in a home', () => {
   const flat = (skill: string) => skillText(skill).replace(/\s+/g, ' ');
 
-  const PLANNING = ['pre-roadmap', 'roadmap-plan-item'];
+  const PLANNING = [
+    'pre-roadmap',
+    'roadmap-plan-item',
+    'roadmap-task-breakdown',
+    'roadmap-task-review',
+  ];
   const WRITERS = [...PLANNING];
   const WITHOUT_THE_OLD_INSTALL = [...WRITERS];
 
@@ -121,6 +126,13 @@ describe('the skills in a home', () => {
 
   it.each(WITHOUT_THE_OLD_INSTALL)('%s names nothing of the old install', (skill) => {
     expect(GONE.filter((words) => flat(skill).includes(words))).toEqual([]);
+  });
+
+  it('roadmap-task-breakdown points at msg status and names no hook or single-file item', () => {
+    const text = flat('roadmap-task-breakdown');
+    expect(text).toContain('msg status');
+    const gone = ['acceptance-criteria-gate', 'retire-breakdown', 'single-file'];
+    expect(gone.filter((words) => text.includes(words))).toEqual([]);
   });
 });
 

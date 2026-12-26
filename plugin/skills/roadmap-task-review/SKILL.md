@@ -9,7 +9,22 @@ description: Audit an existing task breakdown against its roadmap item and fix t
 actually covers the roadmap item, and **applies the fixes itself**. It is not a
 planning conversation — it reads, decides, edits, and reports.
 
-**Read `project.yml` first** for the folders and the area vocabulary.
+**Find the project folder first.** The planning documents are in a home, a git
+repository of the user's own, and not in the code repository. The session
+context names the project folder on its `Project folder:` line. When the context
+does not hold it, run `msg where`, which prints it. When `msg where` refuses,
+stop, repeat its error line and write nothing.
+
+`project.yml` and every planning path this skill names are inside the project
+folder. "The repository" means the code repository, where code, a `package.json`
+or a served API description is read.
+
+**Then read `project.yml`** for the folders and the area vocabulary. If the
+project folder has no `project.yml`, stop and say so.
+
+**Write a path to code from the code repository's root**, in a `file:line` and
+anywhere else the document cites code: the two no longer share a folder. A link
+between two planning documents stays relative.
 
 Invocation: `/msg:roadmap-task-review 04` — the roadmap item number, or the task
 folder name. Bare invocation with exactly one task folder present reviews that
@@ -187,6 +202,7 @@ Something the roadmap item commits to that no task covers.
    is the only thing that writes those tables.
 2. Do not touch roadmap statuses yourself. Review changes no checkbox, so no
    status moves.
+3. **Commit**, as "Commit what you wrote" below says.
 
 ## Report
 
@@ -227,3 +243,32 @@ If nothing is found, say so in one line.
   alone.
 - Never renumber, delete, or merge a task.
 - Never invent scope the roadmap item does not commit to.
+
+## Commit what you wrote
+
+End by committing, in the home, the documents this skill wrote.
+
+- **When the caller said the run is unattended, do not commit.** The caller
+  does.
+- **Commit on the branch the home is on.** Never push, and never create a branch
+  there.
+- **Stage only the paths this skill wrote**: the task files it edited or
+  added, what it edited itself in the roadmap item folder, and the tables
+  `msg sync` rewrote. Never stage a file it did not write. Name the paths in both
+  commands, so other changes in the home stay as they are, staged ones included:
+
+  ```sh
+  git -C "<project folder>" add -- <paths>
+  git -C "<project folder>" commit -m "<type>: summary" -- <paths>
+  ```
+
+- **Write the message as `<type>: summary`**, such as `docs: <what was
+  recorded>`.
+- **Set no name, email or author.** The home's own git settings carry the
+  identity.
+- **When the commit fails**, print git's message and leave the files as they are.
+
+`/msg:roadmap-sync`, `/msg:api-contracts`, `/msg:sequence-diagrams` and
+`/msg:wireframes` each commit their own paths. When the run is unattended, tell
+each one so in so many words, so it leaves the commit to the caller. Commit what
+is left of the paths above last.

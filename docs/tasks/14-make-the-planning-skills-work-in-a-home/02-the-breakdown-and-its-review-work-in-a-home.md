@@ -30,10 +30,10 @@ A test holds the few words these rules depend on. An earlier slice wrote it; thi
 
 ## Acceptance criteria
 
-- [ ] `(read)` `roadmap-task-breakdown` and `roadmap-task-review` each begin by finding the project folder from the session context or `msg where`, say to stop, repeat the refusal and write nothing when `msg where` refuses, and say a path to code is written from the code repository's root
-- [ ] `(read)` both end with the part "Commit what you wrote", holding every rule of the commit, the unattended case included
-- [ ] `(read)` `roadmap-task-breakdown` says `test-script.md` sits in `docs/tasks/<item>/` beside the task files, says nothing blocks a merge and `msg status` lists a task left half accepted, and still says a ticked checkbox is never unticked, rewritten or deleted
-- [ ] `(unit)` each of the two skills names `msg where` and `Project folder`, holds the heading "Commit what you wrote" and the words `never push`, and holds none of the gone commands and words; `roadmap-task-breakdown` names `msg status` and holds none of `acceptance-criteria-gate`, `retire-breakdown` and `single-file`
+- [x] `(read)` `roadmap-task-breakdown` and `roadmap-task-review` each begin by finding the project folder from the session context or `msg where`, say to stop, repeat the refusal and write nothing when `msg where` refuses, and say a path to code is written from the code repository's root
+- [x] `(read)` both end with the part "Commit what you wrote", holding every rule of the commit, the unattended case included
+- [x] `(read)` `roadmap-task-breakdown` says `test-script.md` sits in `docs/tasks/<item>/` beside the task files, says nothing blocks a merge and `msg status` lists a task left half accepted, and still says a ticked checkbox is never unticked, rewritten or deleted
+- [x] `(unit)` each of the two skills names `msg where` and `Project folder`, holds the heading "Commit what you wrote" and the words `never push`, and holds none of the gone commands and words; `roadmap-task-breakdown` names `msg status` and holds none of `acceptance-criteria-gate`, `retire-breakdown` and `single-file`
 
 ## References
 

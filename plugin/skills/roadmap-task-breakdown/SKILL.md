@@ -13,9 +13,22 @@ The task file is the whole brief. An agent implementing it works from this file
 and the item-folder artifacts its `## References` links — never from the roadmap
 item's own prose.
 
-**Read `project.yml` first** for the folders and the area vocabulary. No
-`project.yml` means stop and tell the user to run
-`npx @lucas-gomide/msg-cli init`.
+**Find the project folder first.** The planning documents are in a home, a git
+repository of the user's own, and not in the code repository. The session
+context names the project folder on its `Project folder:` line. When the context
+does not hold it, run `msg where`, which prints it. When `msg where` refuses,
+stop, repeat its error line and write nothing.
+
+`project.yml` and every planning path this skill names are inside the project
+folder. "The repository" means the code repository, where code, a `package.json`
+or a served API description is read.
+
+**Then read `project.yml`** for the folders and the area vocabulary. If the
+project folder has no `project.yml`, stop and say so.
+
+**Write a path to code from the code repository's root**, in a `file:line` and
+anywhere else the document cites code: the two no longer share a folder. A link
+between two planning documents stays relative.
 
 Invocation: `/msg:roadmap-task-breakdown 03`. Bare, ask which item.
 
@@ -39,11 +52,6 @@ item is invisible once it has been sliced.
 Failing 3, 4 or 5 is a fix you can offer to make on the item's `README.md` and
 carry on. Failing 1 or 2 means the item is not planned yet: point at
 `/msg:roadmap-plan-item` and stop.
-
-An item still in the old single-file shape — `docs/roadmap/NN-slug.md` with no
-folder around it — cannot be broken down here. Stop and tell the user to run
-`msg migrate-roadmap`, which turns the old file into the folder this skill and
-the artifact links below expect. Do not read the old file and slice it anyway.
 
 ## MVP focus
 
@@ -144,6 +152,8 @@ already answered it earlier in this conversation.
 8. **Run `/msg:roadmap-sync`.** It fills that table, adds the tasks README row,
    and moves the roadmap item to `in-progress` once a box is ticked. Never write
    a status or a table row by hand.
+
+9. **Commit**, as "Commit what you wrote" below says.
 
 ## When run unattended
 
@@ -430,9 +440,9 @@ together as the last step before the task is called done:
    automated `(unit)` / `(integration)` / `(e2e)` criteria and never replacing
    them.
 
-`test-script.md` is one file per roadmap item, in the task folder beside
-`README.md` and `openapi.json`. **This skill never creates it** — the first task
-to reach acceptance creates it with `## Setup` and `## Teardown` sections; each
+`test-script.md` is one file per roadmap item, in `docs/tasks/<item>/`, beside
+the task files and the folder's `README.md`. **This skill never creates it** —
+the first task to reach acceptance creates it with `## Setup` and `## Teardown` sections; each
 later task appends its own `## MM — Task title` section and reuses a Setup step
 already written rather than restating it.
 
@@ -474,11 +484,8 @@ sync engine never reads `test-script.md` — it stays outside derived state.
 An implementer appends its own section and may add a shared `## Setup` step it
 needs; it never rewrites, reorders, unticks, or deletes another task's section.
 
-The `acceptance-criteria-gate.sh` hook blocks `but land` / a merge / a push to
-the target when **that ship's own diff** ticks some of a task file's criteria and
-leaves others, or accepts a slice whose folder is missing `test-script.md` or has
-an unchecked step. It judges only the files the ship changes — a fresh breakdown
-(all-new, all-unticked) and slices the ship never touches are not in scope.
+Nothing blocks a merge: a merge in the code repository carries no task files.
+`msg status` lists a task left half accepted.
 
 Ticked checkboxes — criteria and test-script steps — are the only state under
 the docs tree that cannot be reconstructed.
@@ -513,3 +520,31 @@ the docs tree that cannot be reconstructed.
   reorders, unticks, or deletes another task's `test-script.md` section.
 - Never write a status, a table row, or a section ordering. That is the sync
   skill's job.
+
+## Commit what you wrote
+
+End by committing, in the home, the documents this skill wrote.
+
+- **When the caller said the run is unattended, do not commit.** The caller
+  does.
+- **Commit on the branch the home is on.** Never push, and never create a branch
+  there.
+- **Stage only the paths this skill wrote**: the task files, the task
+  folder's `README.md`, the item's `README.md` when you edited it, and the
+  tables `msg sync` rewrote. Never stage a file it did not write. Name the paths
+  in both commands, so other changes in the home stay as they are, staged ones included:
+
+  ```sh
+  git -C "<project folder>" add -- <paths>
+  git -C "<project folder>" commit -m "<type>: summary" -- <paths>
+  ```
+
+- **Write the message as `<type>: summary`**, such as `docs: <what was
+  recorded>`.
+- **Set no name, email or author.** The home's own git settings carry the
+  identity.
+- **When the commit fails**, print git's message and leave the files as they are.
+
+`/msg:roadmap-sync` commits its own paths. When the run is unattended, tell it
+so in so many words, so it leaves the commit to the caller. Commit what is left
+of the paths above last.
