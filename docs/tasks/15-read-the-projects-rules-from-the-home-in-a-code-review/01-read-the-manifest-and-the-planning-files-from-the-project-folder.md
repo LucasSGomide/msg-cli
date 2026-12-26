@@ -32,16 +32,16 @@ It is one slice because the manifest and the planning files are found through th
 
 ## Acceptance criteria
 
-- [ ] `(integration)` for a registered repository, `prepare` runs the commands under `autopilot` → `checks` of `project.yml` in the project folder
-- [ ] `(integration)` a `project.yml` in the repository itself is not read: with no project the checks come from the scripts of `package.json`
-- [ ] `(integration)` the rule doc of an area named in the project folder's `project.yml` is copied to `rules/<path>` in the run folder and listed in `context.md` with its label
-- [ ] `(integration)` the task files and the roadmap entry of the item the branch names, and a brief under `docs/prompts/` whose run log names that item, are copied from the project folder to `rules/`
-- [ ] `(integration)` with no project, a contributing guide at the root is listed as `project conventions`, even when the repository holds a `project.yml`
-- [ ] `(integration)` an area's doc whose name looks like a secret, such as `.env`, is not copied from the project folder
-- [ ] `(integration)` a `CLAUDE.md` of a touched folder is still listed from `code/` for a registered repository
-- [ ] `(unit)` the function that finds the project returns no folder and the reason "`msg` is not on the `PATH`" when `msg` is missing, and the first line of stderr without `error: ` when `msg` exits `1`
-- [ ] `(integration)` `prepare` on a registered repository ends without the error that the working tree changed while it was read
-- [ ] `(read)` no case of `code-review.test.ts` or `stack-review.test.ts` can reach the machine's own `msg`, home folder or homes
+- [x] `(integration)` for a registered repository, `prepare` runs the commands under `autopilot` → `checks` of `project.yml` in the project folder
+- [x] `(integration)` a `project.yml` in the repository itself is not read: with no project the checks come from the scripts of `package.json`
+- [x] `(integration)` the rule doc of an area named in the project folder's `project.yml` is copied to `rules/<path>` in the run folder and listed in `context.md` with its label
+- [x] `(integration)` the task files and the roadmap entry of the item the branch names, and a brief under `docs/prompts/` whose run log names that item, are copied from the project folder to `rules/`
+- [x] `(integration)` with no project, a contributing guide at the root is listed as `project conventions`, even when the repository holds a `project.yml`
+- [x] `(integration)` an area's doc whose name looks like a secret, such as `.env`, is not copied from the project folder
+- [x] `(integration)` a `CLAUDE.md` of a touched folder is still listed from `code/` for a registered repository
+- [x] `(unit)` the function that finds the project returns no folder and the reason "`msg` is not on the `PATH`" when `msg` is missing, and the first line of stderr without `error: ` when `msg` exits `1`
+- [x] `(integration)` `prepare` on a registered repository ends without the error that the working tree changed while it was read
+- [x] `(read)` no case of `code-review.test.ts` or `stack-review.test.ts` can reach the machine's own `msg`, home folder or homes
 
 ## References
 

@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_AUTOPILOT, readAutopilot } from '../../src/core/autopilot';
 import { SKILLS_DIR } from '../../src/core/templates';
@@ -13,6 +13,7 @@ import {
   commandList,
   countSentences,
   diffAnchor,
+  findProject,
   isTest,
   looksSecret,
   parseAnswers,
@@ -24,6 +25,7 @@ import {
   sortFindings,
   splitText,
 } from '../../plugin/skills/code-review/review.mjs';
+import { reviewEnv } from '../tools/review-env';
 
 const folder = join(SKILLS_DIR, 'code-review');
 const file = (name: string) => readFileSync(join(folder, name), 'utf8');
@@ -73,6 +75,32 @@ describe('parseTarget', () => {
     ['v1.2...', { kind: 'range', base: 'v1.2', head: 'HEAD', fromMergeBase: true }],
   ])('reads %s', (text, expected) => {
     expect(parseTarget(text)).toMatchObject(expected);
+  });
+});
+
+describe('findProject', () => {
+  let root: string;
+  let bin: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'msg-find-project-'));
+    bin = join(root, 'bin');
+    mkdirSync(bin);
+    for (const [name, value] of Object.entries(reviewEnv(root, bin))) vi.stubEnv(name, value);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('gives the reason when `msg` is missing', () => {
+    expect(findProject(root)).toEqual({ folder: null, reason: '`msg` is not on the `PATH`' });
+  });
+
+  it('gives the first line of what `msg` says when it refuses', () => {
+    const refuse = '#!/bin/sh\nprintf "error: not here\\nmore\\n" >&2\nexit 1\n';
+    writeFileSync(join(bin, 'msg'), refuse, { mode: 0o755 });
+    expect(findProject(root)).toEqual({ folder: null, reason: 'not here' });
   });
 });
 

@@ -15,10 +15,12 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { SKILLS_DIR } from '../../src/core/templates';
+import { reviewEnv } from '../tools/review-env';
 
 let root: string;
 let repo: string;
 let calls: string;
+let isolated: ReturnType<typeof reviewEnv>;
 
 const script = join(SKILLS_DIR, 'code-review', 'review.mjs');
 const SHOP = 'https://github.com/acme/shop';
@@ -47,6 +49,7 @@ beforeEach(() => {
   repo = join(root, 'work');
   calls = join(root, 'calls.log');
   for (const name of ['work', 'bin', 'out']) mkdirSync(join(root, name));
+  isolated = reviewEnv(root, join(root, 'bin'));
   const remote = join(root, 'acme/shop.git');
   mkdirSync(remote, { recursive: true });
   git('init', '-q', '--bare', remote);
@@ -60,7 +63,7 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 function git(...args: string[]): string {
-  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' };
+  const env = { ...process.env, ...isolated };
   const who = ['-c', 'user.name=t', '-c', 'user.email=t@localhost'];
   const result = spawnSync('git', [...who, ...args], { cwd: repo, encoding: 'utf8', env });
   if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
@@ -131,12 +134,7 @@ function review(args: string[], input = '') {
     cwd: repo,
     encoding: 'utf8',
     input,
-    env: {
-      ...process.env,
-      GIT_CONFIG_GLOBAL: '/dev/null',
-      GIT_CONFIG_SYSTEM: '/dev/null',
-      PATH: `${join(root, 'bin')}:${process.env.PATH}`,
-    },
+    env: { ...process.env, ...isolated },
   });
   return { code: result.status, out: result.stdout, err: result.stderr };
 }

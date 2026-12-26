@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [15](15-read-the-projects-rules-from-the-home-in-a-code-review/README.md) | Read the project's rules from the home in a code review | 5 | 14 | not-started |
+| [15](15-read-the-projects-rules-from-the-home-in-a-code-review/README.md) | Read the project's rules from the home in a code review | 5 | 14 | in-progress |
 
 ## Blocked
 

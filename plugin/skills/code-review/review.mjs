@@ -167,13 +167,15 @@ class NoStackError extends ReviewError {}
  * @typedef {{ label: string, path: string, start: number, end: number, base: boolean }} Pick
  * @typedef {{ folder: string, repo: string, base: string, head: string,
  *   objects: string | null, goal: string, pulls: Pull[], tree: Record<string, string>,
- *   changed: string[], leftOut: string[], rules: Array<[string, string]>, picks: Pick[],
+ *   changed: string[], leftOut: string[], noProject: string,
+ *   rules: Array<[string, string]>, picks: Pick[],
  *   packs: Record<string, string[]>, scout: Round, review: Round, validate: Round, settle: Round,
  *   findings: Finding[], answers: Answer[], confirmed: string[], divergence: string[],
  *   nearby: Record<string, Comment[]>, said: Record<string, string>,
  *   stack: boolean, placed: Record<string, Placed>,
  *   sent: 'no' | 'sending' | 'yes', reviews: Array<{ number: number, url: string }>,
  *   notPosted: string, notDeleted: string[] }} RunRecord
+ *   `noProject` is why no msg project was found, and empty when one was.
  */
 
 // ------------------------------------------------------------------ processes
@@ -794,6 +796,12 @@ export function readManifest(text) {
   return blocks;
 }
 
+/** @param {string | null} project */
+function manifestOf(project) {
+  const path = project && join(project, 'project.yml');
+  return path && existsSync(path) ? readManifest(readFileSync(path, 'utf8')) : null;
+}
+
 /**
  * `[npm test, "node -e 'a, b'"]` is two commands: split on commas outside
  * quotes. Without brackets it is one. An unbalanced list is an error.
@@ -829,18 +837,13 @@ export function commandList(value) {
  * @param {string} folder
  * @param {string[]} named
  * @param {string[]} files The changed files.
- * @param {string} repo Where `project.yml` is read when the change has none,
- *   because the user keeps it out of git.
+ * @param {string | null} project The project folder, where `project.yml` is.
  */
-export function findChecks(folder, named, files, repo) {
+export function findChecks(folder, named, files, project) {
   if (named.length > 0) return { commands: named, from: 'the --check options' };
-  const manifest = [folder, repo]
-    .map((dir) => join(dir, 'project.yml'))
-    .find((path) => existsSync(path));
+  const manifest = manifestOf(project);
   if (manifest) {
-    const listed = commandList(
-      readManifest(readFileSync(manifest, 'utf8')).autopilot?.checks ?? '',
-    );
+    const listed = commandList(manifest.autopilot?.checks ?? '');
     if (listed.length > 0) return { commands: listed, from: 'project.yml' };
   }
   const locks = { 'pnpm-lock.yaml': 'pnpm', 'yarn.lock': 'yarn', 'bun.lock': 'bun' };
@@ -951,28 +954,34 @@ function runCheck(command, cwd, minutes) {
 /**
  * @param {string} repo
  * @param {string} code
+ * @param {string | null} project
  * @param {string} folder
  * @param {string[]} files
  * @param {string[]} branches
  */
-function gatherRules(repo, code, folder, files, branches) {
+function gatherRules(repo, code, project, folder, files, branches) {
   /** @type {Array<[string, string]>} */
   const rules = [];
-  // Planning files and agents are often ignored by git, so a commit lacks them.
+  const copy = (
+    /** @type {string} */ from,
+    /** @type {string} */ path,
+    /** @type {string} */ what,
+  ) => {
+    const source = join(from, path);
+    if (looksSecret(path) || !statSync(source, { throwIfNoEntry: false })?.isFile()) return;
+    const target = join(folder, 'rules', path);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(source, target);
+    rules.push([`rules/${path}`, what]);
+  };
+  // Instructions and agents are often ignored by git, so a commit lacks them.
   // Then the user's own copy is the one that holds.
   const add = (/** @type {string} */ path, /** @type {string} */ what) => {
     if (existsSync(join(code, path))) rules.push([`code/${path}`, what]);
-    else if (existsSync(join(repo, path)) && !looksSecret(path)) {
-      const target = join(folder, 'rules', path);
-      mkdirSync(dirname(target), { recursive: true });
-      copyFileSync(join(repo, path), target);
-      rules.push([`rules/${path}`, what]);
-    }
+    else copy(repo, path, what);
   };
-  const list = (/** @type {string} */ path) => {
-    const names = [join(code, path), join(repo, path)].flatMap((dir) =>
-      existsSync(dir) ? readdirSync(dir) : [],
-    );
+  const list = (/** @type {string[]} */ ...dirs) => {
+    const names = dirs.flatMap((dir) => (existsSync(dir) ? readdirSync(dir) : []));
     return [...new Set(names)].sort();
   };
 
@@ -984,39 +993,35 @@ function gatherRules(repo, code, folder, files, branches) {
     for (const name of ['CLAUDE', 'AGENTS']) add(join(dir, `${name}.md`), 'project instructions');
   }
 
-  const manifests = [code, repo].map((dir) => join(dir, 'project.yml'));
-  const manifest = manifests.find((path) => existsSync(path));
-  if (manifest) {
-    const { areas = {}, structure = {} } = readManifest(readFileSync(manifest, 'utf8'));
-    for (const [area, doc] of Object.entries(areas)) add(doc, `rules of the area "${area}"`);
+  const manifest = manifestOf(project);
+  if (project && manifest) {
+    const { areas = {}, structure = {} } = manifest;
+    for (const [area, doc] of Object.entries(areas)) {
+      copy(project, doc, `rules of the area "${area}"`);
+    }
     const tasks = (structure.tasks || 'docs/tasks').replace(/\/+$/, '');
     const roadmap = (structure.roadmap || 'docs/roadmap').replace(/\/+$/, '');
-    // The branch carries the item's number, and so does a planning file it changes.
-    const numbers = [...branches, ...files]
-      .map((name) => {
-        const planning = [tasks, roadmap].find((parent) => name.startsWith(`${parent}/`));
-        if (!branches.includes(name) && !planning) return undefined;
-        return /(?:^|\/)(\d+)-/.exec(planning ? name.slice(planning.length) : name)?.[1];
-      })
+    const numbers = branches
+      .map((name) => /(?:^|\/)(\d+)-/.exec(name)?.[1])
       .filter((number) => number !== undefined);
     for (const item of new Set(numbers)) {
       for (const [parent, what] of [
         [tasks, `a task file of item ${item}`],
         [roadmap, `the roadmap entry of item ${item}`],
       ]) {
-        for (const name of list(parent).filter((entry) => entry.startsWith(`${item}-`))) {
-          for (const file of list(join(parent, name)).filter((entry) => entry.endsWith('.md'))) {
-            add(join(parent, name, file), what);
-          }
+        const folders = list(join(project, parent)).filter((entry) => entry.startsWith(`${item}-`));
+        for (const name of folders) {
+          const docs = list(join(project, parent, name)).filter((entry) => entry.endsWith('.md'));
+          for (const file of docs) copy(project, join(parent, name, file), what);
         }
       }
       // A run log names the item it built: `- task · 04/02 · …`.
       const built = new RegExp(`^- (task|clean-up) · ${item}(/| )`, 'm');
-      for (const file of list('docs/prompts').filter((entry) => entry.endsWith('.md'))) {
+      const briefs = list(join(project, 'docs/prompts')).filter((entry) => entry.endsWith('.md'));
+      for (const file of briefs) {
         const path = join('docs/prompts', file);
-        const real = [code, repo].map((dir) => join(dir, path)).find((full) => existsSync(full));
-        if (real && built.test(readFileSync(real, 'utf8')))
-          add(path, `the brief that built item ${item}`);
+        if (built.test(readFileSync(join(project, path), 'utf8')))
+          copy(project, path, `the brief that built item ${item}`);
       }
     }
   }
@@ -1029,7 +1034,7 @@ function gatherRules(repo, code, folder, files, branches) {
   if (!manifest) {
     const config =
       /^(CONTRIBUTING.*|\.editorconfig|\.?(eslint|prettier|oxlint|stylelint)(rc)?(\..+)?|biome\.jsonc?|ruff\.toml|\.golangci\.ya?ml|\.rubocop\.yml)$/i;
-    for (const name of list('').filter((entry) => config.test(entry)))
+    for (const name of list(code, repo).filter((entry) => config.test(entry)))
       add(name, 'project conventions');
   }
   return rules;
@@ -1040,6 +1045,24 @@ function topOf(cwd) {
   const top = run('git', ['rev-parse', '--show-toplevel'], { cwd });
   if (top.status !== 0) throw new ReviewError('this folder is not in a git repository');
   return realpathSync(top.stdout.trim());
+}
+
+/**
+ * The project folder msg keeps for a repository, or why there is none.
+ *
+ * @param {string} repo
+ * @returns {{ folder: string | null, reason: string }}
+ */
+export function findProject(repo) {
+  let asked;
+  try {
+    asked = run('msg', ['where', '--root', repo], { cwd: repo });
+  } catch {
+    return { folder: null, reason: '`msg` is not on the `PATH`' };
+  }
+  if (asked.status === 0) return { folder: asked.stdout.trim(), reason: '' };
+  const said = asked.stderr.split('\n')[0].replace(/^error: /, '');
+  return { folder: null, reason: said || `\`msg where\` failed: exit ${asked.status}` };
 }
 
 /**
@@ -1056,6 +1079,7 @@ export async function prepare(words, options, cwd = process.cwd()) {
   }
   const stackBrief = options.stack ? brief('stack') : '';
   const repo = topOf(cwd);
+  const project = findProject(repo);
   const out = realpathSync(options.out ?? tmpdir());
   if (inside(out, repo))
     throw new ReviewError(`${out} is inside the repository: pass another --out`);
@@ -1123,7 +1147,7 @@ export async function prepare(words, options, cwd = process.cwd()) {
 
     const copy = join(folder, 'code');
     checkOut(code, copy, head);
-    const checks = await tryChecks(code, copy, record, files, options, minutes);
+    const checks = await tryChecks(code, copy, project.folder, record, files, options, minutes);
 
     const locks = files.filter((file) => LOCKFILES.includes(basename(file)));
     const without = locks.map((file) => `:(exclude,literal)${file}`);
@@ -1138,7 +1162,7 @@ export async function prepare(words, options, cwd = process.cwd()) {
       );
       writeFileSync(join(folder, `pr-${pull.number}.md`), pullText(pull, said));
     }
-    const rules = gatherRules(repo, copy, folder, files, branches);
+    const rules = gatherRules(repo, copy, project.folder, folder, files, branches);
     writeFileSync(join(folder, 'checks.txt'), redact(checks.text));
     if (checks.old) writeFileSync(join(folder, 'old-code.txt'), redact(checks.old));
     // `check-draft` knows a stack by this file, so only a stack has it.
@@ -1173,6 +1197,7 @@ export async function prepare(words, options, cwd = process.cwd()) {
       tree,
       changed: [],
       leftOut,
+      noProject: project.reason,
       rules,
       picks: [],
       packs: {},
@@ -1232,14 +1257,15 @@ export async function prepare(words, options, cwd = process.cwd()) {
  *
  * @param {Code} code
  * @param {string} copy
+ * @param {string | null} project
  * @param {string} record
  * @param {string[]} files
  * @param {{ check?: string[], setup?: string[] }} options
  * @param {number} minutes
  */
-async function tryChecks(code, copy, record, files, options, minutes) {
+async function tryChecks(code, copy, project, record, files, options, minutes) {
   const borrowed = borrowDependencies(code.dir, copy);
-  const { commands, from } = findChecks(copy, options.check ?? [], files, code.dir);
+  const { commands, from } = findChecks(copy, options.check ?? [], files, project);
   const setup = options.setup ?? [];
   /** @type {string[]} */
   const notes = [];

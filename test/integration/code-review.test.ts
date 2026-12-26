@@ -18,22 +18,18 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { addMsg, reviewEnv } from '../tools/review-env';
+
 const SCRIPT = fileURLToPath(
   new URL('../../plugin/skills/code-review/review.mjs', import.meta.url),
 );
-
-/** No settings and no ignore file of whoever runs the tests. */
-const GIT_ENV = {
-  GIT_CONFIG_GLOBAL: '/dev/null',
-  GIT_CONFIG_SYSTEM: '/dev/null',
-  XDG_CONFIG_HOME: '/dev/null',
-};
 
 /** One scratch folder a test: the repository, the run folders and the `gh` stub. */
 let root: string;
 let repo: string;
 let bin: string;
 let out: string;
+let isolated: ReturnType<typeof reviewEnv>;
 
 beforeEach(() => {
   root = realpathSync(mkdtempSync(join(tmpdir(), 'msg-review-test-')));
@@ -41,6 +37,7 @@ beforeEach(() => {
   bin = join(root, 'bin');
   out = join(root, 'out');
   for (const dir of [repo, bin, out]) mkdirSync(dir);
+  isolated = reviewEnv(root, bin);
   // Any call to `gh` a test did not expect fails, so none reaches the network.
   stubGh({});
   git('init', '-q', '-b', 'main');
@@ -52,7 +49,7 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 function git(...args: string[]): string {
-  const env = { ...process.env, ...GIT_ENV };
+  const env = { ...process.env, ...isolated };
   const who = ['-c', 'user.name=t', '-c', 'user.email=t@localhost'];
   const result = spawnSync('git', [...who, ...args], { cwd: repo, encoding: 'utf8', env });
   if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
@@ -68,6 +65,21 @@ function commit(message: string): string {
   git('add', '-A');
   git('commit', '-q', '-m', message);
   return git('rev-parse', 'HEAD');
+}
+
+/** Register the repository in a new home, and return its project folder. */
+function register(): string {
+  addMsg(bin);
+  const msg = (cwd: string, ...args: string[]) => {
+    const env = { ...process.env, ...isolated };
+    const result = spawnSync(join(bin, 'msg'), args, { cwd, encoding: 'utf8', env });
+    if (result.status !== 0) throw new Error(`msg ${args.join(' ')}: ${result.stderr}`);
+    return result.stdout.trim();
+  };
+  git('config', 'user.email', 't@localhost');
+  msg(root, 'init', 'home', '--git-name', 't', '--git-email', 't@localhost', '-y');
+  msg(join(isolated.MSG_HOMES, 'home'), 'add-repo', repo, '-y');
+  return msg(repo, 'where');
 }
 
 interface Stub {
@@ -124,12 +136,7 @@ function review(args: string[], options: { env?: Record<string, string>; input?:
     cwd: repo,
     encoding: 'utf8',
     input: options.input ?? '',
-    env: {
-      ...process.env,
-      ...GIT_ENV,
-      PATH: `${bin}:${process.env.PATH}`,
-      ...options.env,
-    },
+    env: { ...process.env, ...isolated, ...options.env },
   });
   return { code: result.status, out: result.stdout, err: result.stderr };
 }
@@ -250,7 +257,7 @@ function bothRounds(run: Run) {
 function pullRequest(stub: Stub = {}): string {
   const remote = join(root, 'acme', 'shop.git');
   mkdirSync(remote, { recursive: true });
-  spawnSync('git', ['init', '-q', '--bare', remote]);
+  git('init', '-q', '--bare', remote);
   git('remote', 'add', 'origin', remote);
   git('push', '-q', 'origin', 'main');
   const base = git('rev-parse', 'HEAD');
@@ -278,16 +285,20 @@ function pullRequest(stub: Stub = {}): string {
 
 describe('prepare', () => {
   it('gathers the change, the rules and a runnable copy, and leaves the repository alone', () => {
-    write('CLAUDE.md', 'Be kind.\n');
-    write(
+    const project = register();
+    const plan = (path: string, text: string) => write(path, text, project);
+    plan(
       'project.yml',
-      'areas:\n  Naming: docs/naming.md\n\nautopilot:\n  checks: [node check.js]\n',
+      'areas:\n  Naming: docs/naming.md\n  Keys: .env\n\nautopilot:\n  checks: [node check.js]\n',
     );
-    write('docs/naming.md', '# Naming\n');
-    write('docs/tasks/04-retry/01-limit.md', '# 1 — Limit\n');
-    write('docs/tasks/05-other/01-other.md', '# 1 — Other\n');
-    write('docs/prompts/09-run.md', '- task · 04/01 · light · light · abc\n');
-    write('docs/prompts/08-run.md', '- task · 05/01 · light · light · abc\n');
+    plan('docs/naming.md', '# Naming\n');
+    plan('.env', 'KEY=hunter2hunter2\n');
+    plan('docs/tasks/04-retry/01-limit.md', '# 1 — Limit\n');
+    plan('docs/tasks/05-other/01-other.md', '# 1 — Other\n');
+    plan('docs/roadmap/04-retry/README.md', '# 04 — Retry\n');
+    plan('docs/prompts/09-run.md', '- task · 04/01 · light · light · abc\n');
+    plan('docs/prompts/08-run.md', '- task · 05/01 · light · light · abc\n');
+    write('src/CLAUDE.md', 'Be kind.\n');
     write('check.js', "require('dep');\nconsole.log('checked');\n");
     write('.gitignore', 'node_modules/\n');
     commit('project');
@@ -305,14 +316,18 @@ describe('prepare', () => {
     expect(readFileSync(join(run.folder, 'commits.txt'), 'utf8')).toContain('feat: retry more');
 
     const context = readFileSync(join(run.folder, 'context.md'), 'utf8');
-    for (const path of [
-      'code/CLAUDE.md',
-      'code/docs/naming.md',
-      'code/docs/tasks/04-retry/01-limit.md',
-      'code/docs/prompts/09-run.md',
-    ]) {
-      expect(context).toContain(`\`${path}\``);
+    expect(context).toContain('`code/src/CLAUDE.md` — project instructions');
+    for (const [path, label] of [
+      ['docs/naming.md', 'rules of the area "Naming"'],
+      ['docs/tasks/04-retry/01-limit.md', 'a task file of item 04'],
+      ['docs/roadmap/04-retry/README.md', 'the roadmap entry of item 04'],
+      ['docs/prompts/09-run.md', 'the brief that built item 04'],
+    ] as const) {
+      expect(context).toContain(`\`rules/${path}\` — ${label}`);
+      const copied = readFileSync(join(run.folder, 'rules', path), 'utf8');
+      expect(copied).toBe(readFileSync(join(project, path), 'utf8'));
     }
+    expect(existsSync(join(run.folder, 'rules/.env'))).toBe(false);
     expect(context).not.toContain('05-other');
     expect(context).not.toContain('08-run');
   });
@@ -400,25 +415,23 @@ describe('prepare', () => {
       write(`packages/${name}/package.json`, '{"scripts":{"test":"node test.js"}}');
       write(`packages/${name}/test.js`, `console.log('tested ${name}');\n`);
     }
-    write('project.yml', 'areas:\n  Naming: docs/naming.md\n');
-    write('docs/tasks/12-pay/01-one.md', '# 1 — One\n');
     const base = commit('workspace');
     write('packages/b/index.js', 'x\n');
-    write('docs/tasks/12-pay/02-two.md', '# 2 — Two\n');
-    const { folder, text } = prepare([`${base}..${commit('change b')}`]);
+    const { text } = prepare([`${base}..${commit('change b')}`]);
     expect(text).toContain('Checks      cd packages/b && npm run test: exit 0\n');
-    // No branch names the item here; its changed task file does.
-    const context = readFileSync(join(folder, 'context.md'), 'utf8');
-    expect(context).toContain('`code/docs/tasks/12-pay/01-one.md` — a task file of item 12');
   });
 
-  it('reads the checks from a project.yml that the user keeps out of git', () => {
+  it('reads no project.yml of the repository itself', () => {
     write('package.json', '{"scripts":{"test":"node test.js"}}');
+    write('test.js', '');
+    write('project.yml', 'autopilot:\n  checks: ["echo from-manifest"]\n');
+    write('CONTRIBUTING.md', '# How to help\n');
     commit('project');
     change();
-    write('project.yml', 'autopilot:\n  checks: ["echo from-manifest"]\n');
-    const { text } = prepare(['feat/04-retry']);
-    expect(text).toContain('Checks      echo from-manifest: exit 0\n');
+    const { folder, text } = prepare(['feat/04-retry']);
+    expect(text).toContain('Checks      npm run test: exit 0\n');
+    const context = readFileSync(join(folder, 'context.md'), 'utf8');
+    expect(context).toContain('`code/CONTRIBUTING.md` — project conventions');
   });
 
   it('keeps secrets out of the checks and their output, and stops one that hangs', () => {
@@ -445,7 +458,7 @@ describe('prepare', () => {
   it('starts from the nearer base when the local target branch is behind', () => {
     const remote = join(root, 'acme', 'shop.git');
     mkdirSync(remote, { recursive: true });
-    spawnSync('git', ['init', '-q', '--bare', remote]);
+    git('init', '-q', '--bare', remote);
     git('remote', 'add', 'origin', remote);
     const old = git('rev-parse', 'HEAD');
     write('theirs.js', 'x\n');
