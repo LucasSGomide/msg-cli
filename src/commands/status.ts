@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
 import {
+  checkboxState,
   DocError,
   loadConfig,
   loadRoadmap,
@@ -18,10 +19,6 @@ export interface StatusResult {
   readonly out: string[];
   readonly err: string[];
 }
-
-// A copy of CHECKBOX_RE at templates/scripts/roadmap-sync.mjs:45, which the
-// engine does not export and never applies to test-script.md.
-const CHECKBOX_RE = /^\s*-\s+\[( |x)\]/i;
 
 export function status(root: string): StatusResult {
   return withProject(root, ({ name, folder }) => {
@@ -78,5 +75,5 @@ function numberedFolders(dir: string): string[] {
 }
 
 function openSteps(path: string): number {
-  return splitLines(readText(path)).filter((line) => CHECKBOX_RE.exec(line)?.[1] === ' ').length;
+  return splitLines(readText(path)).filter((line) => checkboxState(line) === ' ').length;
 }

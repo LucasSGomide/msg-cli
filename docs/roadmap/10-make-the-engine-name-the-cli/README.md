@@ -1,6 +1,6 @@
 # 10 — Make the engine name the CLI
 
-**Depends on:** — · **Status:** in-progress · **Estimate:** 2
+**Depends on:** — · **Status:** done · **Estimate:** 2
 
 ## Context
 

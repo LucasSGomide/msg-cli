@@ -434,6 +434,15 @@ export function loadRoadmap(cfg, problems) {
 }
 
 /**
+ * @param {string} line
+ * @returns {string | null} 'x' when ticked, ' ' when open, null for any other line
+ */
+export function checkboxState(line) {
+  const m = CHECKBOX_RE.exec(line);
+  return m === null ? null : m[1].toLowerCase();
+}
+
+/**
  * @param {Config} cfg
  * @param {Map<number, RoadmapItem>} items
  * @param {string[]} problems
@@ -468,9 +477,8 @@ export function loadTasks(cfg, items, problems) {
       // indexOf + slice, never split: `split` has no maxsplit and would shatter a
       // doc that names the heading twice.
       const boxes = splitLines(text.slice(at + marker.length))
-        .map((line) => CHECKBOX_RE.exec(line))
-        .filter((m) => m !== null)
-        .map((m) => m[1].toLowerCase());
+        .map((line) => checkboxState(line))
+        .filter((state) => state !== null);
 
       item.tasks.push({
         number: taskNumber,

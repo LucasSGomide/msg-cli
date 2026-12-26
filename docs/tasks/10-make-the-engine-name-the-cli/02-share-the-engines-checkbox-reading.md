@@ -25,9 +25,9 @@ This slice removes the copy. The engine offers a small function that takes one l
 
 ## Acceptance criteria
 
-- [ ] `(unit)` `checkboxState` returns `'x'` for `- [x] done` and `  - [X] done`, `' '` for `- [ ] open`, and `null` for a plain bullet and for a heading
-- [ ] `(integration)` the existing tests of `msg status` pass unchanged, the one that counts the open steps of a `test-script.md` included
-- [ ] `(read)` `src/commands/status.ts` holds no regular expression for a checkbox, and `CHECKBOX_RE` appears in one statement of the engine besides its definition
+- [x] `(unit)` `checkboxState` returns `'x'` for `- [x] done` and `  - [X] done`, `' '` for `- [ ] open`, and `null` for a plain bullet and for a heading
+- [x] `(integration)` the existing tests of `msg status` pass unchanged, the one that counts the open steps of a `test-script.md` included
+- [x] `(read)` `src/commands/status.ts` holds no regular expression for a checkbox, and `CHECKBOX_RE` appears in one statement of the engine besides its definition
 
 ## References
 

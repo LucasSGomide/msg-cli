@@ -7,6 +7,11 @@
 - [x] Make a code repository: `git init -q $R/shop && git -C $R/shop config user.name Ada && git -C $R/shop config user.email ada@work.example && git -C $R/shop commit -q --allow-empty -m first` — exits 0
 - [x] Make a home and register it: `cd $R && node $CLI init work --git-name Ada --git-email ada@work.example -y`, then `cd $MSG_HOMES/work && node $CLI add-repo $R/shop -y`, then `cd $R/shop && export P=$MSG_HOMES/work/shop` — both commands exit 0
 
+## 02 — Share the engine's checkbox reading with msg status
+
+- [x] In the project just created, make a hand-run script with two ticked boxes, one open box and one plain line: `mkdir -p $P/docs/tasks/01-demo && printf -- '- [x] first\n  - [X] second\n- [ ] third\n- plain line\n' > $P/docs/tasks/01-demo/test-script.md && cd $P && node $CLI status` — exits 0 and prints `docs/tasks/01-demo/test-script.md  1 open`
+- [x] `rm -rf $P/docs/tasks/01-demo && node $CLI status` — exits 0 with `nothing half done in shop`
+
 ## Teardown
 
 - [x] `rm -rf $R` — the temporary folder is gone; open a new shell to get your own `HOME` back

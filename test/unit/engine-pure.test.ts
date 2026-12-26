@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import * as engine from '../../templates/scripts/roadmap-sync.mjs';
 
 const {
+  checkboxState,
   compressNumbers,
   ditchedReadme,
   emptyTable,
@@ -34,6 +35,16 @@ describe('splitLines', () => {
     expect(splitLines('a\nb')).toEqual(['a', 'b']);
     expect(splitLines('')).toEqual([]);
     expect(splitLines('\n')).toEqual(['']);
+  });
+});
+
+describe('checkboxState', () => {
+  it('reads a ticked, an open and a missing checkbox, whatever the case of the x', () => {
+    expect(checkboxState('- [x] done')).toBe('x');
+    expect(checkboxState('  - [X] done')).toBe('x');
+    expect(checkboxState('- [ ] open')).toBe(' ');
+    expect(checkboxState('- plain bullet')).toBeNull();
+    expect(checkboxState('## Acceptance criteria')).toBeNull();
   });
 });
 
