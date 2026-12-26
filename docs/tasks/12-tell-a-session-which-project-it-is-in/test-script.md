@@ -48,6 +48,19 @@ The steps reuse the home `work`, the repository `$T/shop` and `$M` of section 01
 - [x] `node $M --help` lists `msg context --hook <event>`, says it prints what a Claude Code hook hands on, and names `SessionStart` and `SubagentStart`
 - [x] `npm test` exits 0 and every test passes
 
+## 04 — Two hooks hand the context to a session and to each sub-agent
+
+The steps reuse the home `work`, the repository `$T/shop` and `$M` of section 01. Each script is run with `bash` and a payload on its input, never through Claude Code.
+
+- [x] `mkdir $T/bin && for p in bash git node jq; do ln -s "$(command -v $p)" $T/bin/$p; done && printf '#!/usr/bin/env bash\nexec node "%s" "$@"\n' "$M" >$T/bin/msg && chmod +x $T/bin/msg && cp -P -r $T/bin $T/nomsg && rm $T/nomsg/msg && cp -P -r $T/bin $T/nojq && rm $T/nojq/jq` exits 0
+- [x] `hook() { echo "{\"cwd\": \"$3\"}" | PATH=$T/$1 $T/bin/bash plugin/hooks/$2-start.sh; }` exits 0
+- [x] `for h in session:SessionStart subagent:SubagentStart; do hook bin ${h%:*} $T/shop >$T/out; echo $?; wc -l <$T/out; diff $T/out <(node $M context --hook ${h#*:} --root $T/shop); echo $?; done` prints `0`, `1` and `0` for each of the two scripts and nothing else
+- [x] `git init -q $T/nowhere && for h in session subagent; do hook bin $h $T/nowhere 2>&1; echo $?; done` prints `0` twice and nothing else
+- [x] `hook nomsg session $T/shop; echo $?` prints one line of JSON whose `additionalContext` says the msg command is not on the `PATH` and names `make install-local`, then `0`; `hook nomsg subagent $T/shop 2>&1; echo $?` prints only `0`
+- [x] `for h in session subagent; do hook nojq $h $T/shop 2>&1; echo $?; done` prints `0` twice and nothing else
+- [x] `cp -P -r $T/bin $T/broken && rm $T/broken/msg && printf '#!/usr/bin/env bash\nexit 1\n' >$T/broken/msg && chmod +x $T/broken/msg && for h in session subagent; do hook broken $h $T/shop 2>&1; echo $?; done` prints `0` twice and nothing else
+- [x] `npm test` exits 0 and every test passes
+
 ## Teardown
 
 - [x] `rm -rf "$T"` exits 0, and `ls "$T"` then fails because the folder is gone

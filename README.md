@@ -168,6 +168,16 @@ no box ticked is not listed. `--all` does the same for every project of every
 home, each under a `home/project` heading. It exits `0` whatever it lists, since
 it informs and never blocks.
 
+## The session context
+
+The session context is what `msg context` prints: the project's name and the
+full paths of its folder, home, code repository and planning documents, the
+commands that work on it, and the planning rules. The plugin's hook at the start
+of a session, also after a compaction, adds all of it; the hook at the start of a
+sub-agent adds the short form, without the rules. Both say nothing in a
+repository that is not registered. They need `jq` and `msg` on the `PATH`;
+`make install-local` puts `msg` there.
+
 ## The workflow
 
 Skills are invoked as `/msg:<name>`. For example:

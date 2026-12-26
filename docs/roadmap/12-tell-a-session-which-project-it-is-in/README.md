@@ -1,6 +1,6 @@
 # 12 — Tell a session which project it is in
 
-**Depends on:** 11 · **Status:** in-progress · **Estimate:** 8
+**Depends on:** 11 · **Status:** done · **Estimate:** 8
 
 ## Context
 

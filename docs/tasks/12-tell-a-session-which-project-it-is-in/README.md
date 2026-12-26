@@ -9,4 +9,4 @@ Four slices, built in order: the command with its paths, the planning rules it a
 | [01](01-msg-context-prints-the-projects-paths.md) | msg context prints the project's paths and commands | back-end | — | 8/8 | done |
 | [02](02-the-planning-rules-in-the-session-context.md) | The planning rules, rewritten, end the context | back-end | 01 | 7/7 | done |
 | [03](03-msg-context-hook-prints-what-a-hook-hands-on.md) | msg context --hook prints what a hook hands to a session | back-end | 02 | 6/6 | done |
-| [04](04-two-hooks-hand-the-context-to-a-session.md) | Two hooks hand the context to a session and to each sub-agent | back-end | 03 | 0/6 | not-started |
+| [04](04-two-hooks-hand-the-context-to-a-session.md) | Two hooks hand the context to a session and to each sub-agent | back-end | 03 | 6/6 | done |

@@ -8,10 +8,10 @@ this task's `test-script.md` section written and run.
 
 A folder lives from breakdown until the item's branch lands — through review and
 merge, not just until the boxes are ticked. It is retired only once the roadmap
-item's header carries `Landed:` or `Merged:`. Items 01–11 are `done`.
+item's header carries `Landed:` or `Merged:`. Items 01–12 are `done`.
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
 | [10](10-make-the-engine-name-the-cli/) | Make the engine name the CLI | 2 | 2/2 | done |
 | [11](11-package-the-skills-agents-and-hooks-as-a-plugin/) | Package the skills, agents and hooks as a plugin | 4 | 4/4 | done |
-| [12](12-tell-a-session-which-project-it-is-in/) | Tell a session which project it is in | 4 | 3/4 | in-progress |
+| [12](12-tell-a-session-which-project-it-is-in/) | Tell a session which project it is in | 4 | 4/4 | done |

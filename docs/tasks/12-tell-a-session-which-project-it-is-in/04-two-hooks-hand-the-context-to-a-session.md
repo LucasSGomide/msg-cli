@@ -30,12 +30,12 @@ No test may start Claude Code, so a script is tested the way Claude Code would r
 
 ## Acceptance criteria
 
-- [ ] `(unit)` `plugin/hooks/hooks.json` parses, has a top-level `hooks` key, registers `SessionStart` with no matcher and `SubagentStart`, each with its command written `"${CLAUDE_PLUGIN_ROOT}"/hooks/<file>`, and each script it names exists and is executable
-- [ ] `(integration)` given a payload whose `cwd` is a registered repository, `session-start.sh` prints the JSON that `msg context --hook SessionStart` prints there, and `subagent-start.sh` the JSON of `--hook SubagentStart`, and both exit `0`
-- [ ] `(integration)` given a `cwd` in a git repository that no home has registered, both scripts print nothing and exit `0`
-- [ ] `(integration)` with no `msg` on the `PATH`, `session-start.sh` prints JSON whose `additionalContext` is one line that names `make install-local`, `subagent-start.sh` prints nothing, and both exit `0`
-- [ ] `(integration)` with no `jq` on the `PATH`, both scripts print nothing and exit `0`
-- [ ] `(read)` the README says what the context holds, which hook adds which form, and that both say nothing in a repository that is not registered
+- [x] `(unit)` `plugin/hooks/hooks.json` parses, has a top-level `hooks` key, registers `SessionStart` with no matcher and `SubagentStart`, each with its command written `"${CLAUDE_PLUGIN_ROOT}"/hooks/<file>`, and each script it names exists and is executable
+- [x] `(integration)` given a payload whose `cwd` is a registered repository, `session-start.sh` prints the JSON that `msg context --hook SessionStart` prints there, and `subagent-start.sh` the JSON of `--hook SubagentStart`, and both exit `0`
+- [x] `(integration)` given a `cwd` in a git repository that no home has registered, both scripts print nothing and exit `0`
+- [x] `(integration)` with no `msg` on the `PATH`, `session-start.sh` prints JSON whose `additionalContext` is one line that names `make install-local`, `subagent-start.sh` prints nothing, and both exit `0`
+- [x] `(integration)` with no `jq` on the `PATH`, both scripts print nothing and exit `0`
+- [x] `(read)` the README says what the context holds, which hook adds which form, and that both say nothing in a repository that is not registered
 
 ## References
 

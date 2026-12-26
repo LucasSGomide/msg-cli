@@ -1,0 +1,125 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const REPO = join(import.meta.dirname, '../..');
+const CLI = join(REPO, 'dist/cli.js');
+const EMAIL = 'ada@work.example';
+const HOOKS = [
+  ['session-start.sh', 'SessionStart'],
+  ['subagent-start.sh', 'SubagentStart'],
+] as const;
+
+let root: string;
+let shop: string;
+let env: Record<string, string>;
+
+/** A search path holding only the named programs, so the machine's own never answers. */
+function searchPath(name: string, programs: string[]): string {
+  const bin = join(root, name);
+  mkdirSync(bin);
+  for (const program of programs) {
+    if (program === 'msg') {
+      writeFileSync(join(bin, 'msg'), `#!/usr/bin/env bash\nexec node '${CLI}' "$@"\n`);
+      chmodSync(join(bin, 'msg'), 0o755);
+      continue;
+    }
+    const found = execFileSync('bash', ['-c', `command -v ${program}`], { encoding: 'utf8' });
+    symlinkSync(program === 'node' ? process.execPath : found.trim(), join(bin, program));
+  }
+  return bin;
+}
+
+function msg(cwd: string, ...args: string[]): string {
+  return execFileSync(process.execPath, [CLI, ...args], { cwd, env, encoding: 'utf8' });
+}
+
+function repository(name: string): string {
+  const folder = join(root, name);
+  mkdirSync(folder);
+  execFileSync('git', ['init', '--quiet'], { cwd: folder, env });
+  execFileSync('git', ['config', 'user.email', EMAIL], { cwd: folder, env });
+  return folder;
+}
+
+function runHook(script: string, event: string, cwd: string, path = 'all') {
+  const { status, stdout, stderr } = spawnSync('bash', [join(REPO, 'plugin/hooks', script)], {
+    cwd: root,
+    env: { ...env, PATH: join(root, path) },
+    input: JSON.stringify({ cwd, hook_event_name: event }),
+    encoding: 'utf8',
+  });
+  return { status, stdout, stderr };
+}
+
+const silent = { status: 0, stdout: '', stderr: '' };
+
+beforeAll(() => {
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'msg-session-hooks-')));
+  searchPath('all', ['bash', 'git', 'node', 'jq', 'msg']);
+  searchPath('no-msg', ['bash', 'git', 'node', 'jq']);
+  searchPath('no-jq', ['bash', 'git', 'node', 'msg']);
+  env = {
+    PATH: join(root, 'all'),
+    HOME: join(root, 'user'),
+    MSG_HOMES: join(root, 'homes'),
+    GIT_CONFIG_GLOBAL: join(root, 'gitconfig'),
+    GIT_CONFIG_NOSYSTEM: '1',
+    NPM_CONFIG_UPDATE_NOTIFIER: 'false',
+    NPM_CONFIG_OFFLINE: 'true',
+  };
+
+  shop = repository('shop');
+  msg(root, 'init', 'work', '--git-name', 'Ada', '--git-email', EMAIL, '-y');
+  msg(join(root, 'homes', 'work'), 'add-repo', shop, '-y');
+});
+
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+describe.each(HOOKS)('%s', (script, event) => {
+  it('hands on what msg context prints for the repository the payload names', () => {
+    const expected = msg(shop, 'context', '--hook', event);
+
+    expect(expected).toContain(`"hookEventName":"${event}"`);
+    expect(runHook(script, event, shop)).toEqual({ ...silent, stdout: expected });
+  });
+
+  it('says nothing in a git repository no home has registered', () => {
+    const other = repository(`other-${event}`);
+
+    expect(runHook(script, event, other)).toEqual(silent);
+  });
+
+  it('says nothing without jq', () => {
+    expect(runHook(script, event, shop, 'no-jq')).toEqual(silent);
+  });
+});
+
+describe('with no msg on the PATH', () => {
+  it('has session-start.sh say in one line how to install it', () => {
+    const result = runHook('session-start.sh', 'SessionStart', shop, 'no-msg');
+
+    expect(result).toMatchObject({ status: 0, stderr: '' });
+    expect(JSON.parse(result.stdout)).toEqual({
+      hookSpecificOutput: {
+        hookEventName: 'SessionStart',
+        additionalContext: expect.stringMatching(/^.*not on the PATH.*make install-local.*$/),
+      },
+    });
+  });
+
+  it('has subagent-start.sh say nothing', () => {
+    expect(runHook('subagent-start.sh', 'SubagentStart', shop, 'no-msg')).toEqual(silent);
+  });
+});

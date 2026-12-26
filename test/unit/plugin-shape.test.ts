@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -113,6 +113,21 @@ describe('the plugin', () => {
   it('names no path an installer would have written to or read from', () => {
     for (const file of files) {
       expect(readFileSync(file, 'utf8'), file).not.toMatch(/\.claude\/|templates\//);
+    }
+  });
+
+  it('registers the two hooks that hand on the context, each naming an executable script', () => {
+    const run = (file: string) => ({
+      hooks: [{ type: 'command', command: `"\${CLAUDE_PLUGIN_ROOT}"/hooks/${file}` }],
+    });
+    expect(json('plugin/hooks/hooks.json')).toEqual({
+      hooks: {
+        SessionStart: [run('session-start.sh')],
+        SubagentStart: [run('subagent-start.sh')],
+      },
+    });
+    for (const file of ['session-start.sh', 'subagent-start.sh']) {
+      expect(statSync(join(REPO, 'plugin/hooks', file)).mode & 0o111, file).toBe(0o111);
     }
   });
 
