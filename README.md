@@ -9,6 +9,48 @@ the plugin in `plugin/`, stored as Claude Code loads them. `templates/` holds wh
 `msg add-repo` writes, the engine and the planning rules `msg context` prints.
 `0.2.0` is the last version whose `init` writes into a repository.
 
+## Install
+
+`jq`, `git` and `node` must be on the `PATH`: the plugin's scripts do nothing
+without them, and mostly say nothing about it. From this checkout, build the
+command line and link `msg` onto the `PATH`:
+
+```sh
+npm install         # once, in a fresh checkout
+make install-local
+```
+
+Then install the plugin for your user. The first command checks the plugin's
+files; run it before the others, because a plugin that does not load fails
+silently.
+
+```sh
+claude plugin validate plugin/
+claude plugin marketplace add <path of this checkout>
+claude plugin install msg@msg-cli
+```
+
+The marketplace is a local folder, so the plugin loads in place. To update, run
+`git pull` and `make install-local`: a new session has the new version.
+
+## Let sessions write in the homes
+
+A session may write only in its code repository, and your planning documents are
+in a [home](#homes), outside it. Add the folder of the homes to
+`~/.claude/settings.json`, once. If the file already has these keys, add the
+folder to them.
+
+```json
+{
+  "permissions": {
+    "additionalDirectories": ["~/msg"]
+  }
+}
+```
+
+`~/msg` is the default folder of the homes. On a machine with `MSG_HOMES` set,
+name that folder instead.
+
 ## Commands
 
 ```sh

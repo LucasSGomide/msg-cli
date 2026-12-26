@@ -25,7 +25,7 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [17](17-describe-installing-the-plugin-and-leaving-the-old-copy/README.md) | Describe installing the plugin and leaving the old copy | 3 | 16 | not-started |
+| [17](17-describe-installing-the-plugin-and-leaving-the-old-copy/README.md) | Describe installing the plugin and leaving the old copy | 3 | 16 | in-progress |
 
 ## Blocked
 

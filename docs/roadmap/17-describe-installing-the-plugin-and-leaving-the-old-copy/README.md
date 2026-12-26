@@ -1,6 +1,6 @@
 # 17 — Describe installing the plugin and leaving the old copy
 
-**Depends on:** 16 · **Status:** not-started · **Estimate:** 3
+**Depends on:** 16 · **Status:** in-progress · **Estimate:** 3
 
 ## Context
 

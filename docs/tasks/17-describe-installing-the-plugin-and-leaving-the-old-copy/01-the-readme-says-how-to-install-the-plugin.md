@@ -29,10 +29,10 @@ Nothing here is tried by this work. The run that writes it is not allowed to sta
 
 ## Acceptance criteria
 
-- [ ] `(read)` `## Install` stands before `## Commands` and names `jq`, `git`, `node`, `npm install` for a fresh checkout and `make install-local`
-- [ ] `(read)` it gives `claude plugin validate plugin/` as the first thing to run, then `claude plugin marketplace add <path of this checkout>` and `claude plugin install msg@msg-cli`
-- [ ] `(read)` it says the plugin loads in place, so a `git pull` and `make install-local` are all an update takes
-- [ ] `(read)` `## Let sessions write in the homes` follows it and gives the lines to paste for `permissions.additionalDirectories` in `~/.claude/settings.json`, with `~/msg` and the `MSG_HOMES` case
+- [x] `(read)` `## Install` stands before `## Commands` and names `jq`, `git`, `node`, `npm install` for a fresh checkout and `make install-local`
+- [x] `(read)` it gives `claude plugin validate plugin/` as the first thing to run, then `claude plugin marketplace add <path of this checkout>` and `claude plugin install msg@msg-cli`
+- [x] `(read)` it says the plugin loads in place, so a `git pull` and `make install-local` are all an update takes
+- [x] `(read)` `## Let sessions write in the homes` follows it and gives the lines to paste for `permissions.additionalDirectories` in `~/.claude/settings.json`, with `~/msg` and the `MSG_HOMES` case
 
 ## References
 

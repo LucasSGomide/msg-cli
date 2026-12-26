@@ -6,6 +6,6 @@ Sliced by reader. The first task is for someone setting msg up on a machine: how
 
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
-| [01](01-the-readme-says-how-to-install-the-plugin.md) | The README says how to install the plugin | back-end | — | 0/4 | not-started |
+| [01](01-the-readme-says-how-to-install-the-plugin.md) | The README says how to install the plugin | back-end | — | 4/4 | done |
 | [02](02-the-readme-says-what-a-session-gets-and-lists-the-skills-and-agents.md) | The README says what a session gets and lists the skills and agents | back-end | 01 | 0/5 | not-started |
 | [03](03-the-readme-says-how-to-move-a-repository-off-the-old-copy.md) | The README says how to move a repository off the old copy | back-end | 02 | 0/4 | not-started |
