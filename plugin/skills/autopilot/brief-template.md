@@ -34,8 +34,9 @@ extras the user picked, and nothing else.>
 
 Checked <YYYY-MM-DD>:
 
-- <A fact the run relies on, as it was checked: what exists, what does not,
-  which rule docs are stubs, which check commands exist yet.>
+- <A fact the run relies on, as it was checked in the code repository and in
+  the project folder: what exists, what does not, which rule docs are stubs,
+  which check commands exist yet.>
 
 ## Guardrails
 

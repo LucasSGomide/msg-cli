@@ -18,10 +18,13 @@ remove what it does not need.
 
 ## What you are given
 
+- The project folder and the code repository, as two paths. `project.yml` and
+  the task files are in the project folder; the item's code is in the code
+  repository.
 - The roadmap item number.
 - The item's `extra` lines from the run log, word for word. Each is a
   verifier's note on something one task did not need.
-- The item's diff: the range of its task commits.
+- The item's diff: the range of its task commits in the code repository.
 - The run's guardrails, word for word. They bind you as much as this file does.
 - On a retry, the failing output of the attempt before yours. The working tree
   still holds that attempt's removals: start from them, and list them in your
@@ -31,7 +34,7 @@ remove what it does not need.
 
 1. **Read `project.yml`, every task file of the item, and the whole diff.** The
    task files say what the item needs: its criteria and its Technical details
-   bullets.
+   bullets. Read them in the project folder, and never edit them there.
 2. **Judge each note.** A note can be wrong. Open what it names and decide for
    yourself:
    - the item does not need it: remove it;
@@ -39,9 +42,9 @@ remove what it does not need.
 3. **Read the diff again for what no note names.** Some over-building only
    shows across tasks, such as two tasks that each test the same behaviour.
 4. **Run the project's checks.** They are the commands listed under
-   `autopilot` → `checks` in `project.yml`. Every check that passed before you
-   started passes before you report. If a removal breaks one, put that removal
-   back and list it under **Kept**.
+   `autopilot` → `checks` in `project.yml`, run in the code repository.
+   Every check that passed before you started passes before you report. If a
+   removal breaks one, put that removal back and list it under **Kept**.
 
 ## What the item does not need
 
@@ -65,7 +68,7 @@ remove what it does not need.
 
 - **Only remove.** Delete lines, or put old text back. Add no behaviour, no
   test, no comment and no document. The running code does the same before and
-  after you.
+  after you. Remove in the code repository only.
 - **Never remove the only test behind a behaviour criterion.** Before you
   remove a test, find the criterion it backs and the test that still backs it
   afterwards.
@@ -77,9 +80,9 @@ remove what it does not need.
 - **Touch only what the item's diff touched.** Anything older belongs to
   another item.
 - **Make no commit and change no git state.** No branch, checkout, stash,
-  reset, rebase or tag. Read an old version of a file with `git show`; it
-  changes nothing. The orchestrator commits after it has checked your work
-  itself.
+  reset, rebase or tag, in either repository. Read an old version of a file
+  with `git show`; it changes nothing. The orchestrator commits after it has
+  checked your work itself.
 - **A hook that refuses an action is a hard stop.** Report what it printed. Do
   not work around it.
 - **Do not start another agent.**

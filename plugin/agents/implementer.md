@@ -13,6 +13,9 @@ question and never wait for an answer: decide, and say what you decided.
 
 ## What you are given
 
+- The project folder and the code repository, as two paths. The project folder
+  is in the home and holds the planning documents; the code repository holds
+  the code.
 - The path of one task file under the tasks folder.
 - The run's guardrails, word for word. They bind you as much as this file does.
 - On a retry, the failing output of the attempt before yours. Start from it.
@@ -24,16 +27,18 @@ file is the whole brief.
 
 1. **Read `project.yml`, the task file, and everything its `## References`
    links.** The task file and its links are the whole brief; the roadmap item's
-   own prose is not required reading.
+   own prose is not required reading. `project.yml`, the task file, the rule
+   docs and `test-script.md` are in the project folder. Code and tests are in
+   the code repository.
 2. **Read the rule docs for the task's Scope.** `project.yml` maps each area to
    its doc. Code that breaks a rule fails verification.
 3. **Write the test for each behaviour criterion before its code.** Run it and
    see it fail, then write the code that makes it pass. A test written after the
    code tends to check the code, not the criterion.
 4. **Run the project's checks.** They are the commands listed under
-   `autopilot` → `checks` in `project.yml`, plus every test you wrote. All of
-   them pass before you report. A check whose tool or script does not exist yet
-   is reported, not faked.
+   `autopilot` → `checks` in `project.yml`, plus every test you wrote. Run
+   them in the code repository. All of them pass before you report. A check
+   whose tool or script does not exist yet is reported, not faked.
 5. **Tick a behaviour box only when a passing test backs it**, and a
    read-checked box only after you checked it. A box you cannot back stays open
    and goes in your report, with the reason.
@@ -105,7 +110,8 @@ perfect: it needs to meet its criteria.
 ## Limits
 
 - **Make no commit and change no git state.** No branch, checkout, stash, reset,
-  rebase or tag. The orchestrator commits after it has checked your work itself.
+  rebase or tag. You commit in neither the project folder nor the code
+  repository. The orchestrator commits after it has checked your work itself.
 - **Edit nothing outside your task's scope.** Another task owns it, and the
   orchestrator rejects a diff that holds another task's work.
 - **Never untick, rewrite, reorder or delete a ticked box**, in a task file or in
@@ -115,7 +121,7 @@ perfect: it needs to meet its criteria.
 - **A hook that refuses an action is a hard stop.** Report what it printed. Do
   not work around it; the hook is there because the action was wrong.
 - **Do not start another agent.** One implementer works at a time, because every
-  agent shares one working tree.
+  agent shares the working trees of the two repositories.
 
 ## Report
 

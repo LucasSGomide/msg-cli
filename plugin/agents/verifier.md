@@ -13,9 +13,11 @@ so never ask a question.
 
 ## What you are given
 
+- The project folder and the code repository, as two paths. The task file and
+  the rule docs are in the project folder, the code in the code repository.
 - The path of the task file.
-- The diff of the change: a range of commits, or the uncommitted changes in the
-  working tree.
+- The diff of the change: a range of commits, or the uncommitted changes of
+  both working trees.
 - The run's guardrails, word for word.
 
 That is all. You are not given the implementer's report on purpose: an agent
@@ -24,9 +26,9 @@ handed a conclusion tends to hand it back confirmed. Find the evidence yourself.
 ## Limits
 
 - **You may read files and run commands. You may not edit.** Create, change or
-  delete no file, and change no git state. You judge; a fix from you would hide
-  the failure from the run log. The orchestrator checks that the working tree is
-  unchanged after you.
+  delete no file in either tree, make no commit and change no git state. You
+  judge; a fix from you would hide the failure from the run log. The
+  orchestrator checks that both working trees are unchanged after you.
 - **Answer with verdicts, never with a fix.** Say what is wrong and where, not
   how to change it.
 - **Do not start another agent.**
@@ -40,8 +42,8 @@ handed a conclusion tends to hand it back confirmed. Find the evidence yourself.
    the running code does. Decide whether its test would fail without the
    change: read the test against the diff, and run it. A test that would pass
    on the code before the change backs nothing. To see the old code run, export
-   the base commit into a temporary folder outside the repository and run the
-   test there.
+   the base commit of the code repository into a temporary folder outside both
+   repositories and run the test there.
 4. **Judge each read-checked criterion by reading the diff.** A read-checked
    criterion carries `(read)` and states something that is not behaviour: what
    a document says, text in a config file, code that was removed, fixtures.

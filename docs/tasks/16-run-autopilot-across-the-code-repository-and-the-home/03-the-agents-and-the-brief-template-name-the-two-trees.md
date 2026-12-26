@@ -30,12 +30,12 @@ The template a brief is written from is corrected in the same slice, since an ag
 
 ## Acceptance criteria
 
-- [ ] `(read)` `implementer.md` says what is in the project folder and what is in the code repository, that the checks run in the code repository, and that it commits in neither
-- [ ] `(read)` `verifier.md` says it is given the changes of both trees, exports the old code from the code repository, and edits nothing in either
-- [ ] `(read)` `breakdown-reviewer.md` edits documents in the project folder only, and `cleaner.md` reads there and removes in the code repository only; each says it is given both paths and commits nothing, and `breakdown-reviewer.md` says to tell `/msg:roadmap-task-review` that the run is unattended
-- [ ] `(read)` `review-agent.md` says the code and the rules in the run folder are copies and that it commits nothing
-- [ ] `(read)` `brief-template.md` holds `Run with /msg:autopilot docs/prompts/NN-slug.md`, and its "Where things stand" hint names the code repository and the project folder
-- [ ] `(unit)` the four role files hold `project folder`, `review-agent.md` holds `run folder`, and all five hold `no commit`
+- [x] `(read)` `implementer.md` says what is in the project folder and what is in the code repository, that the checks run in the code repository, and that it commits in neither
+- [x] `(read)` `verifier.md` says it is given the changes of both trees, exports the old code from the code repository, and edits nothing in either
+- [x] `(read)` `breakdown-reviewer.md` edits documents in the project folder only, and `cleaner.md` reads there and removes in the code repository only; each says it is given both paths and commits nothing, and `breakdown-reviewer.md` says to tell `/msg:roadmap-task-review` that the run is unattended
+- [x] `(read)` `review-agent.md` says the code and the rules in the run folder are copies and that it commits nothing
+- [x] `(read)` `brief-template.md` holds `Run with /msg:autopilot docs/prompts/NN-slug.md`, and its "Where things stand" hint names the code repository and the project folder
+- [x] `(unit)` the four role files hold `project folder`, `review-agent.md` holds `run folder`, and all five hold `no commit`
 
 ## References
 

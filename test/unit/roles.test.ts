@@ -119,3 +119,23 @@ describe('lean building, in the role briefs', () => {
     expect(text).toContain('Every note you were given appears on a `removed` or a `kept` line.');
   });
 });
+
+describe('the two repositories, in the role briefs', () => {
+  const flat = (role: string) => roleText(role).replace(/\s+/g, ' ');
+
+  it('are named by each role, and no role commits', () => {
+    for (const role of ['implementer', 'verifier', 'breakdown-reviewer', 'cleaner']) {
+      expect(flat(role), role).toContain('project folder');
+    }
+    expect(flat('review-agent')).toContain('run folder');
+    for (const role of [
+      'implementer',
+      'verifier',
+      'breakdown-reviewer',
+      'cleaner',
+      'review-agent',
+    ]) {
+      expect(flat(role), role).toContain('no commit');
+    }
+  });
+});

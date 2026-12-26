@@ -30,6 +30,12 @@ Run every step in one `bash` shell, in order.
 - [x] Make the second commit, in the home: `F="docs/tasks docs/roadmap"; git -C "$P" add -- $F; git -C "$P" commit -q -m "docs: record task 01/01, code commit $H" -- $F; git -C "$P" log --format=%s --grep="$H"; git -C "$P" show --format= --name-only; git -C "$P" status --short`. It prints the message with the short hash, paths under `shop/docs/tasks/` and `shop/docs/roadmap/` only, then `docs/other.md` as still staged and `docs/prompts/01-first.md` as untracked.
 - [x] End the run as `fast-forward` says: `F=docs/prompts/01-first.md; printf '\n**Status:** executed on 2026-12-26\n\n## Run log\n\nRun ended 2026-12-26: fast-forward\n' >> "$P/$F"; git -C "$P" add -- $F; git -C "$P" commit -q -m "docs: record the run" -- $F; git -C "$P" show --format=%s --name-only; git checkout -q main && git merge -q --ff-only feat/01-first; git log -1 --format=%s`. It prints `docs: record the run` with the brief as its one path, then `feat: add a` as the last commit of `main`.
 
+## 03 — The agents and the brief template name the two trees
+
+- [x] Run `cd "$REPO"; npm test -- test/unit/roles.test.ts`. It exits 0 and every test passes.
+- [x] Run `grep -L 'project folder' plugin/agents/{implementer,verifier,breakdown-reviewer,cleaner}.md; grep -L 'no commit' plugin/agents/*.md; grep -L 'run folder' plugin/agents/review-agent.md`. It prints no file name.
+- [x] Run `grep -c 'msg:autopilot docs/prompts/NN-slug.md' plugin/skills/autopilot/brief-template.md; grep -A1 'checked in the code repository' plugin/skills/autopilot/brief-template.md`. It prints `1`, then the first two lines of the hint, which name the code repository and the project folder.
+
 ## Teardown
 
 - [x] Run `cd "$REPO"; rm -rf "$T"`. It exits 0 and the folder is gone.
