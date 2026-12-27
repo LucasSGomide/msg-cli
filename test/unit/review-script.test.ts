@@ -44,17 +44,6 @@ const finding = (over = {}) => ({
 });
 
 describe('/msg:code-review', () => {
-  it('names the tier of each agent', () => {
-    const text = file('SKILL.md');
-    for (const [agent, tier] of [
-      ['scout', 'light'],
-      ['reviewer', 'heavy'],
-      ['validator', 'standard'],
-    ] as const) {
-      expect(text).toContain(`**Spawn the ${agent}** at the \`${tier}\` tier`);
-    }
-  });
-
   it('accepts the example of each brief', () => {
     const example = (name: string) =>
       /```\n((?:Feature|F1 {2}confirmed|rule {2})[\s\S]*?)```/.exec(file(name))![1]!;

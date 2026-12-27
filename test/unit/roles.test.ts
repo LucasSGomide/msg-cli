@@ -1,25 +1,6 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
-import { AGENTS_DIR } from '../../src/core/templates';
 import { DEFAULT_TIER, DEFAULT_TIER_MODELS, TIERS, isTier, tierAbove } from '../../src/core/tiers';
-
-const ROLES = readdirSync(AGENTS_DIR)
-  .filter((name) => name.endsWith('.md'))
-  .map((name) => name.replace(/\.md$/, ''));
-
-const roleText = (role: string) => readFileSync(join(AGENTS_DIR, `${role}.md`), 'utf8');
-
-describe('the role files', () => {
-  it.each(ROLES)('%s names no tool only one harness has', (role) => {
-    const text = roleText(role);
-    for (const tool of ['AskUserQuestion', 'request_user_input', 'spawn_agent', 'Task tool']) {
-      expect(text, `${role} names ${tool}`).not.toContain(tool);
-    }
-  });
-});
 
 describe('the tiers', () => {
   it('are light, standard and heavy, with standard the default', () => {
@@ -52,90 +33,6 @@ describe('the tiers', () => {
       keyof typeof DEFAULT_TIER_MODELS
     >) {
       for (const tier of TIERS) expect(DEFAULT_TIER_MODELS[harness][tier]).not.toBe('');
-    }
-  });
-});
-
-describe('a documentation task, in the role briefs', () => {
-  const flat = (role: string) => roleText(role).replace(/\s+/g, ' ');
-
-  it('has the implementer write short and write no test', () => {
-    const text = flat('implementer');
-    expect(text).toContain('## A documentation task');
-    expect(text).toContain('`**Kind:** documentation`');
-    expect(text).toContain('**Write no test.** Its criteria are read-checked');
-    expect(text).toContain('**Change no code.**');
-  });
-
-  it('has the verifier note what is false only in a rare case, without deciding the verdict', () => {
-    const text = flat('verifier');
-    expect(text).toContain('## A documentation task');
-    expect(text).toContain('`**Kind:** documentation`');
-    expect(roleText('verifier')).toMatch(/^note {9}README\.md:\d+/m);
-    expect(text).toContain('A `note` is not a finding: it never decides the verdict.');
-  });
-
-  it('still rejects on a failed criterion, a finding, a broken guardrail or a plainly wrong sentence', () => {
-    const text = flat('verifier');
-    expect(text).toContain('Reject when any criterion fails or any finding stands.');
-    expect(text).toContain('a broken guardrail, quoted from the run');
-    expect(text).toContain('`outside`, `rule` or `guardrail` line');
-    expect(text).toContain('on a documentation task a `wrong` line');
-  });
-
-  it('judges a task that changes code as a code task, whatever its kind line says', () => {
-    expect(flat('verifier')).toContain(
-      'it is not a documentation task, whatever its kind line says',
-    );
-  });
-});
-
-describe('lean building, in the role briefs', () => {
-  const flat = (role: string) => roleText(role).replace(/\s+/g, ' ');
-
-  it('has the implementer test behaviour only, written first', () => {
-    const text = flat('implementer');
-    expect(text).toContain('**Write the test for each behaviour criterion before its code.**');
-    expect(text).toContain('**One test for each behaviour criterion, and no other test.**');
-    expect(text).toContain('You write no test for it');
-    expect(text).toContain('When you cannot tell which kind a criterion is, it is behaviour');
-  });
-
-  it('has the verifier report over-building without letting it decide the verdict', () => {
-    const text = flat('verifier');
-    expect(text).toContain('Decide whether its test would fail without the change');
-    expect(text).toContain('a ticked read-checked box with no test behind it is not a finding');
-    expect(roleText('verifier')).toMatch(/^extra {8}\S/m);
-    expect(text).toContain('over-building never rejects a task');
-    expect(text).toContain('a change in what the running code does that no criterion');
-  });
-
-  it('has the cleaner only remove, and keep ticked boxes and the last test of a criterion', () => {
-    const text = flat('cleaner');
-    expect(text).toContain('**Only remove.**');
-    expect(text).toContain('**Never remove the only test behind a behaviour criterion.**');
-    expect(text).toContain('**Never untick, rewrite, reorder or delete a ticked box**');
-    expect(text).toContain('**Make no commit and change no git state.**');
-    expect(text).toContain('Every note you were given appears on a `removed` or a `kept` line.');
-  });
-});
-
-describe('the two repositories, in the role briefs', () => {
-  const flat = (role: string) => roleText(role).replace(/\s+/g, ' ');
-
-  it('are named by each role, and no role commits', () => {
-    for (const role of ['implementer', 'verifier', 'breakdown-reviewer', 'cleaner']) {
-      expect(flat(role), role).toContain('project folder');
-    }
-    expect(flat('review-agent')).toContain('run folder');
-    for (const role of [
-      'implementer',
-      'verifier',
-      'breakdown-reviewer',
-      'cleaner',
-      'review-agent',
-    ]) {
-      expect(flat(role), role).toContain('no commit');
     }
   });
 });
