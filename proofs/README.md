@@ -1,0 +1,36 @@
+# Proofs
+
+A proof starts a real Claude Code session and checks what it left behind. The
+automated tests (`npm test`) start no agent and use no network, so they cannot
+show that the plugin works in a session. These scripts can.
+
+Each script is run by hand:
+
+```sh
+npm run build
+proofs/base.sh
+```
+
+A proof costs model usage and takes minutes. Run one after you change a skill,
+an agent or a hook.
+
+## What a proof may do
+
+- It runs `claude -p` only, with `--plugin-dir` pointing at this checkout's
+  `plugin/`. It installs nothing.
+- It works in a temporary folder: a throwaway repository, a throwaway homes
+  folder (`MSG_HOMES`), and its own git settings. It puts `msg` on the `PATH`
+  through a small wrapper there.
+- It never skips permission checks. The session runs in the `dontAsk` mode, so
+  a tool call that no rule allows is denied. Each session is given only the
+  rules its one job needs, a limit on turns and a limit on spend.
+- It checks files, commits and hook output, not the model's words.
+
+`lib.sh` holds the shared parts. The sandbox is left in place after a run, so
+you can read each session's event stream under its `out/` folder.
+
+## The scripts
+
+| Script    | What it proves                                                                                                                                                                     |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base.sh` | The plugin loads; a session and a sub-agent are told their project; the branch guard refuses and lets through; a skill commits in the home; an unknown repository is left alone. |
