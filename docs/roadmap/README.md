@@ -55,3 +55,4 @@ _(none)_
 | [16](16-run-autopilot-across-the-code-repository-and-the-home/README.md) | Run autopilot across the code repository and the home | 8 | 15 | done |
 | [17](17-describe-installing-the-plugin-and-leaving-the-old-copy/README.md) | Describe installing the plugin and leaving the old copy | 3 | 16 | done |
 | [18](18-prove-the-plugin-in-real-sessions/README.md) | Prove the plugin in real sessions | 2 | 17 | done |
+| [19](19-start-a-project-on-four-standards/README.md) | Start a project on four standards docs | 5 | 18 | done |

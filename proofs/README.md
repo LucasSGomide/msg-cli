@@ -31,6 +31,7 @@ you can read each session's event stream under its `out/` folder.
 
 ## The scripts
 
-| Script    | What it proves                                                                                                                                                                     |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `base.sh` | The plugin loads; a session and a sub-agent are told their project; the branch guard refuses and lets through; a skill commits in the home; an unknown repository is left alone. |
+| Script     | What it proves                                                                                                                                                                   |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base.sh`  | The plugin loads; a session and a sub-agent are told their project; the branch guard refuses and lets through; a skill commits in the home; an unknown repository is left alone. |
+| `start.sh` | `msg new` writes a project with four standards docs; a session started in it is told where they are and reads a rule by its id; an empty start writes stubs.                     |
