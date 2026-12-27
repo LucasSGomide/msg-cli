@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from '../../src/cli';
+import { readVersion } from '../../src/version';
 
 const EMAIL = 'ada@work.example';
 
@@ -23,7 +24,7 @@ beforeEach(async () => {
 
   repo = join(root, 'code', 'shop');
   mkdirSync(join(repo, 'src'), { recursive: true });
-  git(repo, 'init', '--quiet');
+  git(repo, 'init', '--quiet', '--initial-branch=trunk');
   git(repo, 'config', 'user.name', 'Ada');
   git(repo, 'config', 'user.email', EMAIL);
   git(repo, 'commit', '--quiet', '--allow-empty', '--message', 'first');
@@ -31,7 +32,7 @@ beforeEach(async () => {
   home = join(root, 'homes', 'work');
   project = join(home, 'shop');
   await msg(root, 'init', 'work', '--git-name', 'Ada', '--git-email', EMAIL, '-y');
-  await msg(home, 'add-repo', repo, '-y');
+  await msg(home, 'link', repo, '-y');
 });
 
 afterEach(() => {
@@ -69,17 +70,26 @@ describe('msg check', () => {
 
     expect(result).toMatchObject({ code: 0, err: '' });
     const lines = result.out.trimEnd().split('\n');
-    const paths = lines.filter((line) => /^ {2}(structure|areas)\./.test(line));
+    expect(lines.slice(0, 2)).toEqual([`  msg_version -> ${readVersion()}`, '  target -> trunk']);
+    const paths = lines.filter((line) => /^ {2}(structure|standards|areas)\./.test(line));
     expect(paths.map((line) => line.trim().split(' ')[0])).toEqual([
       'structure.roadmap',
       'structure.tasks',
-      'structure.explorations',
-      'structure.ditched',
-      'areas.Design',
-      'areas.Naming',
+      'standards.naming',
+      'standards.architecture',
+      'standards.stack',
+      'standards.design',
     ]);
     for (const line of paths) expect(line).toMatch(/ {2}ok$/);
-    expect(lines.at(-1)).toBe('  project.yml is consistent');
+    expect(lines.filter((line) => line.startsWith('  project.'))).toEqual([
+      '  project.start -> linked',
+      '  project.parts -> none',
+      '  project.auth -> no',
+      '  project.database -> none',
+      '  project.yml is consistent',
+    ]);
+    expect(lines.indexOf('  project.start -> linked')).toBe(lines.indexOf(paths.at(-1)!) + 1);
+    expect(result.out).not.toContain('note:');
   });
 
   it('reports on the project when run inside the project folder', async () => {
@@ -106,13 +116,56 @@ describe('msg check', () => {
     expect(expected.code).toBe(0);
   });
 
-  it('marks a rule doc that does not exist MISSING', async () => {
+  it('marks a standards doc that does not exist MISSING', async () => {
     rmSync(join(project, 'docs/naming.md'));
 
     const result = await msg(repo, 'check');
 
     expect(result.code).toBe(1);
-    expect(result.out).toContain('  areas.Naming -> docs/naming.md  MISSING\n');
+    expect(result.out).toContain('  standards.naming -> docs/naming.md  MISSING\n');
+  });
+
+  describe('on a manifest written before the four standards docs', () => {
+    const NOTE =
+      '  note: this project holds the old rule docs — /msg:improve brings it to the four standards docs\n';
+    const old = (areas: string) =>
+      writeFileSync(
+        join(project, 'project.yml'),
+        `msg_version: 0.4.0\n\nstructure:\n  roadmap: docs/roadmap/\n\n${areas}`,
+      );
+
+    it('reads the areas, and says how to move to the standards docs', async () => {
+      old('areas:\n  Naming: docs/naming.md\n');
+
+      const result = await msg(repo, 'check');
+
+      expect(result).toMatchObject({ code: 0, err: '' });
+      expect(result.out).toContain('  target -> not recorded\n');
+      expect(result.out).toContain('  areas.Naming -> docs/naming.md  ok\n');
+      expect(result.out).toContain(NOTE);
+      expect(result.out).not.toContain('  project.start');
+    });
+
+    it('still fails on an area whose doc does not exist', async () => {
+      old('areas:\n  Naming: docs/naming.md\n  Back-end: docs/back-end.md\n');
+
+      const result = await msg(repo, 'check');
+
+      expect(result.code).toBe(1);
+      expect(result.out).toContain('  areas.Back-end -> docs/back-end.md  MISSING\n');
+      expect(result.out).toContain(NOTE);
+    });
+
+    it('says nothing of the old docs once the manifest names the standards', async () => {
+      old('standards:\n  naming: docs/naming.md\n\nareas:\n  Stack: docs/stack.md\n');
+
+      const result = await msg(repo, 'check');
+
+      expect(result.code).toBe(0);
+      expect(result.out).toContain('  standards.naming -> docs/naming.md  ok\n');
+      expect(result.out).toContain('  areas.Stack -> docs/stack.md  ok\n');
+      expect(result.out).not.toContain('note:');
+    });
   });
 
   it('refuses a project.yml outside every home and registered repository', async () => {

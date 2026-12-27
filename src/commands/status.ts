@@ -39,7 +39,9 @@ export function statusAll(): StatusResult {
     }),
   );
   if (out.length === 0) {
-    out.push(`no project in ${homesDir()} — register a repository with msg add-repo <path>`);
+    out.push(
+      `no project in ${homesDir()} — start one with msg new <path>, or register a repository with msg link <path>`,
+    );
   }
   return { code: 0, out, err: [] };
 }

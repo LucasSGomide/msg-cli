@@ -50,7 +50,7 @@ describe('run', () => {
     expect(err.chunks.join('')).toContain('unknown command');
   });
 
-  it.each([['update'], ['uninstall'], ['add-area', 'x'], ['migrate-roadmap']])(
+  it.each([['update'], ['uninstall'], ['add-area', 'x'], ['migrate-roadmap'], ['add-repo', '.']])(
     'no longer knows %s',
     async (...argv) => {
       const err = captureStderr();

@@ -9,7 +9,11 @@ import {
 import { renderManifest } from '../../src/core/manifest';
 import { DEFAULT_TIER_MODELS } from '../../src/core/tiers';
 
-const base = renderManifest(['design', 'naming'], '9.9.9');
+const base = renderManifest({
+  version: '9.9.9',
+  target: 'main',
+  project: { start: 'empty', parts: 'both', auth: true, database: 'none' },
+});
 
 function settingsOf(read: AutopilotRead) {
   if (!read.ok) throw new Error(read.errors.join('; '));

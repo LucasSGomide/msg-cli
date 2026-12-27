@@ -95,7 +95,7 @@ describe('msg where, in a home', () => {
 
     expect(await where(start)).toEqual(
       refused(
-        `${start} is not inside a project of the home ${work} — cd into one of its project folders, or register a repository with msg add-repo <path>`,
+        `${start} is not inside a project of the home ${work} — cd into one of its project folders, start a project with msg new <path>, or register a repository with msg link <path>`,
       ),
     );
   });
@@ -149,9 +149,7 @@ describe('msg where, in a repository', () => {
     git(other, 'init', '--quiet');
 
     expect(await where(other)).toEqual(
-      refused(
-        `${other} is not registered in a home — cd into a home and run msg add-repo ${other}`,
-      ),
+      refused(`${other} is not registered in a home — cd into a home and run msg link ${other}`),
     );
   });
 

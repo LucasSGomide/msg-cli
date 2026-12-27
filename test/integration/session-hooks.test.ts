@@ -50,6 +50,9 @@ function repository(name: string): string {
   mkdirSync(folder);
   execFileSync('git', ['init', '--quiet'], { cwd: folder, env });
   execFileSync('git', ['config', 'user.email', EMAIL], { cwd: folder, env });
+  // `msg link` takes a repository that has a commit.
+  const first = ['-c', 'user.name=Ada', 'commit', '--quiet', '--allow-empty', '--message', 'first'];
+  execFileSync('git', first, { cwd: folder, env });
   return folder;
 }
 
@@ -86,7 +89,7 @@ beforeAll(() => {
 
   shop = repository('shop');
   msg(root, 'init', 'work', '--git-name', 'Ada', '--git-email', EMAIL, '-y');
-  msg(join(root, 'homes', 'work'), 'add-repo', shop, '-y');
+  msg(join(root, 'homes', 'work'), 'link', shop, '-y');
 });
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -134,7 +137,7 @@ describe('session-end.sh', () => {
 
   beforeAll(() => {
     half = repository('half');
-    msg(join(root, 'homes', 'work'), 'add-repo', half, '-y');
+    msg(join(root, 'homes', 'work'), 'link', half, '-y');
     const docs = join(root, 'homes', 'work', 'half', 'docs');
     mkdirSync(join(docs, 'roadmap', '01-first'), { recursive: true });
     mkdirSync(join(docs, 'tasks', '01-first'), { recursive: true });

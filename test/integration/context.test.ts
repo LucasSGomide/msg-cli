@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from '../../src/cli';
-import { AREA_SLUGS } from '../../src/core/areas';
 import { readProjectTemplate } from '../../src/core/templates';
 
 const EMAIL = 'ada@work.example';
@@ -25,7 +24,7 @@ beforeEach(async () => {
 
   repo = join(root, 'code', 'shop');
   mkdirSync(join(repo, 'src'), { recursive: true });
-  git(repo, 'init', '--quiet');
+  git(repo, 'init', '--quiet', '--initial-branch=trunk');
   git(repo, 'config', 'user.name', 'Ada');
   git(repo, 'config', 'user.email', EMAIL);
   git(repo, 'commit', '--quiet', '--allow-empty', '--message', 'first');
@@ -33,7 +32,7 @@ beforeEach(async () => {
   home = join(root, 'homes', 'work');
   project = join(home, 'shop');
   await msg(root, 'init', 'work', '--git-name', 'Ada', '--git-email', EMAIL, '-y');
-  await msg(home, 'add-repo', repo, '-y');
+  await msg(home, 'link', repo, '-y');
 });
 
 afterEach(() => {
@@ -71,24 +70,67 @@ function editManifest(from: string | RegExp, to: string): void {
 }
 
 describe('msg context', () => {
-  it('names the project and where it, its home and its repository are', async () => {
+  it('names the project, where it, its home and its repository are, and the target branch', async () => {
     const result = await msg(repo, 'context');
 
     expect(result).toMatchObject({ code: 0, err: '' });
-    expect(result.out.split('\n').slice(0, 6)).toEqual([
+    expect(result.out.split('\n').slice(0, 7)).toEqual([
       '# msg project: shop',
       '',
       `- Project folder: ${project}`,
       `- Home: ${home}`,
       `- Code repository: ${repo}`,
+      '- Target branch: trunk',
       '',
     ]);
   });
 
-  it('lists the manifest, the planning folders and each area with its rule doc', async () => {
-    editManifest(
-      /^areas:\n( {2}.*\n)+/m,
-      'areas:\n  Back-end: docs/back-end.md\n  Naming: docs/naming.md\n',
+  it('names no target branch for a manifest without one', async () => {
+    editManifest(/^target: .*\n/m, '');
+
+    const { out } = await msg(repo, 'context');
+
+    expect(out).toContain(`- Code repository: ${repo}\n\n## Where things are\n`);
+  });
+
+  it('lists the manifest, the planning folders and each standards doc', async () => {
+    const { out } = await msg(repo, 'context');
+
+    expect(out).toContain(
+      [
+        '## Where things are',
+        '',
+        `- Manifest: ${project}/project.yml`,
+        `- Roadmap items: ${project}/docs/roadmap`,
+        `- Task breakdowns: ${project}/docs/tasks`,
+        `- Prompts: ${project}/docs/prompts`,
+        `- Standard, naming: ${project}/docs/naming.md`,
+        `- Standard, architecture: ${project}/docs/architecture.md`,
+        `- Standard, stack: ${project}/docs/stack.md`,
+        `- Standard, design: ${project}/docs/design.md`,
+        '',
+        '## Commands',
+      ].join('\n'),
+    );
+  });
+
+  it('lists what a manifest written before the standards docs names', async () => {
+    writeFileSync(
+      join(project, 'project.yml'),
+      [
+        'structure:',
+        '  roadmap: docs/roadmap/',
+        '  tasks: docs/tasks/',
+        '  explorations: docs/explorations/',
+        '  ditched: docs/ditched/',
+        '',
+        'areas:',
+        '  Back-end: docs/back-end.md',
+        '  Naming: docs/naming.md',
+        '',
+        'requirementsFile: docs/requirements.md',
+        '',
+      ].join('\n'),
     );
 
     const { out } = await msg(repo, 'context');
@@ -107,8 +149,18 @@ describe('msg context', () => {
         `- Rules for Back-end: ${project}/docs/back-end.md`,
         `- Rules for Naming: ${project}/docs/naming.md`,
         '',
+        '## Commands',
       ].join('\n'),
     );
+  });
+
+  it('lists the explorations and the ditched ideas of a project that has the folder', async () => {
+    mkdirSync(join(project, 'docs/explorations'));
+
+    const { out } = await msg(repo, 'context');
+
+    expect(out).toContain(`- Explorations: ${project}/docs/explorations\n`);
+    expect(out).not.toContain('- Ditched ideas:');
   });
 
   it('lists a folder that project.yml names under structure', async () => {
@@ -143,16 +195,10 @@ describe('msg context', () => {
     expect(full.out).toBe(`${short.out}\n${readProjectTemplate('session-context.md')}`);
   });
 
-  it('stays under 10,000 characters for a project with every area', async () => {
-    const full = join(root, 'code', 'full');
-    mkdirSync(full);
-    git(full, 'init', '--quiet');
-    git(full, 'config', 'user.email', EMAIL);
-    await msg(home, 'add-repo', full, '--new', '--shape', 'both', '--auth', '-y');
+  it('stays under 10,000 characters', async () => {
+    const { out } = await msg(repo, 'context');
 
-    const { out } = await msg(full, 'context');
-
-    expect(out.match(/^- Rules for /gm)).toHaveLength(AREA_SLUGS.length);
+    expect(out.match(/^- Standard, /gm)).toHaveLength(4);
     expect(out).toContain(readProjectTemplate('session-context.md'));
     expect(out.length).toBeLessThan(10_000);
   });
@@ -200,7 +246,7 @@ describe('msg context', () => {
     expect(await msg(other, 'context')).toEqual({
       code: 1,
       out: '',
-      err: `error: ${other} is not registered in a home — cd into a home and run msg add-repo ${other}\n`,
+      err: `error: ${other} is not registered in a home — cd into a home and run msg link ${other}\n`,
     });
   });
 });

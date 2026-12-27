@@ -134,7 +134,7 @@ describe('msg init, a new home', () => {
       'created .gitignore',
       'committed chore: create home work',
     ];
-    const next = `next: cd ${work} && msg add-repo <path>`;
+    const next = `next: cd ${work}, then msg new <path> to start a project, or msg link <path> to register a repository`;
     expect((await init('work', ...IDENTITY)).out).toEqual([...lines, next]);
 
     rmSync(work, { recursive: true });
@@ -330,7 +330,7 @@ describe('msg init, the remote', () => {
     expect(out.slice(-3)).toEqual([
       'origin is git@github.example:owner/repo',
       'pushes go to git@github-work:owner/repo',
-      `next: cd ${work} && msg add-repo <path>`,
+      `next: cd ${work}, then msg new <path> to start a project, or msg link <path> to register a repository`,
     ]);
     expect(git(work, 'config', '--get', 'remote.origin.url')).toBe('git@github.example:owner/repo');
   });

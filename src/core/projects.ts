@@ -85,7 +85,7 @@ function findProjectInHome(home: string, start: string): Project {
   const [name] = relative(home, resolve(start)).split(sep);
   if (!name || !holdsProject(join(home, name))) {
     throw new Refusal(
-      `error: ${start} is not inside a project of the home ${home} — cd into one of its project folders, or register a repository with msg add-repo <path>`,
+      `error: ${start} is not inside a project of the home ${home} — cd into one of its project folders, start a project with msg new <path>, or register a repository with msg link <path>`,
     );
   }
   return { home, name, folder: join(home, name) };
@@ -103,7 +103,7 @@ function findRegisteredProject(start: string): Project {
   const [project, ...others] = listHomes().flatMap((home) => projectsOf(home, repository));
   if (project === undefined) {
     throw new Refusal(
-      `error: ${repository} is not registered in a home — cd into a home and run msg add-repo ${repository}`,
+      `error: ${repository} is not registered in a home — cd into a home and run msg link ${repository}`,
       'unknown-folder',
     );
   }

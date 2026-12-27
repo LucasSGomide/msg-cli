@@ -133,7 +133,7 @@ export function findRoot(start) {
  * A deliberately tiny YAML subset: scalars, one level of nesting, flow lists.
  *
  * project.yml is a manifest, not a program. Supporting the whole language would
- * mean a dependency, and the schema `msg add-repo` writes never needs one.
+ * mean a dependency, and the schema msg writes never needs one.
  *
  * Returns Maps rather than objects because integer-like object keys reorder in
  * JS, and the areas block is rendered back out in the order it was written.
@@ -223,7 +223,8 @@ export function loadConfig(startDir) {
   /** @type {Array<{ block: string, key: string, value: string }>} */
   const manifestPaths = [];
   if (existsSync(manifest)) {
-    for (const name of ['structure', 'areas']) {
+    // `areas` is what a manifest held before the four standards docs. It is still read.
+    for (const name of ['structure', 'standards', 'areas']) {
       for (const [key, value] of block(name)) manifestPaths.push({ block: name, key, value });
     }
     const requirementsFile = raw.get('requirementsFile');

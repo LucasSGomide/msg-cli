@@ -32,9 +32,15 @@ export function git(
   return { code: status ?? 1, stdout, stderr };
 }
 
-export function mustGit(home: string, args: readonly string[], env?: Record<string, string>): void {
-  const { code, stdout, stderr } = git(home, args, env);
+/** What git printed, without the line break at its end. A call that fails is a refusal. */
+export function mustGit(
+  cwd: string,
+  args: readonly string[],
+  env?: Record<string, string>,
+): string {
+  const { code, stdout, stderr } = git(cwd, args, env);
   if (code !== 0) {
     throw new Refusal(`${stderr}${stdout}`.trim() || `error: git ${args[0]} failed`);
   }
+  return stdout.replace(/\n$/, '');
 }

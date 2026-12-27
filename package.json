@@ -1,6 +1,6 @@
 {
   "name": "@lucas-gomide/msg-cli",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "The msg planning workflow as a command line and a Claude Code plugin.",
   "keywords": [
     "claude",

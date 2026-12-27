@@ -2,16 +2,17 @@ import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { addRepo } from './commands/add-repo';
 import { check } from './commands/check';
 import { context, hookContext } from './commands/context';
 import { homes } from './commands/homes';
 import { init } from './commands/init';
+import { link } from './commands/link';
+import { newProject } from './commands/new';
 import { setRemote } from './commands/set-remote';
 import { status, statusAll } from './commands/status';
 import { sync } from './commands/sync';
 import { where } from './commands/where';
-import { UsageError } from './core/areas';
+import { UsageError } from './core/errors';
 import { withProject } from './core/projects';
 import { isCancellation } from './prompts';
 import { USAGE } from './usage';
@@ -29,18 +30,22 @@ const OPTIONS = {
   'ssh-host': { type: 'string' },
   remote: { type: 'string' },
   name: { type: 'string' },
-  new: { type: 'boolean' },
-  existing: { type: 'boolean' },
-  shape: { type: 'string' },
+  target: { type: 'string' },
+  start: { type: 'string' },
+  parts: { type: 'string' },
   auth: { type: 'boolean' },
   'no-auth': { type: 'boolean' },
-  seed: { type: 'boolean' },
-  'no-seed': { type: 'boolean' },
+  database: { type: 'string' },
+  region: { type: 'string' },
+  stages: { type: 'string' },
   yes: { type: 'boolean', short: 'y' },
   check: { type: 'boolean' },
   short: { type: 'boolean' },
   hook: { type: 'string' },
 } as const;
+
+/** What `msg new` is told about a project. `msg link` reads it from the repository. */
+const NEW_ONLY = ['start', 'parts', 'auth', 'no-auth', 'database', 'region', 'stages'] as const;
 
 export async function run(argv: string[]): Promise<ExitCode> {
   const [command, ...rest] = argv;
@@ -62,20 +67,6 @@ export async function run(argv: string[]): Promise<ExitCode> {
     });
 
     switch (command) {
-      case 'add-repo':
-        return emit(
-          await addRepo(positionals[0], {
-            name: values.name,
-            new: values.new,
-            existing: values.existing,
-            shape: values.shape,
-            auth: values.auth,
-            noAuth: values['no-auth'],
-            seed: values.seed,
-            noSeed: values['no-seed'],
-            yes: values.yes,
-          }),
-        );
       case 'check':
         return emit(withProject(resolveRoot(values.root), ({ folder }) => check(folder)));
       case 'context':
@@ -93,6 +84,40 @@ export async function run(argv: string[]): Promise<ExitCode> {
             gitEmail: values['git-email'],
             sshHost: values['ssh-host'],
             remote: values.remote,
+            yes: values.yes,
+          }),
+        );
+      case 'link': {
+        const stray = NEW_ONLY.find((flag) => values[flag] !== undefined);
+        if (stray !== undefined) {
+          throw new UsageError(
+            `--${stray} describes a project that msg new starts — msg link reads a repository that exists, leave it out`,
+          );
+        }
+        return emit(
+          await link(onePath('link', positionals), {
+            name: values.name,
+            target: values.target,
+            yes: values.yes,
+          }),
+        );
+      }
+      case 'new':
+        if (values.target !== undefined) {
+          throw new UsageError(
+            '--target is for msg link — msg new takes the branch of the repository, main when it creates one',
+          );
+        }
+        return emit(
+          await newProject(onePath('new', positionals), {
+            name: values.name,
+            start: values.start,
+            parts: values.parts,
+            auth: values.auth,
+            noAuth: values['no-auth'],
+            database: values.database,
+            region: values.region,
+            stages: values.stages,
             yes: values.yes,
           }),
         );
@@ -128,6 +153,13 @@ export async function run(argv: string[]): Promise<ExitCode> {
     }
     throw error;
   }
+}
+
+function onePath(command: string, positionals: string[]): string | undefined {
+  if (positionals.length > 1) {
+    throw new UsageError(`${command} takes one path — put a path that holds a space in quotes`);
+  }
+  return positionals[0];
 }
 
 function resolveRoot(root: string | undefined): string {

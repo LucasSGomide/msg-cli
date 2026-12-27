@@ -44,7 +44,7 @@ beforeEach(async () => {
   home = join(root, 'homes', 'work');
   project = join(home, 'shop');
   await msg(root, 'init', 'work', '--git-name', 'Ada', '--git-email', EMAIL, '-y');
-  await msg(home, 'add-repo', repo, '-y');
+  await msg(home, 'link', repo, '-y');
 });
 
 afterEach(() => {
@@ -122,19 +122,29 @@ describe('msg sync', () => {
     expect(snapshot(project)).toEqual(before);
   });
 
-  it('passes --check on a project add-repo just created', async () => {
+  it('passes --check on a project link just created', async () => {
     expect(await msg(repo, 'sync', '--check')).toEqual(UP_TO_DATE);
   });
 
-  it('reports a rule doc that does not exist', async () => {
+  it('reports a standards doc that does not exist', async () => {
     rmSync(join(project, 'docs/naming.md'));
 
     const result = await msg(repo, 'sync');
 
     expect(result.code).toBe(1);
     expect(result.out).toContain(
-      '  problem project.yml areas.Naming -> docs/naming.md points at nothing\n',
+      '  problem project.yml standards.naming -> docs/naming.md points at nothing\n',
     );
+  });
+
+  it('reports a rule doc that an older manifest names under areas', async () => {
+    const manifest = join(project, 'project.yml');
+    writeFileSync(manifest, `${readFileSync(manifest, 'utf8')}\nareas:\n  Auth: docs/auth.md\n`);
+
+    const result = await msg(repo, 'sync', '--check');
+
+    expect(result.code).toBe(1);
+    expect(result.out).toBe('  problem project.yml areas.Auth -> docs/auth.md points at nothing\n');
   });
 
   it.each([
@@ -191,7 +201,7 @@ describe('msg sync', () => {
     expect(await msg(other, 'sync')).toEqual({
       code: 1,
       out: '',
-      err: `error: ${other} is not registered in a home — cd into a home and run msg add-repo ${other}\n`,
+      err: `error: ${other} is not registered in a home — cd into a home and run msg link ${other}\n`,
     });
     expect(await msg(repo, 'sync', '--root', gone)).toEqual({
       code: 1,

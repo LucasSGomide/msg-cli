@@ -996,9 +996,14 @@ function gatherRules(repo, code, project, folder, files, branches) {
 
   const manifest = manifestOf(project);
   if (project && manifest) {
-    const { areas = {}, structure = {} } = manifest;
+    const { standards = {}, areas = {}, structure = {} } = manifest;
+    for (const [name, doc] of Object.entries(standards)) {
+      copy(project, doc, `the ${name} standard`);
+    }
+    // What a manifest held before the four standards docs. A doc both name is a standard.
+    const named = Object.values(standards);
     for (const [area, doc] of Object.entries(areas)) {
-      copy(project, doc, `rules of the area "${area}"`);
+      if (!named.includes(doc)) copy(project, doc, `rules of the area "${area}"`);
     }
     const tasks = (structure.tasks || 'docs/tasks').replace(/\/+$/, '');
     const roadmap = (structure.roadmap || 'docs/roadmap').replace(/\/+$/, '');

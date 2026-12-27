@@ -4,15 +4,9 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { AREA_SLUGS, parseAreas, UsageError } from '../../src/core/areas';
-import { readRecordedHarnesses, renderManifest } from '../../src/core/manifest';
-import {
-  areasForShape,
-  inferProject,
-  isShape,
-  SHAPE_NAMES,
-  supportsAuth,
-} from '../../src/core/shapes';
+import { inferProject } from '../../src/core/infer';
+import { readRecordedHarnesses, readTarget, renderManifest } from '../../src/core/manifest';
+import { parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
 
 const dirs: string[] = [];
 
@@ -24,68 +18,6 @@ function tempDir(): string {
 
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
-
-describe('parseAreas', () => {
-  it('accepts known slugs in the order written', () => {
-    expect(parseAreas('naming,back-end')).toEqual(['naming', 'back-end']);
-  });
-
-  it('is case-insensitive and tolerates whitespace', () => {
-    expect(parseAreas(' Back-End , naming ')).toEqual(['back-end', 'naming']);
-  });
-
-  it('dedupes', () => {
-    expect(parseAreas('naming,naming')).toEqual(['naming']);
-  });
-
-  it('rejects an unknown slug rather than skipping it', () => {
-    expect(() => parseAreas('back-end,mobile')).toThrow(UsageError);
-    expect(() => parseAreas('back-end,mobile')).toThrow(/Known: /);
-  });
-});
-
-describe('shapes', () => {
-  it('maps every shape to known area slugs', () => {
-    for (const shape of SHAPE_NAMES) {
-      for (const slug of areasForShape(shape)) {
-        expect(AREA_SLUGS).toContain(slug);
-      }
-    }
-  });
-
-  it('knows four shapes, and skills-only is not one', () => {
-    expect(SHAPE_NAMES).toEqual(['api', 'web', 'both', 'docs-only']);
-    expect(isShape('skills-only')).toBe(false);
-  });
-
-  it('gives `both` every area', () => {
-    expect(areasForShape('both').sort()).toEqual([...AREA_SLUGS].sort());
-  });
-
-  it('keeps docs-only to the two stack-neutral areas', () => {
-    expect(areasForShape('docs-only')).toEqual(['design', 'naming']);
-  });
-
-  it('includes auth by default for every shape that can have it', () => {
-    for (const shape of SHAPE_NAMES) {
-      if (!supportsAuth(shape)) continue;
-      expect(areasForShape(shape), shape).toContain('auth');
-    }
-  });
-
-  it('drops only auth when auth is declined', () => {
-    for (const shape of SHAPE_NAMES) {
-      const kept = areasForShape(shape, false);
-      expect(kept, shape).not.toContain('auth');
-      expect(kept, shape).toEqual(areasForShape(shape).filter((slug) => slug !== 'auth'));
-    }
-  });
-
-  it('never offers auth for docs-only — there is nothing to sign in to', () => {
-    expect(supportsAuth('docs-only')).toBe(false);
-    expect(areasForShape('docs-only', true)).toEqual(['design', 'naming']);
-  });
 });
 
 function repository(files: Record<string, unknown>): string {
@@ -103,21 +35,21 @@ const uses = (...names: string[]) => ({
 });
 
 describe('inferProject', () => {
-  it('reads the shape from the dependencies of the root package.json', () => {
-    const shapeOf = (manifest: object) =>
-      inferProject(repository({ 'package.json': manifest })).shape;
-    expect(shapeOf(uses('express'))).toBe('api');
-    expect(shapeOf({ devDependencies: { react: '1.0.0' } })).toBe('web');
-    expect(shapeOf({ ...uses('express'), devDependencies: { react: '1.0.0' } })).toBe('both');
-    expect(shapeOf(uses('zod'))).toBe('docs-only');
+  it('reads the parts from the dependencies of the root package.json', () => {
+    const partsOf = (manifest: object) =>
+      inferProject(repository({ 'package.json': manifest })).parts;
+    expect(partsOf(uses('express'))).toBe('api');
+    expect(partsOf({ devDependencies: { react: '1.0.0' } })).toBe('web');
+    expect(partsOf({ ...uses('express'), devDependencies: { react: '1.0.0' } })).toBe('both');
+    expect(partsOf(uses('zod'))).toBe('none');
   });
 
   it('reads one level into apps, packages and libs, and no deeper', () => {
     for (const parent of ['apps', 'packages', 'libs']) {
       const child = repository({ [`${parent}/one/package.json`]: uses('koa') });
-      expect(inferProject(child).shape, parent).toBe('api');
+      expect(inferProject(child).parts, parent).toBe('api');
       const deeper = repository({ [`${parent}/one/two/package.json`]: uses('koa') });
-      expect(inferProject(deeper).shape, parent).toBe('docs-only');
+      expect(inferProject(deeper).parts, parent).toBe('none');
     }
   });
 
@@ -128,7 +60,7 @@ describe('inferProject', () => {
     ['apps/web', 'web'],
     ['packages/web', 'web'],
     ['index.html', 'web'],
-  ])('reads the path %s alone as %s', (path, shape) => {
+  ])('reads the path %s alone as %s', (path, parts) => {
     const root = tempDir();
     if (path.includes('.')) {
       mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -136,10 +68,10 @@ describe('inferProject', () => {
     } else {
       mkdirSync(join(root, path), { recursive: true });
     }
-    expect(inferProject(root).shape).toBe(shape);
+    expect(inferProject(root).parts).toBe(parts);
   });
 
-  it('includes auth only for a shape that has it and a sign-in library', () => {
+  it('finds sign-in only in a project that has a part and a sign-in library', () => {
     const authOf = (...names: string[]) =>
       inferProject(repository({ 'package.json': uses(...names) })).auth;
     expect(authOf('express', 'passport')).toBe(true);
@@ -173,33 +105,83 @@ describe('inferProject', () => {
       'package.json': '{ not json',
       'apps/server/package.json': uses('express'),
     });
-    expect(inferProject(root)).toMatchObject({ shape: 'api', skipped: ['package.json'] });
+    expect(inferProject(root)).toMatchObject({ parts: 'api', skipped: ['package.json'] });
   });
 });
 
 describe('renderManifest', () => {
-  it('lists the areas in the order given', () => {
-    const manifest = renderManifest(['naming', 'back-end'], '1.2.3');
-    const areas = manifest.slice(manifest.indexOf('areas:'));
-    expect(areas.indexOf('Naming')).toBeLessThan(areas.indexOf('Back-end'));
+  const linked = { start: 'linked', parts: 'api', auth: false, database: 'none' } as const;
+  const project = (manifest: string) => parseSimpleYaml(manifest).get('project');
+
+  it('carries the version, the target, the two folders and the four standards docs', () => {
+    const manifest = parseSimpleYaml(
+      renderManifest({ version: '1.2.3', target: 'trunk', project: linked }),
+    );
+
+    expect(manifest.get('msg_version')).toBe('1.2.3');
+    expect(manifest.get('target')).toBe('trunk');
+    expect([...(manifest.get('structure') as Map<string, string>)]).toEqual([
+      ['roadmap', 'docs/roadmap/'],
+      ['tasks', 'docs/tasks/'],
+    ]);
+    expect([...(manifest.get('standards') as Map<string, string>)]).toEqual([
+      ['naming', 'docs/naming.md'],
+      ['architecture', 'docs/architecture.md'],
+      ['stack', 'docs/stack.md'],
+      ['design', 'docs/design.md'],
+    ]);
+    expect([...manifest.keys()]).toEqual([
+      'msg_version',
+      'target',
+      'structure',
+      'standards',
+      'project',
+    ]);
   });
 
-  it('carries the version and the four structure entries', () => {
-    const manifest = renderManifest(['naming'], '1.2.3');
-    expect(manifest).toContain('msg_version: 1.2.3');
-    for (const folder of ['roadmap', 'tasks', 'explorations', 'ditched']) {
-      expect(manifest).toContain(`  ${folder}: docs/${folder}/`);
-    }
-  });
+  it('records the region and the stages of an opinionated start alone', () => {
+    const opinionated = {
+      ...linked,
+      start: 'opinionated',
+      auth: true,
+      database: 'neon',
+      region: 'eu-west-1',
+      stages: ['dev', 'production'],
+    } as const;
 
-  it('carries requirementsFile as a top-level key, not nested under areas', () => {
-    const manifest = renderManifest(['naming'], '1.2.3');
-    expect(manifest).toMatch(/^requirementsFile: docs\/requirements\.md$/m);
+    expect(project(renderManifest({ version: '1', target: 'main', project: linked }))).toEqual(
+      new Map([
+        ['start', 'linked'],
+        ['parts', 'api'],
+        ['auth', 'no'],
+        ['database', 'none'],
+      ]),
+    );
+    expect(project(renderManifest({ version: '1', target: 'main', project: opinionated }))).toEqual(
+      new Map([
+        ['start', 'opinionated'],
+        ['parts', 'api'],
+        ['auth', 'yes'],
+        ['database', 'neon'],
+        ['region', 'eu-west-1'],
+        ['stages', 'dev, production'],
+      ]),
+    );
   });
 
   it('names no harness, which reads as claude', () => {
-    const manifest = renderManifest(['naming'], '1.2.3');
+    const manifest = renderManifest({ version: '1.2.3', target: 'main', project: linked });
     expect(manifest).not.toContain('harnesses');
     expect(readRecordedHarnesses(manifest)).toEqual(['claude']);
+  });
+});
+
+describe('readTarget', () => {
+  it.each([
+    ['target: release/next\n', 'release/next'],
+    ['msg_version: 0.4.0\n', undefined],
+    ['target:\n', undefined],
+  ])('reads %j as %s', (manifest, target) => {
+    expect(readTarget(manifest)).toBe(target);
   });
 });

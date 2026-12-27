@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { UsageError } from '../core/areas';
+import { UsageError } from '../core/errors';
 import { git, mustGit, Refusal } from '../core/git';
 import {
   committerEnv,
@@ -190,7 +190,7 @@ function hooksPathWarning(home: string): string[] {
 }
 
 function nextStep(home: string): string {
-  return `next: cd ${home} && msg add-repo <path>`;
+  return `next: cd ${home}, then msg new <path> to start a project, or msg link <path> to register a repository`;
 }
 
 function isMissingOrEmpty(path: string): boolean {

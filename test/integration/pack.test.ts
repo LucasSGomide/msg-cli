@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { STANDARDS } from '../../src/core/standards';
 import { AGENTS_DIR, SKILLS_DIR } from '../../src/core/templates';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
@@ -55,17 +56,17 @@ describe('the published tarball', () => {
   });
 
   it('ships the project templates the scaffolder reads', () => {
-    for (const name of [
-      'roadmap-README.md',
-      'explorations-README.md',
-      'ditched-README.md',
-      'tasks-README.md',
-      'rule-doc.md',
-      'session-context.md',
-    ]) {
+    for (const name of ['roadmap-README.md', 'tasks-README.md', 'session-context.md']) {
       expect(entries).toContain(`templates/project/${name}`);
     }
     expect(entries).not.toContain('templates/project/claude-block.md');
+  });
+
+  it('ships the template and the stub of each standards doc', () => {
+    for (const name of STANDARDS) {
+      expect(entries).toContain(`templates/standards/${name}.md`);
+      expect(entries).toContain(`templates/standards/empty/${name}.md`);
+    }
   });
 
   it('ships every hook the scaffolder installs', () => {
@@ -77,7 +78,7 @@ describe('the published tarball', () => {
   });
 
   it('ships nothing from the old folders', () => {
-    const old = /^templates\/(skills|agents|hooks)\/|Makefile\.block/;
+    const old = /^templates\/(skills|agents|hooks|docs)\/|Makefile\.block/;
     expect(entries.filter((path) => old.test(path))).toEqual([]);
   });
 

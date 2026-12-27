@@ -28,8 +28,8 @@ const TEMPLATES = join(ROOT, 'templates');
 const PLUGIN = join(ROOT, 'plugin');
 
 export const SKILLS_DIR = join(PLUGIN, 'skills');
-export const DOCS_DIR = join(TEMPLATES, 'docs');
 const PROJECT_DIR = join(TEMPLATES, 'project');
+const STANDARDS_DIR = join(TEMPLATES, 'standards');
 export const HOOKS_DIR = join(PLUGIN, 'hooks');
 export const AGENTS_DIR = join(PLUGIN, 'agents');
 
@@ -37,6 +37,12 @@ export function readProjectTemplate(name: string): string {
   return readFileSync(join(PROJECT_DIR, name), 'utf8');
 }
 
-export function readDocTemplate(name: string): string {
-  return readFileSync(join(DOCS_DIR, name), 'utf8');
+/** The template of a standards doc, with every variant in it: `naming`, `stack`. */
+export function readStandardTemplate(name: string): string {
+  return readFileSync(join(STANDARDS_DIR, `${name}.md`), 'utf8');
+}
+
+/** The standards doc of a project that writes its own rules. */
+export function readStandardStub(name: string): string {
+  return readFileSync(join(STANDARDS_DIR, 'empty', `${name}.md`), 'utf8');
 }

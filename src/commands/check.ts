@@ -5,7 +5,7 @@ import { join } from 'node:path';
 // never disagree about what a manifest says.
 import { parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
 import { readAutopilot } from '../core/autopilot';
-import { MANIFEST, readRecordedHarnesses, readRecordedVersion } from '../core/manifest';
+import { MANIFEST, readRecordedHarnesses, readRecordedVersion, readTarget } from '../core/manifest';
 import { TIERS, type Harness } from '../core/tiers';
 import { readVersion } from '../version';
 
@@ -26,16 +26,25 @@ export function check(root: string): CheckResult {
 
   const { recorded } = readRecordedVersion(text, readVersion());
   out.push(`  msg_version -> ${recorded ?? 'not recorded'}`);
+  out.push(`  target -> ${readTarget(text) ?? 'not recorded'}`);
 
+  const blockOf = (name: string): Map<string, string> => {
+    const entries = raw.get(name);
+    return entries instanceof Map ? entries : new Map();
+  };
   const missing: string[] = [];
-  for (const block of ['structure', 'areas']) {
-    const entries = raw.get(block);
-    if (!(entries instanceof Map)) continue;
-    for (const [key, value] of entries as Map<string, string>) {
+  // `areas` is what a manifest held before the four standards docs. It is still read.
+  for (const block of ['structure', 'standards', 'areas']) {
+    for (const [key, value] of blockOf(block)) {
       const ok = existsSync(join(root, value));
       out.push(`  ${block}.${key} -> ${value}  ${ok ? 'ok' : 'MISSING'}`);
       if (!ok) missing.push(`${block}.${key} -> ${value}`);
     }
+  }
+  if (raw.get('areas') instanceof Map && !(raw.get('standards') instanceof Map)) {
+    out.push(
+      '  note: this project holds the old rule docs — /msg:improve brings it to the four standards docs',
+    );
   }
 
   const requirementsFile = raw.get('requirementsFile');
@@ -44,6 +53,8 @@ export function check(root: string): CheckResult {
     out.push(`  requirementsFile -> ${requirementsFile}  ${ok ? 'ok' : 'MISSING'}`);
     if (!ok) missing.push(`requirementsFile -> ${requirementsFile}`);
   }
+
+  for (const [key, value] of blockOf('project')) out.push(`  project.${key} -> ${value}`);
 
   let harnesses: ReturnType<typeof readRecordedHarnesses> = [];
   try {

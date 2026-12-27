@@ -511,7 +511,7 @@ describe('the branch guard', () => {
     const msg = (cwd: string, ...args: string[]) =>
       execFileSync(process.execPath, [CLI, ...args, '-y'], { cwd, env, stdio: 'pipe' });
     msg(root, 'init', 'home', '--git-name', 't', '--git-email', 't@localhost');
-    msg(join(root, 'homes/home'), 'add-repo', repo);
+    msg(join(root, 'homes/home'), 'link', repo);
   });
 
   const hook = (name: string, more: object) =>

@@ -34,7 +34,7 @@ beforeEach(async () => {
   home = join(root, 'homes', 'work');
   project = join(home, 'shop');
   await msg(root, 'init', 'work', '--git-name', 'Ada', '--git-email', EMAIL, '-y');
-  await msg(home, 'add-repo', repo, '-y');
+  await msg(home, 'link', repo, '-y');
 });
 
 afterEach(() => {
@@ -165,7 +165,7 @@ describe('msg status', () => {
     expect(await msg(other, 'status')).toEqual({
       code: 1,
       out: '',
-      err: `error: ${other} is not registered in a home — cd into a home and run msg add-repo ${other}\n`,
+      err: `error: ${other} is not registered in a home — cd into a home and run msg link ${other}\n`,
     });
   });
 
@@ -236,7 +236,8 @@ describe('msg status --all', () => {
     git(folder, 'init', '--quiet');
     git(folder, 'config', 'user.name', 'Ada');
     git(folder, 'config', 'user.email', EMAIL);
-    await msg(join(root, 'homes', homeName), 'add-repo', folder, '-y');
+    git(folder, 'commit', '--quiet', '--allow-empty', '--message', 'first');
+    await msg(join(root, 'homes', homeName), 'link', folder, '-y');
     return folder;
   }
 
@@ -284,12 +285,12 @@ describe('msg status --all', () => {
     expect(await msg(root, 'status', '--all', '--root', join(root, 'gone'))).toEqual(inside);
   });
 
-  it('names the homes folder and add-repo when there is no project', async () => {
+  it('names the homes folder, new and link when there is no project', async () => {
     rmSync(project, { recursive: true, force: true });
 
     expect(await msg(root, 'status', '--all')).toEqual({
       code: 0,
-      out: `no project in ${join(root, 'homes')} — register a repository with msg add-repo <path>\n`,
+      out: `no project in ${join(root, 'homes')} — start one with msg new <path>, or register a repository with msg link <path>\n`,
       err: '',
     });
   });

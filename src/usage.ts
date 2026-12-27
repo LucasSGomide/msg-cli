@@ -6,8 +6,13 @@ Usage
   msg init <name>               create a home, a git repository for planning docs, or
                                 set up one that was cloned
   msg set-remote <address>      set the remote of the home you are in, an SSH address
-  msg add-repo <path>           create a project for a git repository in the home you
-                                are in, and write nothing into the repository
+  msg link <path>               register a git repository that exists as a project of
+                                the home you are in, and write nothing into the
+                                repository; on a second machine, attach the repository
+                                to the project the home already holds
+  msg new <path>                start a new project in the home you are in, and create
+                                what is missing: the folder, the git repository and
+                                its first commit
   msg homes                     list the homes on this machine and their projects
   msg where [--root <dir>]      print the folder of the project you are in, from its
                                 repository or from its home
@@ -42,17 +47,29 @@ Options for init
                         (defaults to local only)
   -y, --yes             ask nothing and take the defaults
 
-Options for add-repo
+Options for link
   --name <name>         the name of the project
                         (defaults to the name of the repository's folder)
-  --new, --existing     whether the repository is new
-                        (defaults to existing when it has a commit, else new)
-  --shape <api|web|both|docs-only>
-                        the shape of a new project
-                        (defaults to what its code shows)
-  --auth, --no-auth     whether a new project has sign-in (defaults to --auth)
-  --seed, --no-seed     whether a new project's rule docs start from the defaults
-                        msg ships (defaults to --no-seed)
+  --target <branch>     the branch work lands on
+                        (defaults to the branch origin/HEAD points at, else the
+                        current branch, else main)
+  -y, --yes             ask nothing and take the defaults
+
+Options for new
+  --name <name>         the name of the project
+                        (defaults to the name of the folder)
+  --start <opinionated|empty>
+                        opinionated starts on msg's standards; empty starts on
+                        four empty standards docs (defaults to opinionated)
+  --parts <api|web|both>
+                        what the project is (defaults to both)
+  --auth, --no-auth     whether it has sign-in (defaults to --auth)
+  --database <neon|dynamodb|none>
+                        its database; a web project has none (defaults to neon)
+  --region <region>     the AWS region of an opinionated start
+                        (defaults to us-east-1)
+  --stages <a,b>        the stages of an opinionated start
+                        (defaults to dev,production)
   -y, --yes             ask nothing and take the defaults
 
   -h, --help      show this

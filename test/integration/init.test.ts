@@ -17,11 +17,10 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { check } from '../../src/commands/check';
-import { AREAS } from '../../src/core/areas';
 import type { Recorder } from '../../src/core/fs';
+import { renderManifest } from '../../src/core/manifest';
 import { scaffold } from '../../src/core/scaffold';
-import { areasForShape, type Shape } from '../../src/core/shapes';
-import { readDocTemplate } from '../../src/core/templates';
+import { stubStandards } from '../../src/core/standards';
 import { TIERS } from '../../src/core/tiers';
 
 const VERSION = '9.9.9';
@@ -33,8 +32,15 @@ function project(): string {
   return dir;
 }
 
-function write(root: string, shape: Shape, seed: boolean, auth = true): Recorder {
-  return scaffold({ root, areas: areasForShape(shape, auth), seed, version: VERSION });
+function write(root: string): Recorder {
+  return scaffold(root, {
+    manifest: renderManifest({
+      version: VERSION,
+      target: 'main',
+      project: { start: 'empty', parts: 'both', auth: true, database: 'none' },
+    }),
+    standards: stubStandards(),
+  });
 }
 
 function listFiles(root: string): string[] {
@@ -55,36 +61,32 @@ afterEach(() => {
 });
 
 describe('scaffold', () => {
+  it('writes the manifest, the four standards docs and the two indexes, and nothing else', () => {
+    const root = project();
+    write(root);
+
+    expect(listFiles(root)).toEqual([
+      'docs/architecture.md',
+      'docs/design.md',
+      'docs/naming.md',
+      'docs/roadmap/README.md',
+      'docs/stack.md',
+      'docs/tasks/README.md',
+      'project.yml',
+    ]);
+  });
+
   it('writes a manifest with the version and no dropped blocks', () => {
     const root = project();
-    write(root, 'api', false);
+    write(root);
     const manifest = readFileSync(join(root, 'project.yml'), 'utf8');
 
     expect(manifest).toContain(`msg_version: ${VERSION}`);
-    expect(manifest).toContain('  Back-end: docs/architecture-api.md');
-    expect(manifest).toContain('  API stack: docs/stack-api.md');
-    expect(manifest).toContain('  Naming: docs/naming.md');
-    // Dropped deliberately: both were convention pretending to be config.
-    expect(manifest).not.toContain('commands:');
-    expect(manifest).not.toContain('skills:');
-    expect(manifest).not.toContain('vcs:');
-  });
-
-  it('leaves rule docs as stubs without seed', () => {
-    const root = project();
-    write(root, 'docs-only', false);
-
-    const design = readFileSync(join(root, 'docs/design.md'), 'utf8');
-    expect(design).toContain('# Design rules');
-    expect(design).toContain('Nothing here yet.');
-  });
-
-  it('copies the opinionated defaults byte-for-byte with seed', () => {
-    const root = project();
-    write(root, 'docs-only', true);
-
-    expect(readFileSync(join(root, 'docs/design.md'), 'utf8')).toBe(readDocTemplate('design.md'));
-    expect(readFileSync(join(root, 'docs/naming.md'), 'utf8')).toBe(readDocTemplate('naming.md'));
+    expect(manifest).toContain('standards:\n  naming: docs/naming.md\n');
+    // Dropped deliberately: convention pretending to be config, and the blocks before the standards.
+    for (const key of ['commands', 'skills', 'vcs', 'areas', 'requirementsFile']) {
+      expect(manifest, key).not.toContain(`${key}:`);
+    }
   });
 
   it('never overwrites a file the project already had', () => {
@@ -92,66 +94,17 @@ describe('scaffold', () => {
     mkdirSync(join(root, 'docs'), { recursive: true });
     writeFileSync(join(root, 'docs/design.md'), 'MINE\n', 'utf8');
 
-    const result = write(root, 'docs-only', true);
+    const result = write(root);
 
     expect(readFileSync(join(root, 'docs/design.md'), 'utf8')).toBe('MINE\n');
     expect(result.changes).toContainEqual({ path: 'docs/design.md', action: 'kept' });
-  });
-
-  it('scaffolds docs/requirements.md with the table header row and no data rows', () => {
-    const root = project();
-    write(root, 'docs-only', false);
-    const requirements = readFileSync(join(root, 'docs/requirements.md'), 'utf8');
-
-    expect(requirements).toContain(
-      '| Module | Feature | User Need Code | User Need Details | Functional Requirement Code | Functional Requirement Details | Addition Date |',
-    );
-    expect(requirements).not.toMatch(/\| UN\.\d/);
-  });
-
-  it('never overwrites an existing docs/requirements.md', () => {
-    const root = project();
-    mkdirSync(join(root, 'docs'), { recursive: true });
-    writeFileSync(join(root, 'docs/requirements.md'), 'MINE\n', 'utf8');
-
-    const result = write(root, 'docs-only', false);
-
-    expect(readFileSync(join(root, 'docs/requirements.md'), 'utf8')).toBe('MINE\n');
-    expect(result.changes).toContainEqual({ path: 'docs/requirements.md', action: 'kept' });
-  });
-
-  it('leaves the auth doc out when it is declined, and nothing else', () => {
-    const withAuth = project();
-    const without = project();
-
-    write(withAuth, 'api', true);
-    write(without, 'api', true, false);
-
-    expect(listFiles(withAuth)).toContain('docs/auth.md');
-    expect(listFiles(without)).toEqual(listFiles(withAuth).filter((f) => f !== 'docs/auth.md'));
-    expect(readFileSync(join(without, 'project.yml'), 'utf8')).not.toContain('Auth:');
-  });
-
-  it('keeps the seeded stack docs free of auth when it is declined', () => {
-    const root = project();
-    write(root, 'both', true, false);
-
-    for (const doc of [
-      'stack-api.md',
-      'stack-web.md',
-      'architecture-api.md',
-      'architecture-web.md',
-    ]) {
-      const text = readFileSync(join(root, 'docs', doc), 'utf8');
-      expect(text, doc).not.toMatch(/Better Auth|use-session|auth-client|getSession/);
-    }
   });
 });
 
 describe('check', () => {
   it('passes on a freshly scaffolded project', () => {
     const root = project();
-    write(root, 'both', false);
+    write(root);
 
     const result = check(root);
     expect(result.code).toBe(0);
@@ -160,7 +113,7 @@ describe('check', () => {
 
   it('gives the tasks README a table once the first breakdown is written', () => {
     const root = project();
-    write(root, 'docs-only', false);
+    write(root);
     const header = '**Depends on:** — · **Status:** not-started · **Estimate:** 1';
     for (const folder of ['docs/roadmap/01-first', 'docs/tasks/01-first']) {
       mkdirSync(join(root, folder), { recursive: true });
@@ -192,27 +145,27 @@ describe('check', () => {
 
   it('fails and names the path when a doc is deleted', () => {
     const root = project();
-    write(root, 'api', false);
-    rmSync(join(root, 'docs/stack-api.md'));
+    write(root);
+    rmSync(join(root, 'docs/stack.md'));
 
     const result = check(root);
     expect(result.code).toBe(1);
-    expect(result.out.join('\n')).toContain('areas.API stack -> docs/stack-api.md  MISSING');
+    expect(result.out.join('\n')).toContain('standards.stack -> docs/stack.md  MISSING');
   });
 
   it('prints the recorded version in the two-space report format', () => {
     const root = project();
-    write(root, 'api', false);
+    write(root);
 
     const result = check(root);
     expect(result.code).toBe(0);
     expect(result.out).toContain(`  msg_version -> ${VERSION}`);
   });
 
-  it('fails and names requirementsFile when docs/requirements.md is deleted', () => {
+  it('fails and names requirementsFile when an older manifest names one that is gone', () => {
     const root = project();
-    write(root, 'docs-only', false);
-    rmSync(join(root, 'docs/requirements.md'));
+    write(root);
+    appendFileSync(join(root, 'project.yml'), 'requirementsFile: docs/requirements.md\n');
 
     const result = check(root);
     expect(result.code).toBe(1);
@@ -221,7 +174,7 @@ describe('check', () => {
 
   it('says so when the manifest records no version', () => {
     const root = project();
-    write(root, 'api', false);
+    write(root);
     const manifest = readFileSync(join(root, 'project.yml'), 'utf8');
     writeFileSync(join(root, 'project.yml'), manifest.replace(/^msg_version:.*$/m, ''), 'utf8');
 
@@ -230,7 +183,7 @@ describe('check', () => {
 
   it('passes a project with no role agent files, without listing them', () => {
     const root = project();
-    write(root, 'docs-only', false);
+    write(root);
 
     const result = check(root);
     expect(result.code).toBe(0);
@@ -240,7 +193,7 @@ describe('check', () => {
 
   it('prints the autopilot models of every recorded harness', () => {
     const root = project();
-    write(root, 'docs-only', false);
+    write(root);
     appendFileSync(join(root, 'project.yml'), 'harnesses: [claude, codex]\n');
 
     const out = check(root).out.join('\n');
@@ -253,7 +206,7 @@ describe('check', () => {
 describe('check and the autopilot block', () => {
   it('prints the defaults in force when the manifest has no block', () => {
     const root = project();
-    write(root, 'docs-only', false);
+    write(root);
 
     const result = check(root);
     expect(result.code).toBe(0);
@@ -267,7 +220,7 @@ describe('check and the autopilot block', () => {
 
   it('prints what a readable block sets, beside the defaults it leaves', () => {
     const root = project();
-    write(root, 'docs-only', false);
+    write(root);
     const path = join(root, 'project.yml');
     writeFileSync(
       path,
@@ -285,7 +238,7 @@ describe('check and the autopilot block', () => {
 
   it('fails and names every problem in a block it cannot read', () => {
     const root = project();
-    write(root, 'docs-only', false);
+    write(root);
     const path = join(root, 'project.yml');
     writeFileSync(
       path,
@@ -304,29 +257,14 @@ describe('check and the autopilot block', () => {
 
   it('is never written, reformatted or healed into a manifest by scaffold', () => {
     const root = project();
-    write(root, 'docs-only', false);
+    write(root);
     const path = join(root, 'project.yml');
     expect(readFileSync(path, 'utf8')).not.toContain('autopilot');
 
     const withBlock = `${readFileSync(path, 'utf8')}\nautopilot:   # mine\n    ending:   fast-forward\n`;
     writeFileSync(path, withBlock, 'utf8');
-    write(root, 'docs-only', false);
+    write(root);
 
     expect(readFileSync(path, 'utf8')).toBe(withBlock);
-  });
-});
-
-describe('the area registry', () => {
-  // Without this, a seeded scaffold for a shape covering that area crashes at
-  // runtime with ENOENT instead of failing here.
-  it('has a seed file on disk for every area', () => {
-    for (const [slug, area] of Object.entries(AREAS)) {
-      expect(() => readDocTemplate(area.seed), `${slug} seed ${area.seed}`).not.toThrow();
-    }
-  });
-
-  it('maps every area to a distinct doc', () => {
-    const docs = Object.values(AREAS).map((a) => a.doc);
-    expect(new Set(docs).size).toBe(docs.length);
   });
 });

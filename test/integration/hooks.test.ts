@@ -53,7 +53,20 @@ function repository(name: string, registered: boolean): string {
   mkdirSync(folder, { recursive: true });
   execFileSync('git', ['init', '--quiet'], { cwd: folder, env });
   execFileSync('git', ['config', 'user.email', EMAIL], { cwd: folder, env });
-  if (registered) msg(home, 'add-repo', folder, '-y');
+  if (registered) {
+    // `msg link` takes a repository that has a commit.
+    const first = [
+      '-c',
+      'user.name=Ada',
+      'commit',
+      '--quiet',
+      '--allow-empty',
+      '--message',
+      'first',
+    ];
+    execFileSync('git', first, { cwd: folder, env });
+    msg(home, 'link', folder, '-y');
+  }
   return folder;
 }
 

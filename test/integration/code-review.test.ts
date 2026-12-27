@@ -79,7 +79,7 @@ function register(): string {
   };
   git('config', 'user.email', 't@localhost');
   msg(root, 'init', 'home', '--git-name', 't', '--git-email', 't@localhost', '-y');
-  msg(join(isolated.MSG_HOMES, 'home'), 'add-repo', repo, '-y');
+  msg(join(isolated.MSG_HOMES, 'home'), 'link', repo, '-y');
   return msg(repo, 'where');
 }
 
@@ -290,9 +290,15 @@ describe('prepare', () => {
     const plan = (path: string, text: string) => write(path, text, project);
     plan(
       'project.yml',
-      'areas:\n  Naming: docs/naming.md\n  Keys: .env\n\nautopilot:\n  checks: [node check.js]\n',
+      [
+        'standards:\n  naming: docs/naming.md\n  stack: docs/stack.md\n',
+        'areas:\n  Auth: docs/auth.md\n  Naming: docs/naming.md\n  Keys: .env\n',
+        'autopilot:\n  checks: [node check.js]\n',
+      ].join('\n'),
     );
     plan('docs/naming.md', '# Naming\n');
+    plan('docs/stack.md', '# Stack\n');
+    plan('docs/auth.md', '# Auth\n');
     plan('.env', 'KEY=hunter2hunter2\n');
     plan('docs/tasks/04-retry/01-limit.md', '# 1 — Limit\n');
     plan('docs/tasks/05-other/01-other.md', '# 1 — Other\n');
@@ -319,7 +325,9 @@ describe('prepare', () => {
     const context = readFileSync(join(run.folder, 'context.md'), 'utf8');
     expect(context).toContain('`code/src/CLAUDE.md` — project instructions');
     for (const [path, label] of [
-      ['docs/naming.md', 'rules of the area "Naming"'],
+      ['docs/naming.md', 'the naming standard'],
+      ['docs/stack.md', 'the stack standard'],
+      ['docs/auth.md', 'rules of the area "Auth"'],
       ['docs/tasks/04-retry/01-limit.md', 'a task file of item 04'],
       ['docs/roadmap/04-retry/README.md', 'the roadmap entry of item 04'],
       ['docs/prompts/09-run.md', 'the brief that built item 04'],
@@ -328,6 +336,10 @@ describe('prepare', () => {
       const copied = readFileSync(join(run.folder, 'rules', path), 'utf8');
       expect(copied).toBe(readFileSync(join(project, path), 'utf8'));
     }
+    expect(context.indexOf('the stack standard')).toBeLessThan(
+      context.indexOf('rules of the area'),
+    );
+    expect(context.match(/`rules\/docs\/naming\.md`/g)).toHaveLength(1);
     expect(existsSync(join(run.folder, 'rules/.env'))).toBe(false);
     expect(context).not.toContain('05-other');
     expect(context).not.toContain('08-run');

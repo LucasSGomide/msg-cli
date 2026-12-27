@@ -1,6 +1,6 @@
 import { basename, join } from 'node:path';
 
-import { UsageError } from '../core/areas';
+import { UsageError } from '../core/errors';
 import { git, mustGit, Refusal } from '../core/git';
 import { findCurrentHome, readHome } from '../core/homes';
 import { resolveSshHost, type SshHost } from '../core/sshConfig';

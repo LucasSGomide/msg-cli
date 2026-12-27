@@ -16,11 +16,26 @@ import { fileURLToPath } from 'node:url';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { scaffold } from '../../src/core/scaffold';
-import { areasForShape } from '../../src/core/shapes';
+import { renderManifest } from '../../src/core/manifest';
+import { scaffold, type ProjectContent } from '../../src/core/scaffold';
+import { renderStandards, stubStandards } from '../../src/core/standards';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const BIN = join(REPO, 'dist', 'cli.js');
+
+const PACKAGE = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as { version: string };
+
+/** A project as `msg new` writes it: with the stubs, or with the standards msg renders. */
+function content(start: 'empty' | 'opinionated'): ProjectContent {
+  const choices = { parts: 'both', auth: true, database: 'neon' } as const;
+  const sst = { region: 'us-east-1', stages: ['dev', 'production'] };
+  const project = start === 'empty' ? { start, ...choices } : { start, ...choices, ...sst };
+  return {
+    manifest: renderManifest({ version: '9.9.9', target: 'main', project }),
+    standards:
+      start === 'empty' ? stubStandards() : renderStandards({ ...choices, ...sst, app: 'shop' }),
+  };
+}
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -60,7 +75,7 @@ describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () =
   it('prints the version', () => {
     const result = linkedRun(['--version']);
     expect(result.status).toBe(0);
-    expect(result.stdout.trim()).toBe('0.4.0');
+    expect(result.stdout.trim()).toBe(PACKAGE.version);
   });
 
   it('prints usage with no arguments', () => {
@@ -73,22 +88,15 @@ describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () =
     const home = temp();
     writeFileSync(join(home, 'home.yml'), 'name: work\n');
     const root = join(home, 'shop');
-    const options = { root, areas: areasForShape('both'), seed: false, version: '9.9.9' };
+    const empty = content('empty');
     const paths = [
       'project.yml',
-      'docs/roadmap/README.md',
-      'docs/explorations/README.md',
-      'docs/ditched/README.md',
-      'docs/tasks/README.md',
-      'docs/prompts/README.md',
-      'docs/architecture-api.md',
-      'docs/architecture-web.md',
-      'docs/stack-api.md',
-      'docs/stack-web.md',
-      'docs/auth.md',
-      'docs/design.md',
       'docs/naming.md',
-      'docs/requirements.md',
+      'docs/architecture.md',
+      'docs/stack.md',
+      'docs/design.md',
+      'docs/roadmap/README.md',
+      'docs/tasks/README.md',
     ];
     const contents = () =>
       readdirSync(root, { recursive: true, withFileTypes: true })
@@ -97,20 +105,24 @@ describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () =
         .sort()
         .map((path) => [relative(root, path), readFileSync(path, 'utf8')]);
 
-    expect(scaffold(options).changes).toEqual(paths.map((path) => ({ path, action: 'created' })));
+    expect(scaffold(root, empty).changes).toEqual(
+      paths.map((path) => ({ path, action: 'created' })),
+    );
     const written = contents();
     expect(written.map(([path]) => path)).toEqual([...paths].sort());
 
     const checked = linkedRun(['check', '--root', root]);
     expect(checked.status, checked.stderr).toBe(0);
 
-    expect(scaffold(options).changes).toEqual(paths.map((path) => ({ path, action: 'kept' })));
+    expect(scaffold(root, content('opinionated')).changes).toEqual(
+      paths.map((path) => ({ path, action: 'kept' })),
+    );
     expect(contents()).toEqual(written);
   });
 
   it('leaves a scaffolded project passing the engine check', () => {
     const root = temp();
-    scaffold({ root, areas: areasForShape('both'), seed: true, version: '9.9.9' });
+    scaffold(root, content('opinionated'));
     mkdirSync(join(root, 'scripts'));
     const engine = join(root, 'scripts', 'roadmap-sync.mjs');
     copyFileSync(join(REPO, 'templates', 'scripts', 'roadmap-sync.mjs'), engine);

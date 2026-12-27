@@ -1,49 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { AREA_SLUGS, type AreaSlug } from './areas';
-
-/**
- * A project's shape is the question you actually have an answer to. Areas are
- * derived from it, so one question replaces six checkboxes.
- */
-export const SHAPES = {
-  api: ['back-end', 'api-stack', 'auth', 'naming'],
-  web: ['front-end', 'web-stack', 'auth', 'design', 'naming'],
-  both: AREA_SLUGS,
-  'docs-only': ['design', 'naming'],
-} as const satisfies Record<string, readonly AreaSlug[]>;
-
-export type Shape = keyof typeof SHAPES;
-
-export const SHAPE_NAMES = Object.keys(SHAPES) as Shape[];
-
-export function isShape(value: string): value is Shape {
-  return Object.hasOwn(SHAPES, value);
-}
-
-/**
- * Plenty of projects have no sign-in at all, so auth is a question rather than a
- * given — but only where it could mean something. A docs-only project has no
- * runtime to put a session in, and asking would be noise.
- */
-export function supportsAuth(shape: Shape): boolean {
-  return slugsOf(shape).includes('auth');
-}
-
-/**
- * Auth sits in the shape lists at its natural position and is filtered back out,
- * so declining it never reorders the areas a project does keep — the manifest
- * of an api project without auth is the api list minus one line.
- */
-export function areasForShape(shape: Shape, auth = true): AreaSlug[] {
-  return slugsOf(shape).filter((slug) => auth || slug !== 'auth');
-}
-
-/** The tuples are readonly literal types; widen once so they can be iterated. */
-function slugsOf(shape: Shape): readonly AreaSlug[] {
-  return SHAPES[shape];
-}
+import type { Parts } from './standards';
 
 const API_FRAMEWORKS = [
   '@nestjs/core',
@@ -87,13 +45,19 @@ export interface Sign {
 }
 
 export interface Inference {
-  shape: Shape;
+  /** `none` when the code shows neither an API nor a web app. */
+  parts: Parts;
+  /** Whether the code shows sign-in. Never true for a project with no part. */
   auth: boolean;
   signs: Sign[];
   /** The `package.json` files that could not be read, relative to the root. */
   skipped: string[];
 }
 
+/**
+ * What a repository's code shows about the project: an API, a web app, sign-in.
+ * It reads JavaScript and TypeScript only, so any other code shows no part.
+ */
 export function inferProject(root: string): Inference {
   const signs: Sign[] = [];
   const skipped: string[] = [];
@@ -116,12 +80,14 @@ export function inferProject(root: string): Inference {
   const found = (kind: Sign['kind']) => signs.some((sign) => sign.kind === kind);
   const api = found('api');
   const web = found('web');
-  const shape: Shape = api && web ? 'both' : api ? 'api' : web ? 'web' : 'docs-only';
+  const parts: Parts = api && web ? 'both' : api ? 'api' : web ? 'web' : 'none';
+  // Sign-in needs something to sign in to.
+  const hasParts = parts !== 'none';
 
   return {
-    shape,
-    auth: supportsAuth(shape) && found('auth'),
-    signs: signs.filter((sign) => sign.kind !== 'auth' || supportsAuth(shape)),
+    parts,
+    auth: hasParts && found('auth'),
+    signs: signs.filter((sign) => sign.kind !== 'auth' || hasParts),
     skipped,
   };
 }

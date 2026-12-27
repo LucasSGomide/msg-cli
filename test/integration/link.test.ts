@@ -17,20 +17,19 @@ import { basename, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from '../../src/cli';
+import { STANDARDS } from '../../src/core/standards';
 import { readVersion } from '../../src/version';
 
 const EMAIL = 'ada@work.example';
 const HOME_YML = `name: work\n\ngit:\n  name: Ada\n  email: ${EMAIL}\n`;
-const API_DOCS = ['docs/architecture-api.md', 'docs/stack-api.md', 'docs/naming.md'];
 const CREATED = [
   'project.yml',
+  'docs/naming.md',
+  'docs/architecture.md',
+  'docs/stack.md',
+  'docs/design.md',
   'docs/roadmap/README.md',
-  'docs/explorations/README.md',
-  'docs/ditched/README.md',
   'docs/tasks/README.md',
-  'docs/prompts/README.md',
-  ...API_DOCS,
-  'docs/requirements.md',
 ];
 
 let root: string;
@@ -38,7 +37,7 @@ let work: string;
 let shop: string;
 
 beforeEach(() => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), 'msg-add-repo-')));
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'msg-link-')));
   vi.stubEnv('HOME', join(root, 'user'));
   vi.stubEnv('MSG_HOMES', join(root, 'homes'));
   vi.stubEnv('GIT_CONFIG_GLOBAL', join(root, 'gitconfig'));
@@ -68,7 +67,7 @@ function git(cwd: string, ...args: string[]): string {
 function emptyRepository(path: string, files: Record<string, string> = {}): string {
   const dir = join(root, path);
   mkdirSync(dir, { recursive: true });
-  git(dir, 'init', '--quiet');
+  git(dir, 'init', '--quiet', '--initial-branch=trunk');
   git(dir, 'config', 'user.name', 'Local');
   git(dir, 'config', 'user.email', EMAIL);
   for (const [file, content] of Object.entries(files)) write(join(dir, file), content);
@@ -112,25 +111,58 @@ async function msg(
   return { code, out: out.split('\n').slice(0, -1), err };
 }
 
-const addRepo = (...args: string[]) => msg(work, 'add-repo', ...args, '-y');
+const link = (...args: string[]) => msg(work, 'link', ...args, '-y');
 
-const local = () => JSON.parse(readFileSync(join(work, '.msg-local.json'), 'utf8'));
+const read = (file: string) => readFileSync(file, 'utf8');
+const local = () => JSON.parse(read(join(work, '.msg-local.json')));
 
-describe('msg add-repo', () => {
-  it('creates the project with the areas of the repository and empty rule docs', async () => {
-    expect((await addRepo('../../code/shop')).code).toBe(0);
+/** What `project.yml` holds below its opening comment. */
+const manifest = (project = 'shop') => {
+  const text = read(join(work, project, 'project.yml'));
+  return text.slice(text.indexOf('msg_version'));
+};
+
+describe('msg link', () => {
+  it('creates the project with a manifest, four empty standards docs and the two indexes', async () => {
+    expect((await link('../../code/shop')).code).toBe(0);
 
     const project = join(work, 'shop');
-    for (const file of CREATED) expect(existsSync(join(project, file)), file).toBe(true);
-    const manifest = readFileSync(join(project, 'project.yml'), 'utf8');
-    expect(manifest).toContain(`msg_version: ${readVersion()}\n`);
-    expect(manifest).toContain(
-      'areas:\n  Back-end: docs/architecture-api.md\n  API stack: docs/stack-api.md\n  Naming: docs/naming.md\n\n',
+    expect(
+      readdirSync(project, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => join(entry.parentPath, entry.name).slice(project.length + 1))
+        .sort(),
+    ).toEqual([...CREATED].sort());
+    expect(manifest()).toBe(
+      [
+        `msg_version: ${readVersion()}`,
+        'target: trunk',
+        '',
+        'structure:',
+        '  roadmap: docs/roadmap/',
+        '  tasks: docs/tasks/',
+        '',
+        'standards:',
+        '  naming: docs/naming.md',
+        '  architecture: docs/architecture.md',
+        '  stack: docs/stack.md',
+        '  design: docs/design.md',
+        '',
+        'project:',
+        '  start: linked',
+        '  parts: api',
+        '  auth: no',
+        '  database: none',
+        '',
+      ].join('\n'),
     );
-    expect(manifest).not.toContain('harnesses');
-    for (const doc of API_DOCS) {
-      expect(readFileSync(join(project, doc), 'utf8')).toContain('<!-- Nothing here yet.');
+    for (const name of STANDARDS) {
+      expect(read(join(project, 'docs', `${name}.md`)), name).toBe(
+        read(join(import.meta.dirname, '../../templates/standards/empty', `${name}.md`)),
+      );
     }
+    expect((await msg(shop, 'sync', '--check')).code).toBe(0);
+    expect((await msg(shop, 'check')).code).toBe(0);
   });
 
   it.each([
@@ -146,7 +178,7 @@ describe('msg add-repo', () => {
     const other = { path: join(root, 'code', 'other'), note: 'kept' };
     write(join(work, '.msg-local.json'), JSON.stringify({ projects: { other }, extra: 1 }));
 
-    expect((await addRepo(prepare())).code).toBe(0);
+    expect((await link(prepare())).code).toBe(0);
 
     expect(local()).toEqual({ projects: { other, shop: { path: shop } }, extra: 1 });
     expect((await msg(shop, 'where')).out).toEqual([join(work, 'shop')]);
@@ -159,7 +191,7 @@ describe('msg add-repo', () => {
     git(work, 'add', 'staged.md');
     write(join(work, '.gitignore'), '.msg-local.json\n.env\n');
 
-    expect((await addRepo(shop)).code).toBe(0);
+    expect((await link(shop)).code).toBe(0);
 
     expect(git(work, 'log', '-1', '--format=%s|%an|%ae|%cn|%ce')).toBe(
       `chore: add project shop|Ada|${EMAIL}|Ada|${EMAIL}`,
@@ -178,7 +210,7 @@ describe('msg add-repo', () => {
     write(hook, '#!/bin/sh\necho "the hook says no" >&2\nexit 1\n');
     chmodSync(hook, 0o755);
 
-    expect(await addRepo(shop)).toMatchObject({ code: 1, err: 'the hook says no\n' });
+    expect(await link(shop)).toMatchObject({ code: 1, err: 'the hook says no\n' });
 
     expect(git(work, 'log', '--format=%s')).toBe('first');
     expect(existsSync(join(work, 'shop', 'project.yml'))).toBe(true);
@@ -188,7 +220,7 @@ describe('msg add-repo', () => {
   it('writes nothing into the repository', async () => {
     const before = snapshot(shop);
 
-    expect((await addRepo(shop)).code).toBe(0);
+    expect((await link(shop)).code).toBe(0);
 
     expect(snapshot(shop)).toEqual(before);
     expect(git(shop, 'status', '--porcelain')).toBe('');
@@ -197,130 +229,139 @@ describe('msg add-repo', () => {
   it('prints what it decided, the signs, what it wrote and the next command', async () => {
     write(join(shop, 'apps/admin/package.json'), 'not json');
 
-    expect(await addRepo(shop)).toEqual({
+    expect(await link(shop)).toEqual({
       code: 0,
       out: [
         `repository ${shop}`,
-        'shape api (inferred)',
-        'areas Back-end, API stack, Naming',
+        'target trunk',
+        'parts api (inferred)',
         'sign api: express in package.json',
         'skipped apps/admin/package.json — cannot be read',
-        'rule docs empty',
         `created project ${work}/shop`,
         ...CREATED.map((file) => `created ${file}`),
         `recorded ${shop} in .msg-local.json`,
         'committed chore: add project shop',
-        `next: cd ${shop} && msg where`,
+        `next: cd ${shop} && msg status`,
       ],
       err: '',
     });
   });
 
-  it('prints signs none for a repository without any', async () => {
-    expect((await addRepo(repository('code/notes'))).out.slice(1, 5)).toEqual([
-      'shape docs-only (inferred)',
-      'areas Design, Naming',
+  it('records sign-in when the code shows it, and no part for a repository without signs', async () => {
+    write(join(shop, 'package.json'), '{"dependencies":{"react":"19","express":"5","jose":"6"}}');
+
+    expect((await link(shop)).out).toContain('parts both (inferred)');
+    expect(manifest()).toContain('  parts: both\n  auth: yes\n  database: none\n');
+
+    expect((await link(repository('code/notes'))).out.slice(2, 4)).toEqual([
+      'parts none (inferred)',
       'signs none',
-      'rule docs empty',
     ]);
+    expect(manifest('notes')).toContain('  parts: none\n  auth: no\n  database: none\n');
   });
 });
 
-describe('msg add-repo, new or existing', () => {
-  const read = (file: string) => readFileSync(file, 'utf8');
-  const template = (name: string) => read(join(import.meta.dirname, '../../templates/docs', name));
+describe('msg link, the target branch', () => {
+  const target = async (...args: string[]) => {
+    const { code, out } = await link(shop, ...args);
+    expect(code).toBe(0);
+    expect(manifest()).toContain(`\n${out[1]!.replace(' ', ': ')}\n`);
+    return out[1];
+  };
 
-  async function expectWrongArguments(args: string[], message: string): Promise<void> {
-    const before = snapshot(root);
+  it('is the branch origin/HEAD points at', async () => {
+    git(shop, 'remote', 'add', 'origin', join(root, 'elsewhere'));
+    git(shop, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/release/next');
 
-    expect(await addRepo(...args)).toEqual({ code: 2, out: [], err: `error: ${message}\n` });
+    expect(await target()).toBe('target release/next');
+  });
 
-    expect(snapshot(root)).toEqual(before);
+  it('is the current branch of a repository with no origin/HEAD', async () => {
+    git(shop, 'checkout', '--quiet', '-b', 'feat/01-thing');
+
+    expect(await target()).toBe('target feat/01-thing');
+  });
+
+  it('is main when no branch is checked out', async () => {
+    git(shop, 'checkout', '--quiet', '--detach');
+
+    expect(await target()).toBe('target main');
+  });
+
+  it('is the one --target names, whatever the repository says', async () => {
+    git(shop, 'remote', 'add', 'origin', join(root, 'elsewhere'));
+    git(shop, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/develop');
+
+    expect(await target('--target', 'stable')).toBe('target stable');
+  });
+});
+
+describe('msg link, a project that is in the home already', () => {
+  /** The home as a second machine clones it: the project folder, and no path for it. */
+  async function cloned(recorded?: string): Promise<void> {
+    expect((await link(shop)).code).toBe(0);
+    const projects = recorded === undefined ? {} : { shop: { path: recorded } };
+    write(join(work, '.msg-local.json'), JSON.stringify({ projects }));
   }
 
-  it('registers a repository with no commit as new', async () => {
-    const { code, out } = await addRepo(emptyRepository('code/fresh'));
-
-    expect(code).toBe(0);
-    expect(out.slice(1, 4)).toEqual(['shape docs-only', 'areas Design, Naming', 'rule docs empty']);
-  });
-
-  it('creates the areas of the chosen shape and seeds the rule docs', async () => {
-    const { code, out } = await addRepo(shop, '--new', '--shape', 'api', '--no-auth', '--seed');
-
-    expect(code).toBe(0);
-    expect(out).toContain('areas Back-end, API stack, Naming');
-    expect(out).toContain('rule docs seeded with the defaults');
-    for (const doc of API_DOCS) {
-      expect(read(join(work, 'shop', doc))).toBe(template(basename(doc)));
-    }
-  });
-
-  it('includes auth and leaves the rule docs empty by default', async () => {
-    const { code, out } = await addRepo(shop, '--new', '--shape', 'web');
-
-    expect(code).toBe(0);
-    expect(out).toContain('areas Front-end, Web stack, Auth, Design, Naming');
-    expect(read(join(work, 'shop', 'docs/auth.md'))).toContain('<!-- Nothing here yet.');
-  });
-
-  it('takes the shape found in a new repository and prints no signs', async () => {
-    write(join(shop, 'apps/admin/package.json'), 'not json');
-
-    const { code, out } = await addRepo(shop, '--new');
-
-    expect(code).toBe(0);
-    expect(out.slice(1, 4)).toEqual([
-      'shape api',
-      'areas Back-end, API stack, Auth, Naming',
-      'rule docs empty',
-    ]);
-    expect(out.filter((line) => /^(signs?|skipped) /.test(line))).toEqual([]);
-  });
-
-  it('infers the shape of an existing repository with no commit', async () => {
-    const { code, out } = await addRepo(emptyRepository('code/fresh'), '--existing');
-
-    expect(code).toBe(0);
-    expect(out).toContain('shape docs-only (inferred)');
-  });
-
   it.each([
-    [['--existing', '--shape', 'api']],
-    [['--existing', '--auth']],
-    [['--existing', '--no-auth']],
-    [['--existing', '--seed']],
-    [['--existing', '--no-seed']],
-    [['--shape', 'api']],
-  ])('returns 2 for %j on an existing repository', async (args) => {
-    const path = args.includes('--existing') ? emptyRepository('code/fresh') : shop;
+    ['no path', undefined],
+    ['a path that is not on this machine', '/gone/shop'],
+  ])('attaches the repository when %s is recorded, and writes nothing else', async (_, path) => {
+    await cloned(path);
+    const copy = repository('code/shop-copy');
+    const head = git(work, 'rev-parse', 'HEAD');
+    const before = snapshot(join(work, 'shop'));
 
-    await expectWrongArguments(
-      [path, ...args],
-      '--shape, --auth and --seed describe a new project — pass --new, or leave them out',
-    );
+    expect(await link(copy, '--name', 'shop')).toEqual({
+      code: 0,
+      out: [
+        `repository ${copy}`,
+        `recorded ${copy} in .msg-local.json`,
+        `attached ${copy} to the project shop`,
+      ],
+      err: '',
+    });
+
+    expect(local()).toEqual({ projects: { shop: { path: copy } } });
+    expect(snapshot(join(work, 'shop'))).toEqual(before);
+    expect(git(work, 'rev-parse', 'HEAD')).toBe(head);
+    expect(git(work, 'status', '--porcelain')).toBe('');
+    expect((await msg(copy, 'where')).out).toEqual([join(work, 'shop')]);
   });
 
-  it.each([
-    [['--new', '--existing'], '--new and --existing contradict each other'],
-    [['--auth', '--no-auth'], '--auth and --no-auth contradict each other'],
-    [['--seed', '--no-seed'], '--seed and --no-seed contradict each other'],
-    [['--shape', 'cli'], "unknown shape 'cli'. Known: api, web, both, docs-only"],
-    [
-      ['--new', '--shape', 'docs-only', '--auth'],
-      '--auth and --no-auth mean nothing for the shape docs-only',
-    ],
-  ])('returns 2 for %j', async (args, message) => {
-    await expectWrongArguments([shop, ...args], message);
+  it('refuses a name that is linked to a repository on this machine', async () => {
+    expect((await link(shop)).code).toBe(0);
+    const other = repository('code/other');
+    const before = snapshot(root);
+
+    expect(await link(other, '--name', 'shop')).toEqual({
+      code: 1,
+      out: [],
+      err: `error: the project shop is already linked to ${shop} — pick another name with --name <name>\n`,
+    });
+
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it('returns 2 for --target, which the project already has', async () => {
+    await cloned();
+    const before = snapshot(root);
+
+    const result = await link(shop, '--target', 'stable');
+
+    expect(result).toMatchObject({ code: 2, out: [] });
+    expect(result.err).toMatch(/^error: --target .*\n$/);
+    expect(snapshot(root)).toEqual(before);
   });
 });
 
-describe('msg add-repo, the project name', () => {
+describe('msg link, the project name', () => {
   it.each([
     [['--name', 'store-2'], 'store-2'],
     [[], 'my-app-js'],
   ])('for My_App.js and %j is %s', async (args, name) => {
-    expect((await addRepo(repository('code/My_App.js'), ...args)).code).toBe(0);
+    expect((await link(repository('code/My_App.js'), ...args)).code).toBe(0);
 
     expect(existsSync(join(work, name, 'project.yml'))).toBe(true);
   });
@@ -330,21 +371,28 @@ describe('msg add-repo, the project name', () => {
       () => [shop, '--name', 'My_App'],
       'a project name is lowercase letters, digits and dashes, starting with a letter or a digit — pass --name <name>',
     ],
-    [() => [], 'add-repo needs a path — msg add-repo <path>'],
+    [() => [], 'link needs a path — msg link <path>'],
+    [() => [shop, '--target', 'not a branch'], '--target takes the name of a branch'],
+    [() => [shop, '--target', ''], '--target takes the name of a branch'],
+    [
+      () => [shop, '--parts', 'web'],
+      '--parts describes a project that msg new starts — msg link reads a repository that exists, leave it out',
+    ],
+    [() => [shop, 'App'], 'link takes one path — put a path that holds a space in quotes'],
   ])('returns 2 for wrong arguments', async (args, message) => {
     const before = snapshot(root);
 
-    expect(await addRepo(...args())).toEqual({ code: 2, out: [], err: `error: ${message}\n` });
+    expect(await link(...args())).toEqual({ code: 2, out: [], err: `error: ${message}\n` });
 
     expect(snapshot(root)).toEqual(before);
   });
 });
 
-describe('msg add-repo refuses', () => {
+describe('msg link refuses', () => {
   async function expectRefused(cwd: string, path: string, message: string): Promise<void> {
     const before = snapshot(root);
 
-    expect(await msg(cwd, 'add-repo', path, '-y')).toEqual({
+    expect(await msg(cwd, 'link', path, '-y')).toEqual({
       code: 1,
       out: [],
       err: `error: ${message}\n`,
@@ -352,6 +400,12 @@ describe('msg add-repo refuses', () => {
 
     expect(snapshot(root)).toEqual(before);
   }
+
+  it('a repository with no commit', async () => {
+    const fresh = emptyRepository('code/fresh');
+
+    await expectRefused(work, fresh, `${fresh} has no commit yet — start it with msg new ${fresh}`);
+  });
 
   it.each([
     ['another email', 'ada@me.example', 'ada@me.example'],
@@ -424,7 +478,7 @@ describe('msg add-repo refuses', () => {
     );
   });
 
-  it('a project name that is taken', async () => {
+  it('a project name that is the name of another folder of the home', async () => {
     mkdirSync(join(work, 'shop'));
 
     await expectRefused(
@@ -440,7 +494,7 @@ describe('msg add-repo refuses', () => {
     await expectRefused(
       work,
       shop,
-      `${work}/.msg-local.json cannot be read — fix it or delete it, then run msg add-repo again`,
+      `${work}/.msg-local.json cannot be read — fix it or delete it, then run msg link again`,
     );
   });
 });
