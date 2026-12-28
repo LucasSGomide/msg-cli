@@ -70,7 +70,10 @@ export function quoted(word: string): string {
     : `'${word.replaceAll("'", "'\\''")}'`;
 }
 
-const NAMES_A_FAILURE = /fail|error|✗|×/i;
+// A line that gives a reason: `Error: …`, `AssertionError [CODE]: …`, or a test that failed, by name.
+const GIVES_A_REASON = /\b[A-Z]?[a-zA-Z]*Error\b[^:]*: |✗|✖|×/;
+// A line that only says that something failed: a heading, a count.
+const NAMES_A_FAILURE = /fail|error/i;
 // The colours and the cursor moves a test runner prints for a terminal.
 const ESCAPES = /\u001b\[[0-9;?]*[A-Za-z]/g;
 const LINE_LIMIT = 200;
@@ -80,13 +83,35 @@ const CHUNK = 64 * 1024;
 const plain = (line: string) => line.replace(ESCAPES, '').trim().slice(0, LINE_LIMIT);
 
 /**
- * The line of a text that says best why a command failed: the first that names a
- * failure, else the last that is not blank. The first line of a hook or a script
- * is most often its name. Undefined when the text is blank.
+ * Chooses among the lines of a run the one that says best why it failed: the first
+ * that gives a reason, else the first that names a failure, else the last that is not
+ * blank. The first line of a hook or a script is most often its name, and a test
+ * runner prints a heading and a count before the reason.
  */
+function telling() {
+  let failure: string | undefined;
+  let last: string | undefined;
+  return {
+    /** Takes the next line, and says whether it gives a reason: then no later one can say it better. */
+    take(line: string): boolean {
+      if (line === '') return false;
+      last = line;
+      if (GIVES_A_REASON.test(line)) {
+        failure = line;
+        return true;
+      }
+      if (NAMES_A_FAILURE.test(line)) failure ??= line;
+      return false;
+    },
+    best: () => failure ?? last,
+  };
+}
+
+/** The line of a text that says best why a command failed. Undefined when the text is blank. */
 export function tellingLine(text: string): string | undefined {
-  const lines = text.split('\n').map(plain).filter(Boolean);
-  return lines.find((line) => NAMES_A_FAILURE.test(line)) ?? lines.at(-1);
+  const lines = telling();
+  text.split('\n').some((line) => lines.take(plain(line)));
+  return lines.best();
 }
 
 /**
@@ -98,14 +123,9 @@ export function evidenceOf(log: string, { cwd, from, to }: Ran): string {
   const fd = openSync(log, 'r');
   const buffer = Buffer.alloc(CHUNK);
   const decoder = new StringDecoder('utf8');
+  const found = telling();
+  const take = (written: string) => found.take(plain(written.replaceAll(`${cwd}/`, '')));
   let rest = '';
-  let last = '';
-  /** Whether the line names a failure. Any line that is not blank becomes the last one seen. */
-  const names = (written: string): boolean => {
-    const line = plain(written.replaceAll(`${cwd}/`, ''));
-    if (line !== '') last = line;
-    return NAMES_A_FAILURE.test(line);
-  };
   try {
     for (let at = from; at < to;) {
       const read = readSync(fd, buffer, 0, Math.min(CHUNK, to - at), at);
@@ -114,10 +134,10 @@ export function evidenceOf(log: string, { cwd, from, to }: Ran): string {
       const lines = (rest + decoder.write(buffer.subarray(0, read))).split('\n');
       // A line with no end yet is kept for the next piece, up to a length no line needs.
       rest = (lines.pop() ?? '').slice(0, CHUNK);
-      if (lines.some(names)) return last;
+      if (lines.some(take)) return found.best()!;
     }
-    names(rest);
-    return last || 'the run printed nothing';
+    take(rest);
+    return found.best() ?? 'the run printed nothing';
   } finally {
     closeSync(fd);
   }

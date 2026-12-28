@@ -55,6 +55,21 @@ describe('evidenceOf', () => {
     expect(evidenceOf(log, quiet)).toBe('exit 1');
   });
 
+  it('is the line that gives the reason, and not a heading or a count that comes before it', () => {
+    const ran = runLogged(
+      print(
+        ' ❯ src/a.test.ts (0 test)',
+        '⎯⎯⎯ Failed Suites 1 ⎯⎯⎯',
+        ' FAIL  src/a.test.ts',
+        "Error: Cannot find module './a.js'",
+      ),
+      folder,
+      log,
+    );
+
+    expect(evidenceOf(log, ran)).toBe("Error: Cannot find module './a.js'");
+  });
+
   it('names a file by its path in the repository, not by where the repository is on this machine', () => {
     const ran = runLogged(print(`Error: no ${folder}/src/a.js`), folder, log);
 
