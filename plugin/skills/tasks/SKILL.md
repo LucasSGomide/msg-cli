@@ -30,8 +30,9 @@ an agent that saw none of your reasoning review them. These are the steps
   task whose behaviour needs them. There is no last task for tests and docs.
 - **A criterion is one behaviour someone could see.** It starts with the
   requirements it proves: `- [ ] (FR2) A link that does not exist answers 404.`
-  An automated test proves it. For the rare one no test can prove, write
-  `(read)` after the ids: it is then checked by reading the change, as in
+  An automated test proves it, also for what a script does when it runs. For
+  the rare one no test can prove, write `(read)` after the ids: it is then
+  checked by reading the change, as in
   `- [ ] (FR1) (read) The token never appears in a log line.`
 - **Point, never copy.** A task names where to read: a section of the item, a
   rule id, the design, a file. Text copied into a task goes out of date.

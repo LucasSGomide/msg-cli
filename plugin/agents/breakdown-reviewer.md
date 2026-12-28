@@ -26,8 +26,10 @@ would have chosen differently is not one of them.
 
 1. **A requirement no criterion would really prove.** Criteria name it, but
    each of them could pass with the requirement unmet.
-2. **A criterion that is not one behaviour someone could see**, or one that no
-   test can prove and that is not marked `(read)`.
+2. **A criterion that is not one behaviour someone could see**, or whose
+   `(read)` is wrong: it is missing where no test can prove the criterion, or
+   it is there where a small test can. Nobody ever sees a `(read)` criterion
+   fail. What a script does when it runs is behaviour, and a test can run it.
 3. **A task that cannot be built in its place.** It needs what another task
    builds, and its `**Depends on:**` does not name that task.
 4. **A task that asks for what the item does not**: more than its
