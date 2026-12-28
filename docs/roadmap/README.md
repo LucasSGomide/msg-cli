@@ -58,3 +58,4 @@ _(none)_
 | [19](19-start-a-project-on-four-standards/README.md) | Start a project on four standards docs | 5 | 18 | done |
 | [20](20-keep-every-workflows-state-in-code/README.md) | Keep every workflow's state in code | 8 | 19 | done |
 | [21](21-plan-a-feature-idea-design-item-tasks/README.md) | Plan a feature: idea, design, item, tasks | 5 | 20 | done |
+| [22](22-build-tasks-through-a-state-machine/README.md) | Build tasks through a state machine | 8 | 21 | done |
