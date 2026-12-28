@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { FIRST_ITEM_TITLE, firstItemDoc } from '../../src/core/first-item';
 import { itemGate, type Known } from '../../src/core/gates';
-import { readItem, sectionOf, type ItemDoc } from '../../src/core/item';
+import { afterTheBuild, readItem, sectionOf, type ItemDoc } from '../../src/core/item';
 import { renderStandards, ruleIds, STANDARDS, type Choices } from '../../src/core/standards';
 
 const DOC = 'docs/roadmap/01-build-the-working-repository/README.md';
@@ -82,6 +82,13 @@ describe.each(STARTS)('the first item of $parts, sign-in $auth, database $databa
 
     expect(text.includes('packages/api')).toBe(start.parts !== 'web');
     expect(text.includes('packages/web')).toBe(start.parts !== 'api');
+  });
+
+  it('ends its Work with what is left for a person, where the report of the build reads it', () => {
+    const item = firstItem(choices);
+
+    expect(afterTheBuild(item).some((line) => line.includes('pnpm stage:deploy'))).toBe(true);
+    expect(item.sections.map(({ title }) => title).slice(-2)).toEqual(['Work', 'Decisions']);
   });
 
   it('says the item has no design, and why, on the line msg keeps for it', () => {

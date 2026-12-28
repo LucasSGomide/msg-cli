@@ -154,7 +154,8 @@ export function parseSimpleYaml(text) {
   /** @type {Map<string, string> | null} */
   let current = null;
 
-  const unquote = (/** @type {string} */ v) => v.replace(/^['"]+|['"]+$/g, '');
+  // Only a pair around the whole value: `sh -c "npm test"` ends with a quote of its own.
+  const unquote = (/** @type {string} */ v) => v.replace(/^(['"])((?:(?!\1).)*)\1$/, '$2');
 
   for (const raw of splitLines(text)) {
     const line = (raw.includes(' #') ? raw.slice(0, raw.indexOf(' #')) : raw).replace(/\s+$/, '');

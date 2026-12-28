@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from '../../src/cli';
+import { newState, writeState, type BuildTask } from '../../src/core/state';
 import { readProjectTemplate } from '../../src/core/templates';
 
 const EMAIL = 'ada@work.example';
@@ -176,7 +177,10 @@ describe('msg context', () => {
 
     const commands = out.slice(out.indexOf('\n## Commands\n'));
     expect(out.indexOf('## Where things are')).toBeLessThan(out.indexOf('\n## Commands\n'));
-    for (const command of ['next', 'done', 'status', 'item new', 'task new', 'sync', 'where']) {
+    for (const command of [
+      ...['next', 'done', 'status', 'build'],
+      ...['item new', 'task new', 'sync', 'where'],
+    ]) {
       expect(commands, command).toMatch(new RegExp(`^- \`msg ${command}\\b`, 'm'));
     }
   });
@@ -206,6 +210,50 @@ describe('msg context', () => {
         '## Commands',
       ].join('\n'),
     );
+  });
+
+  it('lists an item in its build by the task it is at, and a stopped one with its reason', async () => {
+    await msg(repo, 'item', 'new', 'Share a list by link');
+    const slug = '01-share-a-list-by-link';
+    mkdirSync(join(project, 'docs/tasks', slug), { recursive: true });
+    writeFileSync(
+      join(project, 'docs/tasks', slug, '01-store-the-link.md'),
+      '# 01 — Store the link\n\n**Tier:** standard\n',
+    );
+    const done = { done: '2026-12-27T12:00:00.000Z' };
+    const building = (task: BuildTask) =>
+      writeState(join(project, 'docs/roadmap', slug), {
+        ...newState('01', 'feature', done.done),
+        steps: {
+          idea: done,
+          design: { ...done, none: 'it has no screen' },
+          item: done,
+          tasks: done,
+          review: { ...done, summary: 'no gap' },
+        },
+        build: { branch: `feat/${slug}`, base: '', started: done.done, tasks: { '01': task } },
+      });
+
+    building({ status: 'implement', attempts: [{ n: 1, tier: 'standard' }] });
+
+    expect((await msg(repo, 'context')).out).toContain(
+      '\n- 01 — Share a list by link: build · task 01 of 01. Run /msg:build 01.\n',
+    );
+
+    const attempts = [1, 2, 3].map((n) => ({
+      n,
+      tier: 'standard' as const,
+      outcome: 'no test' as const,
+      detail: 'why',
+    }));
+    building({ status: 'failed', attempts });
+
+    const { out } = await msg(repo, 'context');
+    const line = out.split('\n').find((text) => text.startsWith('- 01 — '))!;
+    expect(line).toContain('build · stopped at task 01 of 01');
+    expect(line).toContain('/msg:build 01');
+    const next = await msg(repo, 'next', '01', '--json');
+    expect(line).toContain((JSON.parse(next.out) as { note: string }).note);
   });
 
   it('has no section about open work when no item is open, and none in the short form', async () => {

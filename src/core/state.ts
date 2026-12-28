@@ -5,6 +5,7 @@ import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 
 import { Refusal } from './git';
+import type { Tier } from './tiers';
 
 /** The steps of a feature, in the order it moves through them. */
 export const STEPS = ['idea', 'design', 'validate', 'item', 'tasks', 'review', 'build'] as const;
@@ -68,6 +69,120 @@ export interface Steps {
   readonly build?: Recorded;
 }
 
+// ------------------------------------------------------------------------ the build
+
+/** Where a task stands in its build. A task the state does not hold yet is `pending`. */
+export const TASK_STATUSES = ['pending', 'implement', 'verify', 'accepted', 'failed'] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+/** How an attempt ended. Only `accepted` is not a failure. */
+export const OUTCOMES = [
+  'no change',
+  'no test',
+  'not red',
+  'red check broke',
+  'checks failed',
+  'rejected',
+  'accepted',
+] as const;
+export type AttemptOutcome = (typeof OUTCOMES)[number];
+
+/** The only things a verifier can reject a task for, besides a criterion that is not met. */
+export const FINDING_KINDS = ['bug', 'security', 'data loss', 'rule'] as const;
+export type FindingKind = (typeof FINDING_KINDS)[number];
+
+export interface CriterionVerdict {
+  /** The criterion's place in the task, counted from 1. */
+  readonly n: number;
+  readonly verdict: 'met' | 'not met';
+  readonly evidence: string;
+}
+
+export interface Finding {
+  readonly kind: FindingKind;
+  readonly where: string;
+  readonly what: string;
+  /** The id of the broken rule, for a finding of the kind `rule`. */
+  readonly rule?: string;
+}
+
+/** What a verifier reported, as code took it. */
+export interface Verdict {
+  readonly criteria: readonly CriterionVerdict[];
+  readonly findings: readonly Finding[];
+  /** What the verifier would like changed and cannot reject for. */
+  readonly extras: readonly string[];
+}
+
+/** One try at a task. It has no outcome while it is under way. */
+export interface Attempt {
+  readonly n: number;
+  /** The tier its implementer runs on. */
+  readonly tier: Tier;
+  readonly outcome?: AttemptOutcome;
+  /** Why it ended that way, in one line. */
+  readonly detail?: string;
+  /** The file that holds the output of the commands code ran for it. */
+  readonly log?: string;
+  readonly verdict?: Verdict;
+}
+
+/** What the red check saw: the tests fail without the change, or why it did not run. */
+export type Red =
+  | { readonly files: readonly string[]; readonly evidence: string; readonly skipped?: undefined }
+  | { readonly skipped: string; readonly files?: undefined; readonly evidence?: undefined };
+
+/** What a red check has set aside while it runs the tests without the change. */
+export interface Aside {
+  /** The name of the stash that holds the change. */
+  readonly stash: string;
+  /** The tree of the index as it was, when something was staged. */
+  readonly index?: string;
+}
+
+export interface BuildTask {
+  readonly status: TaskStatus;
+  /** The commit the repository was at when the task started. */
+  readonly base?: string;
+  readonly attempts: readonly Attempt[];
+  /** How many attempts were made before the last `--retry`. The three that count come after. */
+  readonly retried?: number;
+  /** There only while a red check runs. One that is still there was cut short. */
+  readonly aside?: Aside;
+  /** Why the build cannot go on though the task did not fail: its commit was refused. */
+  readonly stopped?: string;
+  readonly red?: Red;
+  /** The hash of the working tree as it was when the checks passed. */
+  readonly fingerprint?: string;
+  /** The commit of the task, in the code repository. */
+  readonly commit?: string;
+  readonly extras?: readonly string[];
+}
+
+export interface Cleanup {
+  readonly done: string;
+  /** `nothing to remove`, `removed`, or `refused: ` and why. */
+  readonly outcome: string;
+  /** The commit of what was removed, in the code repository. */
+  readonly commit?: string;
+  /** The file that holds what the checks printed, when they ran. */
+  readonly log?: string;
+}
+
+/** The build of an item: its branch, and each task by its number. Only `msg build` writes it. */
+export interface Build {
+  readonly branch: string;
+  /** The commit the branch started from. The commits of the tasks come after it. */
+  readonly base: string;
+  readonly started: string;
+  readonly tasks: Readonly<Record<string, BuildTask>>;
+  /** The commit the repository was at when the clean-up started. */
+  readonly cleanupBase?: string;
+  readonly cleanup?: Cleanup;
+  /** When the last task was accepted and the clean-up settled. */
+  readonly done?: string;
+}
+
 export interface ItemState {
   readonly version: 1;
   /** The item's number, as its folder writes it: `03`. */
@@ -75,6 +190,8 @@ export interface ItemState {
   readonly kind: Kind;
   readonly opened: string;
   readonly steps: Steps;
+  /** There once `msg build` was run for the item. */
+  readonly build?: Build;
 }
 
 /** The state of an item that was just opened: no step is done. */
@@ -125,11 +242,11 @@ function broken(path: string, why: string): Refusal {
 }
 
 /** One key order for every state, so that two writes of the same state are the same bytes. */
-function inOrder({ version, item, kind, opened, steps }: ItemState): ItemState {
+function inOrder({ version, item, kind, opened, steps, build }: ItemState): ItemState {
   const ordered = Object.fromEntries(
     recordedSteps({ version, item, kind, opened, steps }).map((step) => [step, steps[step]]),
   );
-  return { version, item, kind, opened, steps: ordered };
+  return { version, item, kind, opened, steps: ordered, ...(build === undefined ? {} : { build }) };
 }
 
 type Fields = Record<string, unknown>;
@@ -160,6 +277,19 @@ function whatIsWrong(value: unknown): string | undefined {
     }
     const wrong = whatIsWrongWith(name, step);
     if (wrong !== undefined) return wrong;
+  }
+  return value.build === undefined ? undefined : whatIsWrongWithBuild(value.build);
+}
+
+function whatIsWrongWithBuild(build: unknown): string | undefined {
+  if (!isObject(build) || !isText(build.branch) || !isObject(build.tasks)) {
+    return 'its build names no branch, or holds no tasks';
+  }
+  for (const [number, task] of Object.entries(build.tasks)) {
+    const known = isObject(task) && (TASK_STATUSES as readonly unknown[]).includes(task.status);
+    if (!known || !Array.isArray(task.attempts)) {
+      return `its build holds task ${number} with no status msg knows, or no attempts`;
+    }
   }
   return undefined;
 }

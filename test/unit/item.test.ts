@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DocError, loadConfig } from '../../templates/scripts/roadmap-sync.mjs';
 import {
+  afterTheBuild,
   findItem,
   listItems,
   nextItemNumber,
@@ -174,6 +175,43 @@ describe('readItem', () => {
 
   it('refuses a document the engine cannot read, as the engine does', () => {
     expect(() => item('Share a list by link\n')).toThrow(DocError);
+  });
+});
+
+describe('afterTheBuild', () => {
+  it('is the list that ends the Work section, below the line that says so', () => {
+    const work = [
+      '### The API',
+      '',
+      '- A new route.',
+      '',
+      'After the build:',
+      '',
+      '- Run the first deploy,',
+      '  to a stage that is not production.',
+      '- Open a link on a real phone.',
+    ];
+    const doc = item(ITEM.replace('## Work\n', `## Work\n\n${work.join('\n')}\n`));
+
+    expect(afterTheBuild(doc)).toEqual([
+      'Run the first deploy, to a stage that is not production.',
+      'Open a link on a real phone.',
+    ]);
+    expect(afterTheBuild(item(ITEM))).toEqual([]);
+  });
+
+  it.each([
+    ['text on the line itself', ['After the build: deploy it.', '', 'Read the log', 'once.']],
+    ['a heading', ['### After the build', '', '- deploy it.', '', 'Read the log once.']],
+    [
+      'a part before another heading',
+      ['**After the build:** deploy it.', '- Read the log once.', '', '### Notes', '', 'A note.'],
+    ],
+  ])('is each thing it names, also as %s', (_, lines) => {
+    const work = ['After the build of the API, the web app starts.', '', ...lines];
+    const doc = item(ITEM.replace('## Work\n', `## Work\n\n${work.join('\n')}\n`));
+
+    expect(afterTheBuild(doc)).toEqual(['deploy it.', 'Read the log once.']);
   });
 });
 

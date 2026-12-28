@@ -26,8 +26,7 @@ rule file, the changed files and the change itself.
   touches. Pick a short one whole; of a long one, the parts about what the change
   touches.
 - `goal` — what was asked for: the acceptance criteria and the `## Context` of
-  the task files, the part of the roadmap entry about this work, and
-  `## Nice to haves` and `## Run log` of a brief under `docs/prompts/`.
+  the task files, and the part of the roadmap entry about this work.
 - `code` — the whole of each function the change edits, when `change.diff` does
   not show all of it; every caller of a name it changes; the types, helpers and
   server code its values come from.

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -33,7 +33,7 @@ const REGION = 'Which AWS region?';
 const STAGES = 'Which stages?';
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'msg-new-ask-'));
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'msg-new-ask-')));
   work = join(root, 'homes', 'work');
   path = join(root, 'My_App.js');
   vi.stubEnv('HOME', join(root, 'user'));
@@ -93,8 +93,11 @@ const ALL: [string, unknown][] = [
 ];
 const without = (...questions: string[]) => ALL.filter(([message]) => !questions.includes(message));
 
+/** The `project` block of a manifest: its lines, up to the blank line that ends it. */
 const project = (name: string) =>
-  readFileSync(join(work, name, 'project.yml'), 'utf8').split('\nproject:\n')[1];
+  readFileSync(join(work, name, 'project.yml'), 'utf8')
+    .split('\nproject:\n')[1]!
+    .split('\n\n')[0];
 
 describe('msg new on a terminal', () => {
   it.each([
@@ -189,7 +192,6 @@ describe('msg new on a terminal', () => {
         '  database: dynamodb',
         '  region: eu-west-1',
         '  stages: dev, staging',
-        '',
       ].join('\n'),
     );
   });

@@ -8,10 +8,14 @@ export interface GitResult {
 
 /** Understood, but not possible with what is on the machine. */
 export class Refusal extends Error {
-  /** `unknown-folder` marks a folder msg knows nothing about. */
+  /**
+   * `unknown-folder` marks a folder msg knows nothing about. `details` are the
+   * lines that go to stdout before the one line of the refusal.
+   */
   constructor(
     message: string,
     readonly kind?: 'unknown-folder',
+    readonly details: readonly string[] = [],
   ) {
     super(message);
   }

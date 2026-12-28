@@ -36,7 +36,7 @@ The repository of {{app}} has no code yet. Nothing in it can run, and no check c
 
 ## Out of scope
 
-- Deploying to AWS. A person does it once the build is done: see "After the build", at the end.
+- Deploying to AWS. A person does it once the build is done: see "After the build", at the end of Work.
 - Any feature of {{app}}. This item only proves that each part runs.
 - CI. The checks run on the machine that builds, until a second person pushes (S-6).
 <!-- when: web -->
@@ -143,6 +143,7 @@ Build the parts in the order below. A part is done when its tests pass and the f
 ### The workspace
 
 - The root holds `package.json`, named `{{app}}`, with the scripts `typecheck`, `lint`, `format:check`, `test`, `build` and `dev`.
+- The root holds `.gitignore` before anything is installed. It names what the commands make: `node_modules`, every `dist` and `.sst`. msg commits every file that git does not ignore.
 - The root also holds `pnpm-workspace.yaml`, `tsconfig.base.json`, `.nvmrc`, `vitest.config.ts`, and the files of oxlint and Prettier.
 <!-- when: api -->
 - `packages/api` is the package `@{{app}}/api`.
@@ -264,12 +265,9 @@ Build the parts in the order below. A part is done when its tests pass and the f
 - The root script `stage:deploy` exists. Nobody runs it in this item, and nothing is deployed.
 - No test can reach AWS. `pnpm typecheck` checks the file, and a person reads it against the stack doc.
 
-## Decisions
+After the build:
 
-## After the build
-
-The build deploys nothing. A person does the first deploy, in this order:
-
+- The build deploys nothing. A person does the first deploy, in the order of this list.
 - Open a shell that holds the credentials of the AWS account. `sst.config.ts` names no profile (S-48).
 <!-- when: api neon -->
 - Create the Neon project in `{{region}}`, with one branch for each stage (S-24).
@@ -297,3 +295,5 @@ The build deploys nothing. A person does the first deploy, in this order:
 <!-- when: web auth -->
 - Open the site at the address the deploy prints. It sends you to the sign-in screen.
 <!-- end -->
+
+## Decisions

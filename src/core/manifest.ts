@@ -1,8 +1,8 @@
 // The engine's parser, not a second one: the CLI and the vendored engine must
 // never disagree about what a manifest says.
 import { parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
+import { buildBlock } from './build-config';
 import { STANDARD_DOCS, STANDARDS, type Database, type Parts } from './standards';
-import { isHarness, type Harness } from './tiers';
 
 export const MANIFEST = 'project.yml';
 
@@ -49,6 +49,8 @@ export function renderManifest({ version, target, project }: ManifestOptions): s
   );
   if (project.region !== undefined) lines.push(`  region: ${project.region}`);
   if (project.stages !== undefined) lines.push(`  stages: ${project.stages.join(', ')}`);
+  // Only an opinionated start is built on msg's standards, which name its commands.
+  lines.push('', ...buildBlock(project.start === 'opinionated'));
   return `${lines.join('\n')}\n`;
 }
 
@@ -56,32 +58,6 @@ export function renderManifest({ version, target, project }: ManifestOptions): s
 export function readTarget(manifest: string): string | undefined {
   const value = parse(manifest).get('target');
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
-}
-
-/** Read all installed harnesses. The former singular field remains supported. */
-export function readRecordedHarnesses(manifest: string): Harness[] {
-  const parsed = parse(manifest);
-  const plural = parsed.get('harnesses');
-  if (plural !== undefined) {
-    const values = Array.isArray(plural)
-      ? plural
-      : typeof plural === 'string'
-        ? plural.split(',').map((value) => value.trim())
-        : [];
-    if (values.length > 0 && values.every((value) => isHarness(value))) {
-      return [...new Set(values)] as Harness[];
-    }
-    throw new Error(
-      `${MANIFEST} records unknown harnesses '${String(plural)}'. Known: claude, codex`,
-    );
-  }
-  const value = parsed.get('harness');
-  if (value === undefined || value === null || value === '') return ['claude'];
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-    if (isHarness(trimmed)) return [trimmed];
-  }
-  throw new Error(`${MANIFEST} records unknown harness '${String(value)}'. Known: claude, codex`);
 }
 
 function parse(manifest: string): Map<string, unknown> {

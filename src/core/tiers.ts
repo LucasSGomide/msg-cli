@@ -7,7 +7,7 @@ export function isHarness(value: string): value is Harness {
 
 /**
  * How much model a task needs. `msg task new` writes one onto every task, and
- * `msg-autopilot` spawns the task's implementer on the model the tier maps to.
+ * `msg build` names the model of that tier for the agent that builds the task.
  * A task file with no tier is `standard`.
  */
 export const TIERS = ['light', 'standard', 'heavy'] as const;
@@ -32,8 +32,11 @@ export function tierAbove(tier: Tier): Tier {
  *
  * Codex names models by release, and any name written here would go stale with
  * the next one. So a Codex tier names a reasoning effort instead, and the
- * spawned agent keeps the session's model. A project that wants a named Codex
- * model writes it into the `autopilot` block of `project.yml`.
+ * spawned agent keeps the session's model.
+ *
+ * `msg build` names models for Claude Code, and a project names another model
+ * for a tier in the `build` block of its `project.yml`. Nothing reads the Codex
+ * row yet: it waits for a build that runs there.
  */
 export const DEFAULT_TIER_MODELS: Readonly<Record<Harness, Readonly<Record<Tier, string>>>> = {
   claude: { light: 'haiku', standard: 'sonnet', heavy: 'opus' },

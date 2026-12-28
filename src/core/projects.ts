@@ -70,7 +70,7 @@ export function withProject<T>(
     return use(findCurrentProject(start));
   } catch (error) {
     if (error instanceof Refusal) {
-      return { code: 1, out: [], err: [error.message], kind: error.kind };
+      return { code: 1, out: [...error.details], err: [error.message], kind: error.kind };
     }
     throw error;
   }

@@ -117,6 +117,30 @@ describe('a state', () => {
     expect(readState(folder)).toEqual(state);
   });
 
+  it('keeps the build of an item, after its steps', () => {
+    const state: ItemState = {
+      ...FULL,
+      build: {
+        branch: 'feat/03-share-a-list-by-link',
+        base: 'a'.repeat(40),
+        started: LATER,
+        tasks: {
+          '01': {
+            status: 'implement',
+            base: 'a'.repeat(40),
+            attempts: [{ n: 1, tier: 'standard' }],
+          },
+        },
+      },
+    };
+    writeState(folder, state);
+
+    expect(readState(folder)).toEqual(state);
+    expect(Object.keys(JSON.parse(readFileSync(join(folder, STATE_FILE), 'utf8'))).at(-1)).toBe(
+      'build',
+    );
+  });
+
   it('is written as pretty JSON with one line break at its end, and leaves no other file', () => {
     writeState(folder, FULL);
 
@@ -193,6 +217,11 @@ describe('a broken state file', () => {
       steps({ validate: { done: LATER, hash: 'a'.repeat(64) } }),
     ],
     ['has a review with no summary', steps({ review: { done: LATER } })],
+    ['has a build with no branch', state({ build: { tasks: {} } })],
+    [
+      'has a task of its build with a status msg does not know',
+      state({ build: { branch: 'feat/03-x', tasks: { '01': { status: 'built', attempts: [] } } } }),
+    ],
   ])('is a refusal that names the file, when it %s', (_, text) => {
     const result = reading(text);
 

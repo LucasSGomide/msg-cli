@@ -50,7 +50,7 @@ repository.
      branch than the remote's default, as the user or the project's instructions
      say. Without it, the repository's default branch.
    - `--check "<command>"`, once for each — the checks, when `CLAUDE.md` or the
-     user names them. Without it, they come from `autopilot` → `checks` in
+     user names them. Without it, they come from `build` → `checks` in
      `project.yml` in the project folder, else from the scripts in `package.json`.
    - `--setup "<command>"`, once for each — what a fresh copy needs before its
      tests run, such as generating code.
@@ -94,8 +94,8 @@ none is dropped on its word alone.
 Pass the tier's value as the `model` of the spawn. Claude Code takes an alias
 there, not a full model id.
 
-The models under `autopilot` in `project.yml` in the project folder belong to
-`/msg:autopilot` and change nothing in a review.
+The models under `build` in `project.yml` in the project folder belong to
+`/msg:build` and change nothing in a review.
 
 If the harness gives no way to choose a model for a spawn, spawn anyway and add
 `--model-not-chosen` to `report`, which then says so.

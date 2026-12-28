@@ -788,7 +788,8 @@ export function readManifest(text) {
     const key = (colon === -1 ? line : line.slice(0, colon)).trim();
     const value = colon === -1 ? '' : line.slice(colon + 1).trim();
     if (/^[ \t]/.test(line)) {
-      if (current) current[key] = value.replace(/^['"]+|['"]+$/g, '');
+      // Only a pair around the whole value: `sh -c "npm test"` ends with a quote of its own.
+      if (current) current[key] = value.replace(/^(['"])((?:(?!\1).)*)\1$/, '$2');
     } else {
       current = value === '' ? (blocks[key] = {}) : null;
     }
@@ -803,30 +804,45 @@ function manifestOf(project) {
 }
 
 /**
- * `[npm test, "node -e 'a, b'"]` is two commands: split on commas outside
- * quotes. Without brackets it is one. An unbalanced list is an error.
+ * `npm test, npm run lint` is two commands: split on each comma that is not
+ * inside quotes. The old block wrote a list in brackets, as
+ * `[npm test, "node -e 'a, b'"]`, with a command in quotes when it held a
+ * comma: the brackets and those quotes are no part of a command. An unbalanced
+ * list is an error.
  *
  * @param {string} value
  */
 export function commandList(value) {
   const text = value.trim();
-  const bad = new ReviewError(
-    '`autopilot` → `checks` in project.yml is not a list that can be read',
-  );
-  if (!text.startsWith('[')) {
-    if (text.endsWith(']')) throw bad;
-    return text ? [text] : [];
-  }
-  if (!text.endsWith(']')) throw bad;
+  const bad = new ReviewError('`checks` in project.yml is not a list that can be read');
+  const listed = text.startsWith('[');
+  if (listed !== text.endsWith(']')) throw bad;
   const items = [''];
   let quote = '';
-  for (const char of text.slice(1, -1)) {
-    if (quote ? char === quote : char === '"' || char === "'") quote = quote ? '' : char;
-    else if (char === ',' && !quote) items.push('');
-    else items[items.length - 1] += char;
+  for (const char of listed ? text.slice(1, -1) : text) {
+    if (char === ',' && !quote) {
+      items.push('');
+      continue;
+    }
+    if (!quote && (char === '"' || char === "'")) quote = char;
+    else if (char === quote) quote = '';
+    items[items.length - 1] += char;
   }
-  if (quote) throw bad;
-  return items.map((item) => item.trim()).filter((item) => item !== '');
+  if (listed && quote) throw bad;
+  return items
+    .map((item) => item.trim())
+    .map((item) => (listed ? item.replace(/^(["'])(.*)\1$/, '$2') : item))
+    .filter((item) => item !== '');
+}
+
+/**
+ * The checks a manifest names, as `msg build` reads them: those of its `build`
+ * block, and those of the old `autopilot` block only when it has no `build`.
+ *
+ * @param {Record<string, Record<string, string>>} manifest
+ */
+export function manifestChecks(manifest) {
+  return commandList((manifest.build ?? manifest.autopilot)?.checks ?? '');
 }
 
 /**
@@ -843,7 +859,7 @@ export function findChecks(folder, named, files, project) {
   if (named.length > 0) return { commands: named, from: 'the --check options' };
   const manifest = manifestOf(project);
   if (manifest) {
-    const listed = commandList(manifest.autopilot?.checks ?? '');
+    const listed = manifestChecks(manifest);
     if (listed.length > 0) return { commands: listed, from: 'project.yml' };
   }
   const locks = { 'pnpm-lock.yaml': 'pnpm', 'yarn.lock': 'yarn', 'bun.lock': 'bun' };
@@ -1020,14 +1036,6 @@ function gatherRules(repo, code, project, folder, files, branches) {
           const docs = list(join(project, parent, name)).filter((entry) => entry.endsWith('.md'));
           for (const file of docs) copy(project, join(parent, name, file), what);
         }
-      }
-      // A run log names the item it built: `- task · 04/02 · …`.
-      const built = new RegExp(`^- (task|clean-up) · ${item}(/| )`, 'm');
-      const briefs = list(join(project, 'docs/prompts')).filter((entry) => entry.endsWith('.md'));
-      for (const file of briefs) {
-        const path = join('docs/prompts', file);
-        if (built.test(readFileSync(join(project, path), 'utf8')))
-          copy(project, path, `the brief that built item ${item}`);
       }
     }
   }

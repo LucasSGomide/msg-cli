@@ -133,7 +133,7 @@ describe('msg link', () => {
         .map((entry) => join(entry.parentPath, entry.name).slice(project.length + 1))
         .sort(),
     ).toEqual([...CREATED].sort());
-    expect(manifest()).toBe(
+    expect(manifest().split('\n# ')[0]).toBe(
       [
         `msg_version: ${readVersion()}`,
         'target: trunk',
@@ -241,6 +241,7 @@ describe('msg link', () => {
         ...CREATED.map((file) => `created ${file}`),
         `recorded ${shop} in .msg-local.json`,
         'committed chore: add project shop',
+        'build.checks is empty — set it before the first build',
         `next: cd ${shop} && msg status`,
       ],
       err: '',

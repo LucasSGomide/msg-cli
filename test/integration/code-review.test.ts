@@ -303,8 +303,6 @@ describe('prepare', () => {
     plan('docs/tasks/04-retry/01-limit.md', '# 1 — Limit\n');
     plan('docs/tasks/05-other/01-other.md', '# 1 — Other\n');
     plan('docs/roadmap/04-retry/README.md', '# 04 — Retry\n');
-    plan('docs/prompts/09-run.md', '- task · 04/01 · light · light · abc\n');
-    plan('docs/prompts/08-run.md', '- task · 05/01 · light · light · abc\n');
     write('src/CLAUDE.md', 'Be kind.\n');
     write('check.js', "require('dep');\nconsole.log('checked');\n");
     write('.gitignore', 'node_modules/\n');
@@ -330,7 +328,6 @@ describe('prepare', () => {
       ['docs/auth.md', 'rules of the area "Auth"'],
       ['docs/tasks/04-retry/01-limit.md', 'a task file of item 04'],
       ['docs/roadmap/04-retry/README.md', 'the roadmap entry of item 04'],
-      ['docs/prompts/09-run.md', 'the brief that built item 04'],
     ] as const) {
       expect(context).toContain(`\`rules/${path}\` — ${label}`);
       const copied = readFileSync(join(run.folder, 'rules', path), 'utf8');
@@ -342,7 +339,6 @@ describe('prepare', () => {
     expect(context.match(/`rules\/docs\/naming\.md`/g)).toHaveLength(1);
     expect(existsSync(join(run.folder, 'rules/.env'))).toBe(false);
     expect(context).not.toContain('05-other');
-    expect(context).not.toContain('08-run');
   });
 
   it('copies the cleaner of the plugin into the rules', () => {

@@ -1,11 +1,19 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_AUTOPILOT, readAutopilot } from '../../src/core/autopilot';
+import { readBuildConfig } from '../../src/core/build-config';
 import { SKILLS_DIR } from '../../src/core/templates';
 import {
   buildReview,
@@ -16,6 +24,7 @@ import {
   findProject,
   isTest,
   looksSecret,
+  manifestChecks,
   parseAnswers,
   parsePicks,
   parsePlace,
@@ -73,7 +82,7 @@ describe('findProject', () => {
   let bin: string;
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'msg-find-project-'));
+    root = realpathSync(mkdtempSync(join(tmpdir(), 'msg-find-project-')));
     bin = join(root, 'bin');
     mkdirSync(bin);
     for (const [name, value] of Object.entries(reviewEnv(root, bin))) vi.stubEnv(name, value);
@@ -112,16 +121,17 @@ describe('reportText', () => {
 
 describe('the manifest', () => {
   it.each([
-    'checks: [npm test, npm run typecheck] # both',
-    'checks: [npm test, "node -e \'a, b\'"]',
-    'checks: make check',
-    'ending: leave-branches',
-  ])('reads `%s` as msg check does', (line) => {
-    const text = `areas:\n  Naming: docs/naming.md\n\nautopilot:\n  ${line}\n`;
-    const read = readAutopilot(text);
-    const expected = read.ok ? read.settings.checks : DEFAULT_AUTOPILOT.checks;
+    'build:\n  checks: pnpm lint, node -e "a, b", pnpm test # all',
+    'build:\n  checks: npm run lint, sh -c "npm test"',
+    'build:\n  test: pnpm vitest run\nautopilot:\n  checks: [npm test]',
+    'autopilot:\n  checks: [npm test, npm run typecheck] # both',
+    'autopilot:\n  checks: [npm test, "node -e \'a, b\'"]',
+    'autopilot:\n  checks: make check',
+    'autopilot:\n  ending: leave-branches',
+  ])('reads the checks of `%s` as msg build does', (blocks) => {
+    const text = `areas:\n  Naming: docs/naming.md\n\n${blocks}\n`;
     const manifest = readManifest(text);
-    expect(commandList(manifest.autopilot!.checks ?? '')).toEqual(expected);
+    expect(manifestChecks(manifest)).toEqual(readBuildConfig(text).checks);
     expect(manifest.areas).toEqual({ Naming: 'docs/naming.md' });
   });
 
@@ -319,7 +329,7 @@ describe('places in a real diff', () => {
     Array.from({ length: to - from + 1 }, (_, index) => `line ${from + index}\n`).join('');
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), 'msg-review-places-'));
+    dir = realpathSync(mkdtempSync(join(tmpdir(), 'msg-review-places-')));
     const git = (...args: string[]) => {
       const who = [
         '-c',

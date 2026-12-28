@@ -649,6 +649,7 @@ describe('msg next', () => {
       folder: join(p.project, FOLDER),
       tasks: join(p.project, TASKS),
       done: ['idea', 'design'],
+      build: null,
     });
   });
 

@@ -54,9 +54,7 @@ more than one large one.
 ## Step 1 — Read
 
 Read what came with this brief before you open anything else. A project rule
-beats general good practice. Of a brief under `docs/prompts/`,
-`## Nice to haves` lists what was left out on purpose, and `## Run log` says
-what the clean-up kept. Where msg's `msg:cleaner` agent and this brief
+beats general good practice. Where msg's `msg:cleaner` agent and this brief
 differ on what is not needed, the agent's file wins.
 
 ## Step 2 — Read what is missing
@@ -180,8 +178,7 @@ for the person it is for? If yes, it is a candidate for removal. Look for:
 - a helper used once, or a config key for a value that never varies;
 - handling for a case that cannot happen: validation of an internal caller, a
   fallback for a state the code never reaches;
-- behaviour nobody asked for: no criterion names it, or the brief lists it
-  under `## Nice to haves`;
+- behaviour nobody asked for: no criterion names it;
 - dead code, an unused export, leftover logging or debugging;
 - a compatibility shim for code that has no other consumer;
 - a document no criterion names;
@@ -200,9 +197,7 @@ Ask the opposite too: is anything missing that the feature cannot do its job
 without? A missing must is a must-fix.
 
 Two things are never removable: what an acceptance criterion asks for, and what
-a ticked box in a task file names. And a `kept` line in the run log is a
-decision already made: do not report it again without a reason the clean-up did
-not have.
+a ticked box in a task file names.
 
 **What is copied.** Compare the pieces the diff adds with each other, and search
 the repository for each one: a class, a function, a type or a test block that is

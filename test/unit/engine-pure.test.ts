@@ -79,11 +79,13 @@ describe('parseSimpleYaml', () => {
         '',
         'tags: [one, two, three]',
         'quoted: "value"',
+        'command: sh -c "npm test"',
       ].join('\n'),
     );
 
     expect(raw.get('msg_version')).toBe('1.0.0');
     expect(raw.get('quoted')).toBe('value');
+    expect(raw.get('command')).toBe('sh -c "npm test"');
     expect(raw.get('tags')).toEqual(['one', 'two', 'three']);
     expect([...raw.get('structure')]).toEqual([
       ['roadmap', 'docs/roadmap/'],

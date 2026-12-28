@@ -1,9 +1,9 @@
 ---
 name: feature
-description: Takes a feature from an idea to tasks that are ready to build, one step at a time — idea, design, item, tasks — by asking msg which step is due and running the skill that does it. Picks an open item up where it stopped. Use when someone wants to plan or start a feature, says "new feature", "let's build", "plan this", "continue the item", "what's next on 03", or runs /msg:feature with an idea or an item's number.
+description: Takes a feature from an idea to built code, one step at a time — idea, design, item, tasks, build — by asking msg which step is due and running the skill that does it. Picks an open item up where it stopped. Use when someone wants to plan or start a feature, says "new feature", "let's build", "plan this", "continue the item", "what's next on 03", or runs /msg:feature with an idea or an item's number.
 ---
 
-# Plan a feature, from an idea to its tasks
+# Take a feature from an idea to built code
 
 An item goes through fixed steps: idea, design, validate, item, tasks, review,
 build. msg knows which step is due for each item. This skill asks msg, runs

@@ -1,17 +1,19 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { readBuildConfig } from '../../src/core/build-config';
 import { inferProject } from '../../src/core/infer';
-import { readRecordedHarnesses, readTarget, renderManifest } from '../../src/core/manifest';
+import { readTarget, renderManifest } from '../../src/core/manifest';
+import { renderStandards } from '../../src/core/standards';
 import { parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
 
 const dirs: string[] = [];
 
 function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'msg-core-'));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'msg-core-')));
   dirs.push(dir);
   return dir;
 }
@@ -136,6 +138,7 @@ describe('renderManifest', () => {
       'structure',
       'standards',
       'project',
+      'build',
     ]);
   });
 
@@ -169,10 +172,42 @@ describe('renderManifest', () => {
     );
   });
 
-  it('names no harness, which reads as claude', () => {
-    const manifest = renderManifest({ version: '1.2.3', target: 'main', project: linked });
-    expect(manifest).not.toContain('harnesses');
-    expect(readRecordedHarnesses(manifest)).toEqual(['claude']);
+  it('gives an opinionated start the build block its stack doc describes, and any other an empty one', () => {
+    const choices = { parts: 'api', auth: true, database: 'neon' } as const;
+    const project = { ...choices, region: 'eu-west-1', stages: ['dev', 'production'] };
+    const { stack } = renderStandards({ ...project, app: 'shop' });
+    /** The text of one rule of the stack doc, up to the rule after it. */
+    const rule = (number: number) =>
+      stack.slice(stack.indexOf(`- **S-${number}** `), stack.indexOf(`- **S-${number + 1}** `));
+    const scripts = new Set(
+      rule(4)
+        .match(/`pnpm [a-z:]+`/g)!
+        .map((script) => script.slice(1, -1)),
+    );
+
+    const config = readBuildConfig(
+      renderManifest({
+        version: '1',
+        target: 'main',
+        project: { ...project, start: 'opinionated' },
+      }),
+    );
+
+    // S-4 lists the scripts, and says all but `pnpm dev` are the checks.
+    expect(config.checks).toEqual([...scripts].filter((script) => script !== 'pnpm dev'));
+    expect(config.checks).toHaveLength(5);
+    // S-5 says how one test file is run.
+    expect(rule(5)).toContain(`\`${config.test} <path to a test file>\``);
+    expect(config.models).toEqual({ light: 'haiku', standard: 'sonnet', heavy: 'opus' });
+    expect([...config.set]).toEqual(['checks', 'test', 'light', 'standard', 'heavy']);
+
+    for (const start of ['empty', 'linked'] as const) {
+      const none = readBuildConfig(
+        renderManifest({ version: '1', target: 'main', project: { ...choices, start } }),
+      );
+      expect(none).toMatchObject({ source: 'build', checks: [], test: undefined });
+      expect(none.set.size).toBe(0);
+    }
   });
 });
 

@@ -45,7 +45,6 @@ describe('the published tarball', () => {
   });
 
   it('ships the files a skill keeps beside its SKILL.md', () => {
-    expect(entries).toContain('plugin/skills/autopilot/brief-template.md');
     expect(entries).toContain('plugin/skills/code-review/review.mjs');
     expect(entries).toContain('plugin/skills/code-review/stack-brief.md');
     expect(entries).toContain('plugin/skills/code-review/judge-brief.md');

@@ -96,8 +96,7 @@ to repair an experiment that did not run.
   the criteria for whatever asks for it.
   Then delete it in your copy and run the checks. Confirm only when nothing
   uses it, nothing asks for it and the checks still pass. A piece a criterion
-  asks for, or a ticked box names, is refuted. So is one the run log's
-  clean-up `kept`, unless the claim gives a reason the clean-up did not have.
+  asks for, or a ticked box names, is refuted.
   For a missing must, check that the feature really cannot do its job without
   it. A thin wrapper has one caller, and that one does not save it: make the
   caller call the inner code directly in your copy, delete the wrapper and run

@@ -212,6 +212,38 @@ export function setDesignLine(text: string, line: string): string | undefined {
   return lines.join('\n');
 }
 
+// The line alone, or with text after its colon. Without a colon, `After the build`
+// opens a sentence like any other.
+const AFTER_THE_BUILD =
+  /^(?:#{3,6}\s+)?(?:\*\*)?After the build(?:\*\*)?(?:\s*|:(?:\*\*)?\s*(.*))$/i;
+const BULLET = /^\s*(?:[-*+]|\d+[.)])\s+/;
+
+/**
+ * What an item leaves for a person once it is built: what ends its Work section,
+ * from the line `After the build:` to the next heading. Each item of a list is one
+ * thing, and so is each paragraph. None when the item names nothing.
+ */
+export function afterTheBuild(doc: ItemDoc): string[] {
+  const lines = sectionOf(doc, 'Work')?.lines ?? [];
+  const at = lines.findIndex((line) => AFTER_THE_BUILD.test(line.trim()));
+  if (at === -1) return [];
+
+  const left: string[] = [];
+  /** Whether the line above belongs to the last thing, so that this one may go on with it. */
+  let open = false;
+  for (const line of [AFTER_THE_BUILD.exec(lines[at]!.trim())![1] ?? '', ...lines.slice(at + 1)]) {
+    if (/^#{3,6}\s/.test(line)) break;
+    const text = line.trim();
+    // A line that is indented below a bullet belongs to it, also after a blank line.
+    if (text === '') open = false;
+    else if (BULLET.test(line)) left.push(line.replace(BULLET, '').trim());
+    else if (left.length > 0 && (open || /^\s/.test(line))) left.push(`${left.pop()} ${text}`);
+    else left.push(text);
+    open = text !== '';
+  }
+  return left;
+}
+
 // ------------------------------------------------------------------------ a task
 
 export interface Criterion {

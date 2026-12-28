@@ -129,7 +129,8 @@ const read = (file: string) => readFileSync(file, 'utf8');
 function manifest(project = 'fresh'): { head: string; project: string[] } {
   const text = read(join(work, project, 'project.yml'));
   const [head, block] = text.slice(text.indexOf('msg_version')).split('\nproject:\n');
-  return { head: head!, project: block!.trimEnd().split('\n') };
+  // The block ends at the first blank line. The `build` block follows it.
+  return { head: head!, project: block!.split('\n\n')[0]!.split('\n') };
 }
 
 const standards = (project = 'fresh') =>
@@ -412,6 +413,8 @@ describe('msg new, the first item', () => {
 
     expect(code).toBe(0);
     expect(out.filter((line) => line.startsWith('item '))).toEqual([]);
+    // Only an opinionated start knows the checks of the project.
+    expect(out.at(-2)).toBe('build.checks is empty — set it before the first build');
     expect(readdirSync(join(work, 'fresh', 'docs', 'roadmap'))).toEqual(['README.md']);
     expect(git(work, 'show', '--format=', '--name-only', 'HEAD').split('\n').sort()).toEqual(
       CREATED.map((file) => `fresh/${file}`).sort(),

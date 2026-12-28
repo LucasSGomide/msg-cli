@@ -14,15 +14,19 @@ records it and commits the item and its tasks in the home. So never commit one
 of those steps by hand, and never edit `state.json` or a table: msg writes
 both.
 
+**The build.** `/msg:build` builds the tasks of an item. msg creates the
+branch, runs the checks, ticks the boxes and makes the commits. During a build,
+never do one of those by hand.
+
 **Numbers are permanent.** The number of an item or a task is its id. It never
 changes, and it is never used again.
 
 **Standards first.** Read the four standards docs before you change anything:
 naming, architecture, stack and design. Cite a rule by its id, such as `A-12`.
 
-**Branch first.** Before the first code edit, create a branch in the code
-repository, such as `feat/04-profiles`. The guard refuses a code edit while
-that repository is on its target branch.
+**Branch first.** A build has its branch: msg creates it. For any other code
+edit, create a branch in the code repository first, such as `fix/04-profiles`.
+The guard refuses a code edit while that repository is on its target branch.
 
 **Test first, and few tests.** Write the test before the code that makes it
 pass. A test proves a behaviour. Write none for wording, none that repeats

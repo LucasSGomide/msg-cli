@@ -46,7 +46,7 @@ repository.
      none of it, and when one is missing the checks fail and the whole step has to
      run again. Name only those, never one that installs packages.
    - `--check "<command>"`, once for each — the checks. Without it, they come from
-     `autopilot` → `checks` in `project.yml` in the project folder, else from the
+     `build` → `checks` in `project.yml` in the project folder, else from the
      scripts in `package.json`.
 4. **Spawn the scout** at the `light` tier, with the prompt `prepare` printed.
 5. **`check-scout <record>`**, once the scout has finished. It prints the
@@ -109,7 +109,7 @@ Each runs on the tier its step names:
 Pass the tier's value as the `model` of the spawn. Claude Code takes an alias
 there, not a full model id.
 
-The models under `autopilot` in `project.yml` in the project folder change nothing
+The models under `build` in `project.yml` in the project folder change nothing
 in a review. If the harness gives no way to choose a model for a spawn, spawn
 anyway and add `--model-not-chosen` to `report`, which then says so.
 

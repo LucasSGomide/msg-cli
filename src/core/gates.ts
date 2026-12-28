@@ -285,7 +285,6 @@ export function tasksGate(item: ItemDoc, known: Known, folder: TaskFolder): stri
     ];
   }
 
-  const requirements = new Set(item.requirements.map((requirement) => requirement.id));
   const numbers = new Map<string, TaskDoc>();
   for (const task of tasks) {
     const other = numbers.get(task.number);
@@ -293,10 +292,7 @@ export function tasksGate(item: ItemDoc, known: Known, folder: TaskFolder): stri
     else problems.push(`${task.file} has the number ${task.number}, and so has ${other.file}`);
   }
 
-  for (const task of tasks) {
-    problems.push(...headerProblems(task, numbers), ...shapeProblems(task));
-    problems.push(...criteriaProblems(task, requirements, folder.planning));
-  }
+  for (const task of tasks) problems.push(...taskProblems(item, folder, task));
   problems.push(...cycles(tasks, numbers));
 
   const proved = new Set(tasks.flatMap((task) => task.criteria.flatMap((one) => one.requirements)));
@@ -308,7 +304,18 @@ export function tasksGate(item: ItemDoc, known: Known, folder: TaskFolder): stri
   return problems;
 }
 
-function headerProblems(task: TaskDoc, numbers: ReadonlyMap<string, TaskDoc>): string[] {
+/** What is wrong with one task of a folder, read on its own. `msg build` asks before it starts one. */
+export function taskProblems(item: ItemDoc, folder: TaskFolder, task: TaskDoc): string[] {
+  const numbers = new Set(folder.tasks.map(({ number }) => number));
+  const requirements = new Set(item.requirements.map((requirement) => requirement.id));
+  return [
+    ...headerProblems(task, numbers),
+    ...shapeProblems(task),
+    ...criteriaProblems(task, requirements, folder.planning),
+  ];
+}
+
+function headerProblems(task: TaskDoc, numbers: ReadonlySet<string>): string[] {
   const { file } = task;
   const problems: string[] = [];
   const named = /^\d+/.exec(basename(task.path))?.[0];

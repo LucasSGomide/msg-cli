@@ -4,9 +4,9 @@ import { join } from 'node:path';
 // The engine's parser, not a second one: the CLI and the vendored engine must
 // never disagree about what a manifest says.
 import { parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
-import { readAutopilot } from '../core/autopilot';
-import { MANIFEST, readRecordedHarnesses, readRecordedVersion, readTarget } from '../core/manifest';
-import { TIERS, type Harness } from '../core/tiers';
+import { BUILD_KEY, BUILD_KEYS, OLD_KEY, readBuildConfig } from '../core/build-config';
+import { MANIFEST, readRecordedVersion, readTarget } from '../core/manifest';
+import { TIERS } from '../core/tiers';
 import { readVersion } from '../version';
 
 export interface CheckResult {
@@ -15,7 +15,10 @@ export interface CheckResult {
   readonly err: string[];
 }
 
-/** Every path named in project.yml must exist. That is the drift that happens. */
+/**
+ * Every path named in project.yml must exist. That is the drift that happens.
+ * The report ends with what `msg build` will run with.
+ */
 export function check(root: string): CheckResult {
   const out: string[] = [];
   const err: string[] = [];
@@ -56,54 +59,49 @@ export function check(root: string): CheckResult {
 
   for (const [key, value] of blockOf('project')) out.push(`  project.${key} -> ${value}`);
 
-  let harnesses: ReturnType<typeof readRecordedHarnesses> = [];
-  try {
-    harnesses = readRecordedHarnesses(text);
-  } catch (error) {
-    err.push(`error: ${(error as Error).message}`);
-    return { code: 1, out, err };
-  }
-  const autopilot = reportAutopilot(text, harnesses);
-  out.push(...autopilot.lines);
+  const build = reportBuild(text);
+  out.push(...build.lines);
 
-  if (missing.length || autopilot.errors.length) {
-    if (autopilot.errors.length) {
-      err.push(`\nthe \`autopilot\` block in ${MANIFEST} cannot be read:`);
-      for (const error of autopilot.errors) err.push(`  ${error}`);
-    }
-    if (missing.length) err.push(`\n${missing.length} path(s) in ${MANIFEST} point at nothing.`);
-    return { code: 1, out, err };
+  if (missing.length) err.push(`\n${missing.length} path(s) in ${MANIFEST} point at nothing.`);
+  if (build.unread.length) {
+    err.push(
+      `error: the ${BUILD_KEY} block of ${MANIFEST} holds a key msg does not read: ${build.unread.join(', ')} — msg reads ${BUILD_KEYS.join(', ')}`,
+    );
   }
+  if (build.problems.length) err.push(`error: ${build.problems.join(' · ')}`);
+  if (err.length) return { code: 1, out, err };
 
   out.push(`  ${MANIFEST} is consistent`);
   return { code: 0, out, err };
 }
 
 /**
- * The settings `msg-autopilot` will run with, for the harnesses this project
- * records, each marked when it is a default. A block that cannot be read fails
- * the check rather than falling back: a typo must not quietly change a run.
+ * What `msg build` will run with, each value marked when it is a default. A key
+ * of the block that msg does not read is most often a typing mistake, and a
+ * mistake in `test` would quietly leave the tests of a task unchecked: so it is
+ * named, and the check fails. So does a command that cannot be run as it is
+ * written. The block of the old name is read as it was, and a note says to
+ * rename it.
  */
-function reportAutopilot(
-  text: string,
-  harnesses: readonly Harness[],
-): { lines: string[]; errors: readonly string[] } {
-  const read = readAutopilot(text);
-  if (!read.ok) return { lines: ['  autopilot -> UNREADABLE'], errors: read.errors };
-
-  const { settings, set } = read;
+function reportBuild(text: string): {
+  lines: string[];
+  unread: readonly string[];
+  problems: readonly string[];
+} {
+  const { source, checks, test, models, set, ignored, problems } = readBuildConfig(text);
   const mark = (key: string) => (set.has(key) ? '' : ' (default)');
-  const lines = [`  autopilot -> ${read.present ? 'set' : 'not set, defaults apply'}`];
-  for (const harness of harnesses) {
-    for (const tier of TIERS) {
-      const key = `${harness}.${tier}`;
-      lines.push(`  autopilot.${key} -> ${settings.models[harness][tier]}${mark(key)}`);
-    }
+  // The old block held keys the build never had. Only a key of `build` can be a mistake.
+  const unread = source === BUILD_KEY ? ignored : [];
+  const lines = [
+    `  ${BUILD_KEY}.checks -> ${checks.length ? checks.join(' · ') : 'none — set it before the first build'}`,
+    `  ${BUILD_KEY}.test -> ${test ?? 'none — without it msg cannot check that a test fails before its change'}`,
+    ...TIERS.map((tier) => `  ${BUILD_KEY}.${tier} -> ${models[tier]}${mark(tier)}`),
+    ...unread.map((key) => `  ${BUILD_KEY}.${key} -> not read, msg knows no key of that name`),
+  ];
+  if (source === OLD_KEY) {
+    lines.push(
+      `  note: ${OLD_KEY} is the old name of the block ${BUILD_KEY} — rename it. ${BUILD_KEY} takes the keys ${BUILD_KEYS.join(', ')}`,
+    );
   }
-  lines.push(
-    `  autopilot.checks -> ${settings.checks.length ? settings.checks.join(' · ') : 'none'}${mark('checks')}`,
-    `  autopilot.ending -> ${settings.ending}${mark('ending')}`,
-    `  autopilot.manualChecks -> ${settings.manualChecks}${mark('manualChecks')}`,
-  );
-  return { lines, errors: [] };
+  return { lines, unread, problems };
 }

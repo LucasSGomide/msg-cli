@@ -125,6 +125,16 @@ describe('msg check', () => {
     expect(result.out).toContain('  standards.naming -> docs/naming.md  MISSING\n');
   });
 
+  it('fails on a command of the build block that no shell can read', async () => {
+    const manifest = join(project, 'project.yml');
+    writeFileSync(manifest, `${readFileSync(manifest, 'utf8')}  checks: sh -c "npm test\n`);
+
+    const result = await msg(repo, 'check');
+
+    expect(result.code).toBe(1);
+    expect(result.err).toMatch(/^error: build\.checks .*\n$/);
+  });
+
   describe('on a manifest written before the four standards docs', () => {
     const NOTE =
       '  note: this project holds the old rule docs — /msg:improve brings it to the four standards docs\n';

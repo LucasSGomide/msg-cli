@@ -15,14 +15,13 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { check } from '../../src/commands/check';
 import type { Recorder } from '../../src/core/fs';
 import { renderManifest } from '../../src/core/manifest';
 import { scaffold } from '../../src/core/scaffold';
 import { stubStandards } from '../../src/core/standards';
-import { TIERS } from '../../src/core/tiers';
 
 const VERSION = '9.9.9';
 const dirs: string[] = [];
@@ -56,6 +55,22 @@ function listFiles(root: string): string[] {
   walk(root);
   return found.sort();
 }
+
+// Nothing here asks git or a home. Should that change, neither is the machine's own.
+let machine: string;
+
+beforeAll(() => {
+  machine = realpathSync(mkdtempSync(join(tmpdir(), 'msg-init-machine-')));
+  vi.stubEnv('HOME', join(machine, 'user'));
+  vi.stubEnv('MSG_HOMES', join(machine, 'homes'));
+  vi.stubEnv('GIT_CONFIG_GLOBAL', join(machine, 'gitconfig'));
+  vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+});
+
+afterAll(() => {
+  vi.unstubAllEnvs();
+  rmSync(machine, { recursive: true, force: true });
+});
 
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -191,81 +206,77 @@ describe('check', () => {
     expect(result.out.filter((line) => line.startsWith('  agents.'))).toEqual([]);
     expect(result.out).toContain('  project.yml is consistent');
   });
-
-  it('prints the autopilot models of every recorded harness', () => {
-    const root = project();
-    write(root);
-    appendFileSync(join(root, 'project.yml'), 'harnesses: [claude, codex]\n');
-
-    const out = check(root).out.join('\n');
-    for (const harness of ['claude', 'codex']) {
-      for (const tier of TIERS) expect(out).toContain(`  autopilot.${harness}.${tier} -> `);
-    }
-  });
 });
 
-describe('check and the autopilot block', () => {
-  it('prints the defaults in force when the manifest has no block', () => {
+describe('check and the build block', () => {
+  /** A project whose manifest holds these blocks and nothing else. */
+  function withBlocks(blocks: string): string {
+    const root = project();
+    writeFileSync(join(root, 'project.yml'), `msg_version: ${VERSION}\n\n${blocks}`);
+    return root;
+  }
+
+  it('prints the block of a new project: no check, no test command, a default for each tier', () => {
     const root = project();
     write(root);
 
-    const result = check(root);
-    expect(result.code).toBe(0);
-    expect(result.out).toContain('  autopilot -> not set, defaults apply');
-    expect(result.out).toContain('  autopilot.claude.light -> haiku (default)');
-    expect(result.out).toContain('  autopilot.checks -> none (default)');
-    expect(result.out).toContain('  autopilot.ending -> leave-branches (default)');
-    expect(result.out).toContain('  autopilot.manualChecks -> report (default)');
-    expect(result.out.join('\n')).not.toContain('autopilot.codex');
+    const { code, out } = check(root);
+
+    expect(code).toBe(0);
+    expect(out.filter((line) => line.startsWith('  build.checks -> none'))).toHaveLength(1);
+    expect(out.filter((line) => line.startsWith('  build.test -> none'))).toHaveLength(1);
+    expect(out).toEqual(
+      expect.arrayContaining([
+        '  build.light -> haiku (default)',
+        '  build.standard -> sonnet (default)',
+        '  build.heavy -> opus (default)',
+      ]),
+    );
   });
 
-  it('prints what a readable block sets, beside the defaults it leaves', () => {
-    const root = project();
-    write(root);
-    const path = join(root, 'project.yml');
-    writeFileSync(
-      path,
-      `${readFileSync(path, 'utf8')}\nautopilot:\n  claude.heavy: fable\n  checks: [npm test, npm run typecheck]\n`,
-      'utf8',
+  it('prints what the block sets, beside the defaults it leaves', () => {
+    const root = withBlocks(
+      'build:\n  checks: npm test, npm run typecheck\n  test: npx vitest run\n  heavy: fable\n',
     );
 
-    const result = check(root);
-    expect(result.code).toBe(0);
-    expect(result.out).toContain('  autopilot -> set');
-    expect(result.out).toContain('  autopilot.claude.heavy -> fable');
-    expect(result.out).toContain('  autopilot.claude.standard -> sonnet (default)');
-    expect(result.out).toContain('  autopilot.checks -> npm test · npm run typecheck');
+    const { code, out } = check(root);
+
+    expect(code).toBe(0);
+    expect(out).toEqual(
+      expect.arrayContaining([
+        '  build.checks -> npm test · npm run typecheck',
+        '  build.test -> npx vitest run',
+        '  build.standard -> sonnet (default)',
+        '  build.heavy -> fable',
+      ]),
+    );
   });
 
-  it('fails and names every problem in a block it cannot read', () => {
-    const root = project();
-    write(root);
-    const path = join(root, 'project.yml');
-    writeFileSync(
-      path,
-      `${readFileSync(path, 'utf8')}\nautopilot:\n  ending: push\n  claude.huge: opus\n`,
-      'utf8',
+  it('still reads the old autopilot block, and says that build is its name now', () => {
+    const root = withBlocks(
+      'autopilot:\n  claude.heavy: fable\n  checks: [npm test, npm run typecheck]\n  ending: fast-forward\n',
     );
 
-    const result = check(root);
-    expect(result.code).toBe(1);
-    expect(result.out).toContain('  autopilot -> UNREADABLE');
-    const err = result.err.join('\n');
-    expect(err).toContain('the `autopilot` block in project.yml cannot be read');
-    expect(err).toContain("unknown ending 'push'");
-    expect(err).toContain("unknown tier 'huge'");
+    const { code, out } = check(root);
+
+    expect(code).toBe(0);
+    expect(out).toEqual(
+      expect.arrayContaining([
+        '  build.checks -> npm test · npm run typecheck',
+        '  build.heavy -> fable',
+      ]),
+    );
+    expect(out.filter((line) => /^ {2}note: .*autopilot.*build/.test(line))).toHaveLength(1);
   });
 
-  it('is never written, reformatted or healed into a manifest by scaffold', () => {
-    const root = project();
-    write(root);
-    const path = join(root, 'project.yml');
-    expect(readFileSync(path, 'utf8')).not.toContain('autopilot');
+  it('fails on a key of the block that msg does not read, and names it', () => {
+    const root = withBlocks('build:\n  checks: npm test\n  tset: npx vitest run\n');
 
-    const withBlock = `${readFileSync(path, 'utf8')}\nautopilot:   # mine\n    ending:   fast-forward\n`;
-    writeFileSync(path, withBlock, 'utf8');
-    write(root);
+    const { code, out, err } = check(root);
 
-    expect(readFileSync(path, 'utf8')).toBe(withBlock);
+    expect(code).toBe(1);
+    expect(out).toContain('  build.checks -> npm test');
+    expect(out.some((line) => line.startsWith('  build.tset -> '))).toBe(true);
+    expect(err).toEqual([expect.stringMatching(/^error: .*tset/)]);
   });
 });

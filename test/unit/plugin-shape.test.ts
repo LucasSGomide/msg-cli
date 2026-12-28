@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -94,5 +94,20 @@ describe('the plugin', () => {
     });
     expect(named).not.toEqual([]);
     expect(named.filter((path) => !existsSync(path))).toEqual([]);
+  });
+
+  it('names no skill and no agent that it does not have', () => {
+    const own = [
+      ...readdirSync(join(REPO, 'plugin/skills')),
+      ...readdirSync(join(REPO, 'plugin/agents')).map((file) => file.replace(/\.md$/, '')),
+    ];
+    // The session context is what the plugin's hooks hand to every session.
+    const texts = [...files, join(REPO, 'templates/project/session-context.md')];
+    const missing = texts.flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/\bmsg:([a-z][a-z-]*)/g)]
+        .filter(([, name]) => !own.includes(name!))
+        .map(([, name]) => `${name} in ${relative(REPO, file)}`),
+    );
+    expect(missing).toEqual([]);
   });
 });

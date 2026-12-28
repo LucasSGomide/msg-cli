@@ -1,12 +1,11 @@
-import { readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { statSync } from 'node:fs';
+import { dirname, relative, resolve, sep } from 'node:path';
 
 import { UsageError } from '../core/errors';
 import { git, Refusal } from '../core/git';
 import { findCurrentHome } from '../core/homes';
-import { MANIFEST, readTarget } from '../core/manifest';
 import { findCurrentProject, mainRepository, type Project } from '../core/projects';
-import { currentBranch } from '../core/registration';
+import { currentBranch, targetBranch } from '../core/registration';
 
 export interface GuardResult {
   readonly code: 0 | 1;
@@ -48,7 +47,7 @@ export function guard(root: string, files: readonly string[]): GuardResult {
   if (project === undefined) return ALLOWED;
 
   for (const tree of own) {
-    const target = targetOf(project, tree);
+    const target = targetBranch(project.folder, tree);
     // A detached HEAD is on no branch, so never on the target.
     if (currentBranch(tree) !== target) continue;
     return {
@@ -71,17 +70,6 @@ function registeredProject(start: string): Project | undefined {
     if (error instanceof Refusal) return undefined;
     throw error;
   }
-}
-
-/** What the manifest names, else the branch the remote calls its own, else `main`. */
-function targetOf(project: Project, repository: string): string {
-  const named = readTarget(readFileSync(join(project.folder, MANIFEST), 'utf8'));
-  if (named !== undefined) return named;
-  const remotes = 'refs/remotes/origin/';
-  const head = git(repository, ['symbolic-ref', '--quiet', `${remotes}HEAD`]).stdout.trim();
-  return head.startsWith(remotes) && head.length > remotes.length
-    ? head.slice(remotes.length)
-    : 'main';
 }
 
 /**

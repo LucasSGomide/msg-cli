@@ -6,7 +6,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { parseSimpleYaml, readText } from '../../templates/scripts/roadmap-sync.mjs';
-import { DESIGN_FILE, listItems, readItemOf, type Config, type ItemRef } from './item';
+import { buildProgress, type BuildProgress } from './build';
+import {
+  DESIGN_FILE,
+  listItems,
+  readItemOf,
+  readTasks,
+  type Config,
+  type ItemRef,
+  type TaskDoc,
+} from './item';
 import { readState, recordedSteps, STATE_FILE, STEPS, type ItemState, type Step } from './state';
 
 /** What `nextStep` is told about the files around a state. */
@@ -15,6 +24,8 @@ export interface Facts {
   readonly web?: boolean;
   /** The sha256 of the item's design page as it is now. Undefined when there is none. */
   readonly designHash?: string;
+  /** The tasks of the item, as its task folder holds them now. */
+  readonly tasks?: readonly TaskDoc[];
 }
 
 /** The step that is due, `null` when none is, and what a session should know about it. */
@@ -26,6 +37,7 @@ export interface Due {
 const NEEDS_DESIGN = 'the project has a web app, so this item needs a design or a reason for none';
 const DESIGN_CHANGED = 'the design changed after it was validated';
 const PAGE_CHANGED = 'the design changed after it was recorded';
+const TASK_ADDED = 'a task was added after the item was built';
 const ALL_RECORDED = 'every step of this item is recorded';
 const NO_STATE = `msg keeps no ${STATE_FILE} for this item, so it follows none of its steps`;
 
@@ -34,7 +46,9 @@ const NO_STATE = `msg keeps no ${STATE_FILE} for this item, so it follows none o
  * of `STEPS`. A design that is `none` is never validated, and a page that changed
  * after it was validated is validated again before anything else. A page that
  * changed after it was recorded, and before anyone validated it, gets a note: what
- * was published, and shown, may be the page as it was.
+ * was published, and shown, may be the page as it was. A build that was recorded
+ * is due again when a task appeared after it: the item is not built until that
+ * task is.
  */
 export function nextStep(state: ItemState, facts: Facts): Due {
   const { steps } = state;
@@ -53,7 +67,9 @@ export function nextStep(state: ItemState, facts: Facts): Due {
   for (const step of ['item', 'tasks', 'review', 'build'] as const) {
     if (steps[step] === undefined) return { step };
   }
-  return { step: null };
+  const tasks = facts.tasks ?? [];
+  const left = tasks.length > 0 && buildProgress(state, tasks).open;
+  return left ? { step: 'build', note: TASK_ADDED } : { step: null };
 }
 
 /** Whether `step` comes after the step that is due, so that it cannot be recorded yet. */
@@ -99,7 +115,11 @@ export function hashOf(path: string): string | undefined {
 
 /** What `nextStep` needs to know about an item, read from the project. */
 export function readFacts(cfg: Config, item: ItemRef): Facts {
-  return { web: hasWeb(cfg), designHash: hashOf(join(item.folder, DESIGN_FILE)) };
+  return {
+    web: hasWeb(cfg),
+    designHash: hashOf(join(item.folder, DESIGN_FILE)),
+    tasks: readTasks(item.tasks, cfg.rel),
+  };
 }
 
 // ------------------------------------------------------------------------ an item and its step
@@ -124,6 +144,8 @@ export interface Next {
   readonly tasks: string;
   /** The steps that are recorded, in order. */
   readonly done: readonly Step[];
+  /** Where the build stands. `null` until the build is due. */
+  readonly build: BuildProgress | null;
 }
 
 /**
@@ -133,8 +155,15 @@ export interface Next {
 export function nextOf(cfg: Config, item: ItemRef): Next {
   const state = readState(item.folder);
   const doc = readItemOf(cfg, item);
-  const due = state === undefined ? { step: null } : nextStep(state, readFacts(cfg, item));
-  const note = state === undefined ? NO_STATE : due.step === null ? ALL_RECORDED : due.note;
+  const facts = state === undefined ? {} : readFacts(cfg, item);
+  const due: Due = state === undefined ? { step: null } : nextStep(state, facts);
+  // The build is shown from the step it is due at, and stays once it has ended.
+  const shown = state !== undefined && (due.step === 'build' || state.build !== undefined);
+  const build = shown ? buildProgress(state, facts.tasks ?? []) : null;
+  // Why a build is stopped matters more than why it is due.
+  const stopped = due.step === 'build' ? build?.reason : undefined;
+  const note =
+    state === undefined ? NO_STATE : due.step === null ? ALL_RECORDED : (stopped ?? due.note);
   return {
     item: item.number,
     slug: item.slug,
@@ -147,6 +176,7 @@ export function nextOf(cfg: Config, item: ItemRef): Next {
     folder: item.folder,
     tasks: item.tasks,
     done: state === undefined ? [] : recordedSteps(state),
+    build,
   };
 }
 
@@ -160,18 +190,49 @@ export function openItems(cfg: Config): Next[] {
 
 const heading = (next: Next) => `${next.item} — ${next.title}`;
 
-/** What `msg next NN` prints: the item, its step and its place among the seven, what to run. */
+/** The build of an item, once it has started and while it is the step that is due. */
+export function buildUnderWay({ step, build }: Next): BuildProgress | undefined {
+  return step === 'build' && build?.started ? build : undefined;
+}
+
+/**
+ * The step an item is at, in a few words: `design`, and `build · task 02 of 05`
+ * once its build has started.
+ */
+export function stepLabel(next: Next): string {
+  const build = buildUnderWay(next);
+  return build === undefined ? (next.step ?? 'none') : `build · ${build.label}`;
+}
+
+/**
+ * What `msg next NN` prints: the item, its step and its place among the seven,
+ * what to run. A build that has started is at a task, which says more than its
+ * place among the steps. One that is stopped gives its reason as the note.
+ */
 export function nextLines(next: Next): string[] {
   const { step } = next;
+  const place =
+    step === null || buildUnderWay(next) !== undefined
+      ? stepLabel(next)
+      : `${step} (${STEPS.indexOf(step) + 1} of ${STEPS.length})`;
   return [
     heading(next),
-    step === null ? 'step  none' : `step  ${step} (${STEPS.indexOf(step) + 1} of ${STEPS.length})`,
+    `step  ${place}`,
     ...(next.do === null ? [] : [`do    ${next.do}`]),
     ...(next.note === null ? [] : [`note  ${next.note}`]),
   ];
 }
 
-/** An open item on one line: `03 — Share a list by link  ·  design  ·  /msg:design 03`. */
+/**
+ * An open item on one line: `03 — Share a list by link  ·  design  ·  /msg:design 03`.
+ * A build that is stopped ends the line with its reason.
+ */
 export function openLine(next: Next): string {
-  return [heading(next), next.step ?? 'none', ...(next.do === null ? [] : [next.do])].join('  ·  ');
+  const reason = buildUnderWay(next)?.reason;
+  return [
+    heading(next),
+    stepLabel(next),
+    ...(next.do === null ? [] : [next.do]),
+    ...(reason ? [reason] : []),
+  ].join('  ·  ');
 }

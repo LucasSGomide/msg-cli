@@ -6,8 +6,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { loadConfig } from '../../templates/scripts/roadmap-sync.mjs';
 import { findItem } from '../../src/core/item';
-import { newState, STEPS, writeState, type ItemState, type Step } from '../../src/core/state';
-import { hasWeb, hashOf, isAhead, nextOf, nextStep, openItems } from '../../src/core/workflow';
+import {
+  newState,
+  STEPS,
+  writeState,
+  type Build,
+  type BuildTask,
+  type ItemState,
+  type Step,
+} from '../../src/core/state';
+import {
+  hasWeb,
+  hashOf,
+  isAhead,
+  nextLines,
+  nextOf,
+  nextStep,
+  openItems,
+  openLine,
+} from '../../src/core/workflow';
 
 const NOW = '2026-12-27T12:00:00.000Z';
 const HASH = 'a'.repeat(64);
@@ -201,5 +218,94 @@ describe('an item of a project', () => {
     write('docs/roadmap/02-old/README.md', 'Written before items had a title line.\n');
 
     expect(openItems(cfg()).map(({ item }) => item)).toEqual(['03']);
+  });
+
+  describe('in its build', () => {
+    const none = { done: NOW, none: 'it has no screen' };
+    const planned = { idea: done, design: none, item: done, tasks: done, review: reviewed };
+    const ACCEPTED: BuildTask = {
+      status: 'accepted',
+      attempts: [{ n: 1, tier: 'standard', outcome: 'accepted' }],
+    };
+    const FAILED: BuildTask = {
+      status: 'failed',
+      attempts: [1, 2, 3].map((n) => ({ n, tier: 'standard', outcome: 'no test', detail: 'why' })),
+    };
+
+    const addTask = (number: string) =>
+      write(
+        `docs/tasks/03-share/${number}-task.md`,
+        `# ${number} — Task ${number}\n\n**Tier:** standard\n`,
+      );
+
+    /** Item 03 with two tasks, planned and reviewed, and the build its state holds. */
+    function building(tasks?: Build['tasks'], ended?: Pick<Build, 'done'>): void {
+      addItem('03-share');
+      for (const number of ['01', '02']) addTask(number);
+      writeState(join(root, 'docs/roadmap/03-share'), {
+        ...newState('03', 'feature', NOW),
+        steps: { ...planned, ...(ended === undefined ? {} : { build: done }) },
+        ...(tasks === undefined
+          ? {}
+          : { build: { branch: 'feat/03-share', base: '', started: NOW, tasks, ...ended } }),
+      });
+    }
+
+    it('has no build to show until the build is due', () => {
+      addItem('03-share', { idea: done });
+
+      expect(next('03').build).toBeNull();
+    });
+
+    it('is shown at the step build until the build starts, then by the task it is at', () => {
+      building();
+      expect(next('03')).toMatchObject({ step: 'build', build: { started: false } });
+      expect(nextLines(next('03'))[1]).toBe('step  build (7 of 7)');
+      expect(openLine(next('03'))).toBe('03 — Item 03  ·  build  ·  /msg:build 03');
+
+      building({ '01': ACCEPTED });
+
+      expect(next('03')).toMatchObject({
+        step: 'build',
+        do: '/msg:build 03',
+        note: null,
+        build: { started: true, action: 'implement', task: { number: '02' }, count: 2 },
+      });
+      expect(nextLines(next('03'))).toEqual([
+        '03 — Item 03',
+        'step  build · task 02 of 02',
+        'do    /msg:build 03',
+      ]);
+      expect(openLine(next('03'))).toBe('03 — Item 03  ·  build · task 02 of 02  ·  /msg:build 03');
+    });
+
+    it('is shown as stopped, with the reason, when its build is', () => {
+      building({ '01': FAILED });
+      const reason = next('03').build!.reason!;
+
+      expect(reason).toBeTruthy();
+      expect(next('03')).toMatchObject({ step: 'build', note: reason, build: { action: 'stop' } });
+      expect(nextLines(next('03'))).toEqual([
+        '03 — Item 03',
+        'step  build · stopped at task 01 of 02',
+        'do    /msg:build 03',
+        `note  ${reason}`,
+      ]);
+      expect(openLine(next('03'))).toBe(
+        `03 — Item 03  ·  build · stopped at task 01 of 02  ·  /msg:build 03  ·  ${reason}`,
+      );
+    });
+
+    it('is open again when a task appears after its build was recorded as done', () => {
+      building({ '01': ACCEPTED, '02': ACCEPTED }, { done: NOW });
+      expect(next('03')).toMatchObject({ step: null, build: { open: false } });
+      expect(openItems(cfg())).toEqual([]);
+
+      addTask('03');
+
+      expect(next('03')).toMatchObject({ step: 'build', do: '/msg:build 03' });
+      expect(next('03').note).toBeTruthy();
+      expect(openLine(next('03'))).toMatch(/ {2}·  build · task 03 of 03  ·  \/msg:build 03$/);
+    });
   });
 });

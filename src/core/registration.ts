@@ -1,7 +1,9 @@
 // What `msg link` and `msg new` share: both add a project to the home they are run in.
 
+import { readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 
+import { NO_CHECKS_YET, readBuildConfig } from './build-config';
 import { UsageError } from './errors';
 import { git, mustGit, Refusal } from './git';
 import {
@@ -11,6 +13,7 @@ import {
   readCommittingHome,
   type Committer,
 } from './homes';
+import { MANIFEST, readTarget } from './manifest';
 import { isLocalUnreadable, LOCAL_FILE, projectsOf, readLocal, recordProject } from './projects';
 import { scaffold, type ProjectContent } from './scaffold';
 
@@ -96,6 +99,20 @@ export function currentBranch(repository: string): string | undefined {
   return ref.startsWith(heads) && ref.length > heads.length ? ref.slice(heads.length) : undefined;
 }
 
+/**
+ * The branch the work of a project lands on: what its manifest names, else the
+ * branch the remote of its repository calls its own, else `main`.
+ */
+export function targetBranch(folder: string, repository: string): string {
+  const named = readTarget(readFileSync(join(folder, MANIFEST), 'utf8'));
+  if (named !== undefined) return named;
+  const remotes = 'refs/remotes/origin/';
+  const head = git(repository, ['symbolic-ref', '--quiet', `${remotes}HEAD`]).stdout.trim();
+  return head.startsWith(remotes) && head.length > remotes.length
+    ? head.slice(remotes.length)
+    : 'main';
+}
+
 export interface NewProject extends CommittingHome {
   readonly name: string;
   readonly repository: string;
@@ -138,5 +155,11 @@ export function addProject(
   const place = /^[\w@%+=:,./-]+$/.test(repository)
     ? repository
     : `'${repository.replaceAll("'", "'\\''")}'`;
-  out.push(`committed ${message}`, ...(seeded?.lines ?? []), `next: cd ${place} && msg status`);
+  out.push(
+    `committed ${message}`,
+    ...(seeded?.lines ?? []),
+    // msg build refuses a project that names no check: better said now than at the first build.
+    ...(readBuildConfig(content.manifest).checks.length === 0 ? [NO_CHECKS_YET] : []),
+    `next: cd ${place} && msg status`,
+  );
 }

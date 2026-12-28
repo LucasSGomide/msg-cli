@@ -31,6 +31,7 @@ export const SKILLS_DIR = join(PLUGIN, 'skills');
 const PROJECT_DIR = join(TEMPLATES, 'project');
 const STANDARDS_DIR = join(TEMPLATES, 'standards');
 const ITEMS_DIR = join(TEMPLATES, 'items');
+const BUILD_DIR = join(TEMPLATES, 'build');
 export const HOOKS_DIR = join(PLUGIN, 'hooks');
 export const AGENTS_DIR = join(PLUGIN, 'agents');
 
@@ -51,4 +52,9 @@ export function readStandardStub(name: string): string {
 /** The template of a roadmap item msg writes whole, with every variant in it: `first-item`. */
 export function readItemTemplate(name: string): string {
   return readFileSync(join(ITEMS_DIR, `${name}.md`), 'utf8');
+}
+
+/** The template of the prompt `msg build` writes for an agent: `implement`, `verify`, `cleanup`. */
+export function readBuildTemplate(name: string): string {
+  return readFileSync(join(BUILD_DIR, `${name}.md`), 'utf8');
 }

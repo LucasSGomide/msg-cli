@@ -2,7 +2,8 @@ export const USAGE = `msg — check a project's planning docs
 
 Usage
   msg check [--root <dir>]      report on the project.yml of the project the working
-                                folder belongs to; --root stands in for that folder
+                                folder belongs to: each path it names, and what msg
+                                build runs with; --root stands in for that folder
   msg init <name>               create a home, a git repository for planning docs, or
                                 set up one that was cloned
   msg set-remote <address>      set the remote of the home you are in, an SSH address
@@ -35,8 +36,10 @@ Usage
   msg status [--quiet | --json | --all] [--root <dir>]
                                 list what is open in that project: each item with a
                                 step still due, with that step and the command that
-                                does it; an item msg keeps no state for is listed by
-                                its task files with some boxes ticked and some not;
+                                does it; an item in its build with the task it is at,
+                                and with the reason when the build is stopped; an item
+                                msg keeps no state for is listed by its task files
+                                with some boxes ticked and some not;
                                 --all covers every project of every home; --quiet
                                 prints nothing when nothing is open, and always exits
                                 0; --json prints the open items as an array of what
@@ -51,13 +54,31 @@ Usage
   msg next [NN] [--json] [--root <dir>]
                                 print the step that is due for item NN and the command
                                 that does it; with no number, for the one open item,
-                                or one line for each when several are open; --json
-                                prints it as JSON, with absolute paths
+                                or one line for each when several are open; an item
+                                in its build is at a task, and a stopped build gives
+                                its reason; --json prints it as JSON, with absolute
+                                paths, and with where the build stands under build
   msg done <NN> <step> [--root <dir>]
                                 check a step of item NN and record it: idea, design,
                                 validate, item, tasks or review, in that order; it
                                 lists the problems of a step that is not ready, else
                                 commits the item in the home
+  msg build <NN> [--json] [--root <dir>]
+                                print the one action that is due in the build of
+                                item NN: the agent to spawn and its prompt, why the
+                                build is stopped, or the report once it is done; the
+                                first call starts the item's branch from the target
+                                branch; it starts no agent, and asking again prints
+                                the same action; --json prints the action as JSON
+  msg build <NN> --done <implement|verify|cleanup> [--json] [--root <dir>]
+                                report that the agent of that action has ended: msg
+                                checks the change, decides, and prints what is due
+  msg build <NN> --verdict ['<json>'|<file>|-] [--root <dir>]
+                                hand msg the verdict of a verifier as JSON: in
+                                quotes, from a file or from standard input; it lists
+                                what is wrong with a verdict it refuses
+  msg build <NN> --retry [--json] [--root <dir>]
+                                give a task that failed its three attempts three more
 
 Options for init
   --git-name <name>     the name the home commits with
@@ -82,9 +103,10 @@ Options for new
   --name <name>         the name of the project
                         (defaults to the name of the folder)
   --start <opinionated|empty>
-                        opinionated starts on msg's standards, and opens item
-                        01, which builds the repository to them; empty starts
-                        on four empty standards docs and no item
+                        opinionated starts on msg's standards, opens item 01,
+                        which builds the repository to them, and names the
+                        commands msg build runs; empty starts on four empty
+                        standards docs, no item and no command
                         (defaults to opinionated)
   --parts <api|web|both>
                         what the project is (defaults to both)

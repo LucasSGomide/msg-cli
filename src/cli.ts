@@ -2,6 +2,7 @@ import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { build } from './commands/build';
 import { check } from './commands/check';
 import { context, hookContext } from './commands/context';
 import { done } from './commands/done';
@@ -56,6 +57,9 @@ const OPTIONS = {
   by: { type: 'string' },
   unattended: { type: 'boolean' },
   summary: { type: 'string' },
+  done: { type: 'string' },
+  verdict: { type: 'string' },
+  retry: { type: 'boolean' },
 } as const;
 
 /** What `msg new` is told about a project. `msg link` reads it from the repository. */
@@ -75,12 +79,21 @@ export async function run(argv: string[]): Promise<ExitCode> {
 
   try {
     const { values, positionals } = parseArgs({
-      args: rest,
+      args: command === 'build' ? withStandardInput(rest) : rest,
       options: OPTIONS,
       allowPositionals: true,
     });
 
     switch (command) {
+      case 'build':
+        return emit(
+          build(resolveRoot(values.root), positionals, {
+            json: values.json,
+            done: values.done,
+            verdict: values.verdict,
+            retry: values.retry,
+          }),
+        );
       case 'check':
         return emit(withProject(resolveRoot(values.root), ({ folder }) => check(folder)));
       case 'context':
@@ -201,6 +214,14 @@ export async function run(argv: string[]): Promise<ExitCode> {
     }
     throw error;
   }
+}
+
+/** `--verdict` with nothing after it reads standard input, as `--verdict -` does. */
+function withStandardInput(args: string[]): string[] {
+  return args.map((arg, index) => {
+    const next = args[index + 1];
+    return arg === '--verdict' && (next === undefined || /^-./.test(next)) ? '--verdict=-' : arg;
+  });
 }
 
 function onePath(command: string, positionals: string[]): string | undefined {

@@ -45,7 +45,7 @@ repository. Run each one alone, never joined to another command.
      is the pull request of the comment, unless the list says `Fix on #6`.
    - Make the smallest change that solves the problem. Change nothing else.
    - Run the checks the project names, in its instruction files or under
-     `autopilot` in `project.yml` in the project folder, which `msg where`
+     `build` in `project.yml` in the project folder, which `msg where`
      prints. A fix whose checks fail is not done.
    - Commit it, by the project's own convention.
 
