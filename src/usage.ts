@@ -20,6 +20,9 @@ Usage
   msg new <path>                start a new project in the home you are in, and create
                                 what is missing: the folder, the git repository and
                                 its first commit
+  msg guide                     open a cheat sheet in the browser: which command to use
+                                when, the steps of a feature, where things are kept,
+                                and what to do when something stops
   msg homes                     list the homes on this machine and their projects
   msg where [--root <dir>]      print the folder of the project you are in, from its
                                 repository or from its home

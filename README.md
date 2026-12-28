@@ -21,6 +21,10 @@ there.
 Your planning documents never go into your code repository. They are kept in a
 repository of their own, called a [home](#2-create-a-home).
 
+When you only want to know which command to use, run `msg guide`. It opens a cheat
+sheet in your browser: the steps of a feature, a command for each situation, and what
+to do when something stops.
+
 ## Contents
 
 1. [Install](#1-install)
@@ -378,6 +382,7 @@ such a repository to a home:
 | `msg homes`                             | Lists the homes on this machine and their projects.                                    |
 | `msg new <path>`                        | Starts a new project.                                                                  |
 | `msg link <path>`                       | Makes a project for a repository that exists.                                          |
+| `msg guide`                             | Opens a cheat sheet in the browser: which command to use, and when.                    |
 | `msg status [--all]`                    | Lists what is open.                                                                    |
 | `msg next [NN]`                         | Says which step is due, and what to run.                                               |
 | `msg item new "<title>"`                | Opens a roadmap item.                                                                  |

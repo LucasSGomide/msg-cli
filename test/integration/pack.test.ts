@@ -37,6 +37,10 @@ describe('the published tarball', () => {
     expect(entries).toContain('templates/scripts/roadmap-sync.mjs');
   });
 
+  it('ships the page msg guide opens', () => {
+    expect(entries).toContain('templates/guide.html');
+  });
+
   it('ships every skill', () => {
     expect(entries).toContain('plugin/.claude-plugin/plugin.json');
     for (const skill of readdirSync(SKILLS_DIR)) {

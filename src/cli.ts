@@ -8,6 +8,7 @@ import { context, hookContext } from './commands/context';
 import { done } from './commands/done';
 import { fix } from './commands/fix';
 import { guard } from './commands/guard';
+import { guide } from './commands/guide';
 import { homes } from './commands/homes';
 import { hotfix } from './commands/hotfix';
 import { improve } from './commands/improve';
@@ -126,6 +127,8 @@ export async function run(argv: string[]): Promise<ExitCode> {
         return emit(fix(resolveRoot(values.root), positionals, { tier: values.tier }));
       case 'guard':
         return emit(guard(resolveRoot(values.root), positionals));
+      case 'guide':
+        return emit(await guide(positionals));
       case 'homes':
         return emit(homes());
       case 'hotfix':

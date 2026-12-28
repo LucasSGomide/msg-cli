@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>msg cheat sheet</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#000,#f4f4f4);--soft:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#d4d4d4,#383838);--red:light-dark(#e4002b,#ff4d63);--panel:light-dark(#f2f2f2,#1b1b1b);--term:light-dark(#111,#000)}
+*,::before,::after{box-sizing:border-box}*{min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+header,section,nav{padding-inline:max(4vw,16px)}
+header{padding-block:28px 8px}
+section{padding-block:32px 40px}
+header>*,section>*,nav>*{max-width:1240px;margin-inline:auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:800;margin-block:0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:800;margin-block:0 8px;border-top:6px solid var(--ink);padding-top:14px;letter-spacing:-.01em}
+h3{font-size:18px;line-height:1.25;margin:0 0 4px}
+p{margin-block:0 12px}
+.lead{max-width:1240px}.lead span{display:block;max-width:68ch}
+nav{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line)}
+nav div{display:flex;gap:24px;overflow-x:auto}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;line-height:44px}
+nav a:hover{color:var(--red)}
+code{font:14px/1.45 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;overflow-wrap:anywhere}
+
+/* A command to copy: a framed key is typed in Claude Code, a black one (.t) in a terminal. */
+.key{display:inline-flex;align-items:center;gap:12px;max-width:100%;min-height:44px;margin:0;padding:8px 12px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);text-align:start;font:inherit;cursor:pointer}
+.key.t{background:var(--term);color:#fff;border-color:light-dark(#111,#6a6a6a)}
+.key.t code::before{content:"$ ";color:#a8a8a8}
+.key::after{content:"Copy";flex:none;margin-inline-start:auto;font-size:13px;color:var(--soft)}
+.key.t::after{color:#b8b8b8}
+.key.ok::after{content:"Copied";font-weight:700;color:var(--red)}
+.key.t.ok::after{color:#ff7a8b}
+.key:hover{border-color:var(--red)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.where{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-block:14px 0}
+.where>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+
+/* The line of a feature. */
+.line{list-style:none;padding:0;margin-block:24px 0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+.line li{position:relative;padding:44px 14px 0 0}
+.line li::before{content:"";position:absolute;top:12px;left:0;right:0;height:8px;background:var(--red)}
+.line li:last-child::before{right:calc(100% - 20px)}
+.line li::after{content:"";position:absolute;top:2px;left:0;width:28px;height:28px;border-radius:50%;border:6px solid var(--red);background:var(--bg)}
+.line li.you::after{background:var(--ink);border-color:var(--ink)}
+.line b{display:block;font-size:20px;font-weight:800;line-height:1.2}
+.line em{display:block;font-style:normal;font-weight:700;font-size:14px;margin-block:2px 6px;color:var(--red)}
+.line .you em{color:var(--ink)}
+.line p{font-size:14px;line-height:1.4;margin-block:0 8px}
+.line code{font-size:13px;color:var(--soft)}
+.note{border-top:1px solid var(--line);margin-top:24px;padding-top:14px}
+.note p{max-width:76ch}
+
+.pick{display:grid;gap:0;margin-block:16px 0}
+.pick>div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:6px 24px;align-items:center;padding-block:10px;border-top:1px solid var(--line)}
+.pick h3{font-size:16px}.pick p{margin:0;font-size:14px;color:var(--soft)}
+.pick .top{border:0;padding-block:22px 6px;font-weight:800;font-size:20px;display:block}
+
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;margin-block:18px 0}
+.box{background:var(--panel);padding:20px}
+.box ul{list-style:none;padding:0;margin:12px 0 0}
+.box li{padding-block:7px;border-top:1px solid var(--line);font-size:15px}
+.box li code{display:block;font-weight:700}
+
+.set{padding-inline-start:0;list-style:none;margin-block:16px 0}
+.set li{border-top:1px solid var(--line);padding-block:14px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:8px 24px;align-items:center}
+.set p{margin:0;font-size:15px;color:var(--soft)}
+footer{padding:20px max(4vw,16px) 40px;color:var(--soft);font-size:14px}
+footer p{max-width:1240px;margin-inline:auto}
+
+@media(max-width:960px){
+ .line{grid-template-columns:minmax(0,1fr);margin-top:16px}
+ .line li{padding:0 0 18px 48px}
+ .line li::before{top:0;bottom:0;left:10px;right:auto;width:8px;height:auto}
+ .line li:last-child::before{right:auto;bottom:calc(100% - 20px)}
+ .line b,.line em{display:inline}.line b{margin-inline-end:8px}
+ .line p{font-size:15px;margin-block:2px}
+}
+@media(max-width:640px){.pick>div,.set li{grid-template-columns:minmax(0,1fr)}}
+@media print{nav{display:none}.key::after{content:none}.key{min-height:0;padding:3px 8px}section{padding-block:12px;break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>msg cheat sheet</h1>
+<p class="lead"><span>Say what you want in Claude Code, inside your code repository. msg knows which step comes next, checks the result and keeps the plans.</span></p>
+<div class="where">
+ <div><button class="key"><code>/msg:feature</code></button> starts with /, for Claude Code</div>
+ <div><button class="key t"><code>msg status</code></button> starts with $, for a terminal</div>
+</div>
+</header>
+
+<nav aria-label="On this page"><div>
+<a href="#path">A feature</a><a href="#pick">Which command</a><a href="#stop">When it stops</a><a href="#places">Where things are</a><a href="#setup">Set up</a>
+</div></nav>
+
+<section id="path">
+<h2>A feature goes through eight stops</h2>
+<p>A solid stop needs you. At an open one, Claude and msg work alone.</p>
+<ol class="line">
+<li class="you" data-step="idea"><b>Idea</b> <em>You answer</em><p>Questions about the problem and what must be true, one at a time.</p><code>/msg:idea</code></li>
+<li data-step="design"><b>Design</b> <em>Works alone</em><p>Claude draws each screen on one web page. No screen, no design.</p><code>/msg:design</code></li>
+<li class="you" data-step="validate"><b>Validate</b> <em>You say yes</em><p>Look at the design. Approve it, or say what to change.</p><code>/msg:design</code></li>
+<li class="you" data-step="item"><b>Item</b> <em>You fill gaps</em><p>The plan: the rules that apply and the work to do.</p><code>/msg:item</code></li>
+<li data-step="tasks"><b>Tasks</b> <em>Mostly alone</em><p>The plan is cut into small tasks. You are asked only if something is unclear.</p><code>/msg:tasks</code></li>
+<li data-step="review"><b>Review</b> <em>Works alone</em><p>A fresh agent checks the tasks against the plan.</p><code>/msg:tasks</code></li>
+<li data-step="build"><b>Build</b> <em>Works alone</em><p>Each task is written test first, checked, judged and committed on a branch.</p><code>/msg:build</code></li>
+<li class="you" data-step="ship"><b>Ship</b> <em>You merge</em><p>Read the branch, then merge it. The build never pushes or merges.</p></li>
+</ol>
+<div class="note">
+<p><strong>One command drives all of it:</strong> <code>/msg:feature</code> runs each stop up to the build, in order. The command under a stop runs only that part, such as <code>/msg:tasks 03</code> for item 03.</p>
+<p><strong>To leave it alone,</strong> add “Run this unattended” to your request. Claude then takes the answers it would recommend and writes them in the plan. A permission prompt still stops it, so let the session edit files and run commands.</p>
+</div>
+</section>
+
+<section id="pick">
+<h2>Which command do I need?</h2>
+<p>03 stands for the number of your item. <code>msg status</code> shows it.</p>
+<div class="pick">
+<div class="top">Build</div>
+<div><h3>I want something new</h3><button class="key"><code>/msg:feature Let a customer pay with a gift card</code></button></div>
+<div><h3>I want to go on with an item</h3><button class="key"><code>/msg:feature 03</code></button></div>
+<div><h3>What is open, and what is next?</h3><button class="key t"><code>msg status</code></button></div>
+<div class="top">Repair</div>
+<div><div><h3>Something I built is wrong</h3><p>Its branch is not merged yet.</p></div><button class="key"><code>/msg:fix 03 The total is wrong with two gift cards</code></button></div>
+<div><div><h3>Something that shipped is broken</h3><p>It gets a branch of its own.</p></div><button class="key"><code>/msg:hotfix Customers cannot pay since this morning</code></button></div>
+<div class="top">Review and commit</div>
+<div><h3>Commit what I changed</h3><button class="key"><code>/msg:commit</code></button></div>
+<div><h3>Review a branch or a pull request</h3><button class="key"><code>/msg:code-review</code></button></div>
+<div><h3>Review pull requests built on each other</h3><button class="key"><code>/msg:stack-review</code></button></div>
+<div><div><h3>Answer the comments on my pull request</h3><p>It pushes the fixes you accept.</p></div><button class="key"><code>/msg:address-review</code></button></div>
+<div class="top">Look after the documents</div>
+<div><div><h3>The documents repeat, disagree or are out of date</h3><p>It never changes code.</p></div><button class="key"><code>/msg:improve</code></button></div>
+<div><h3>Are the rules and project.yml consistent?</h3><button class="key t"><code>msg check</code></button></div>
+<div class="top">Write a prompt</div>
+<div><h3>For any task</h3><button class="key"><code>/msg:write-prompt</code></button></div>
+<div><h3>For a slide deck</h3><button class="key"><code>/msg:write-prompt-slides</code></button></div>
+</div>
+</section>
+
+<section id="stop">
+<h2>When something stops</h2>
+<p>You can close a session at any time. Nothing that was recorded is done again.</p>
+<div class="pick">
+<div><div><h3>I closed the session</h3><p>It names the step that is due and the command that does it.</p></div><button class="key t"><code>msg status</code></button></div>
+<div><div><h3>“has uncommitted changes”</h3><p>Commit your files or set them aside, then build again.</p></div><button class="key t"><code>git stash -u</code></button></div>
+<div><div><h3>A task failed three attempts</h3><p>Read the reason and fix it, or change the task. This gives it three more. Then run <code>/msg:build 03</code>.</p></div><button class="key t"><code>msg build 03 --retry</code></button></div>
+<div><div><h3>An edit is refused on the main branch</h3><p>msg protects the branch your work lands on. A build makes its own branch. For work by hand, make one.</p></div><button class="key t"><code>git switch -c my-change</code></button></div>
+<div><div><h3>An item waits for another one</h3><p>Merge the other one first. If you merged it on the remote, bring that here.</p></div><button class="key t"><code>git pull</code></button></div>
+<div><div><h3>I merged it, and it is still listed</h3><p>Run <code>git fetch</code> first. After a squash merge, tell msg yourself.</p></div><button class="key t"><code>msg ship 03 --anyway</code></button></div>
+<div><div><h3>Claude does not know the /msg: commands</h3><p>The plugin is not installed. This loads it for one session, from your checkout of msg.</p></div><button class="key t"><code>claude --plugin-dir ~/msg-cli/plugin --add-dir ~/msg</code></button></div>
+</div>
+</section>
+
+<section id="places">
+<h2>Code stays in the repository, plans in the home</h2>
+<p>You work in the repository. msg finds the home by itself and commits the plans there. It never pushes the home, so run <code>git push</code> there when you want a backup.</p>
+<div class="two">
+<div class="box"><h3>Your repository</h3><code>~/dev/shop</code>
+<ul>
+<li><code>src/, tests/, …</code>Your code. msg adds no planning files here.</li>
+<li><code>one branch for each item</code>Made by the build, from the branch your work lands on.</li>
+</ul></div>
+<div class="box"><h3>The project's folder in the home</h3><code>~/msg/personal/shop</code>
+<ul>
+<li><code>project.yml</code>The landing branch, and the checks a build must pass.</li>
+<li><code>docs/naming.md, architecture.md, stack.md, design.md</code>The rules of this project. Every project has its own four.</li>
+<li><code>docs/roadmap/03-gift-cards/</code>One item: the plan, the design, and its state, which only msg writes.</li>
+<li><code>docs/tasks/03-gift-cards/</code>Its tasks, one file each. They stay as history.</li>
+</ul></div>
+</div>
+<div class="note"><p>You may edit the rules and <code>project.yml</code> by hand. Then commit them in the home yourself.</p></div>
+</section>
+
+<section id="setup">
+<h2>Set up</h2>
+<p>Once for each home, then once for each project.</p>
+<ol class="set">
+<li><div><h3>Create a home</h3><p>One git repository for the plans of many projects.</p></div><button class="key t"><code>msg init personal</code></button></li>
+<li><div><h3>Go into it</h3><p>The next two commands work only from there.</p></div><button class="key t"><code>cd ~/msg/personal</code></button></li>
+<li><div><h3>Add a repository you have</h3><p>Then write its four documents, and set <code>checks</code> and <code>test</code> in <code>project.yml</code>.</p></div><button class="key t"><code>msg link ~/dev/shop</code></button></li>
+<li><div><h3>Or start a new project</h3><p>It can come with standards that are ready to use.</p></div><button class="key t"><code>msg new ~/dev/shop</code></button></li>
+<li><div><h3>See your homes and projects</h3></div><button class="key t"><code>msg homes</code></button></li>
+</ol>
+</section>
+
+<footer><p>Open this page again with <code>msg guide</code>. Every command and option is in <code>msg --help</code>.</p></footer>
+
+<script>
+{
+  const copy = async (key) => {
+    const code = key.querySelector('code');
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+    } catch {
+      // No clipboard on this page: select the command, so that it can be copied by hand.
+      getSelection().selectAllChildren(code);
+      return;
+    }
+    key.classList.add('ok');
+    setTimeout(() => key.classList.remove('ok'), 1500);
+  };
+  for (const key of document.querySelectorAll('.key')) key.addEventListener('click', () => copy(key));
+}
+</script>
+</body>
+</html>

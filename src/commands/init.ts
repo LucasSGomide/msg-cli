@@ -53,6 +53,8 @@ interface Identity extends Committer {
 /** The end of a refusal of `resolveSshHost`. */
 const OR_NO_ALIAS = ', or pass --ssh-host none';
 
+const HELP = 'help: msg guide opens a cheat sheet in the browser';
+
 const IGNORED = ['.msg-local.json', '.env', '.env.*'];
 
 export async function init(givenName: string | undefined, flags: InitFlags): Promise<InitResult> {
@@ -68,7 +70,7 @@ export async function init(givenName: string | undefined, flags: InitFlags): Pro
   const home = resolve(homesDir(), name);
   try {
     const out = isHome(home) ? adopt(home, flags.remote) : await create(home, name, flags, ask);
-    return { code: 0, out: [...out, ...hooksPathWarning(home), nextStep(home)], err: [] };
+    return { code: 0, out: [...out, ...hooksPathWarning(home), nextStep(home), HELP], err: [] };
   } catch (error) {
     if (error instanceof Refusal) return { code: 1, out: [], err: [error.message] };
     throw error;

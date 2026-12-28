@@ -32,6 +32,8 @@ const PROJECT_DIR = join(TEMPLATES, 'project');
 const STANDARDS_DIR = join(TEMPLATES, 'standards');
 const ITEMS_DIR = join(TEMPLATES, 'items');
 const BUILD_DIR = join(TEMPLATES, 'build');
+/** The page `msg guide` opens. */
+export const GUIDE = join(TEMPLATES, 'guide.html');
 export const HOOKS_DIR = join(PLUGIN, 'hooks');
 export const AGENTS_DIR = join(PLUGIN, 'agents');
 

@@ -135,7 +135,8 @@ describe('msg init, a new home', () => {
       'committed chore: create home work',
     ];
     const next = `next: cd ${work}, then msg new <path> to start a project, or msg link <path> to register a repository`;
-    expect((await init('work', ...IDENTITY)).out).toEqual([...lines, next]);
+    const help = 'help: msg guide opens a cheat sheet in the browser';
+    expect((await init('work', ...IDENTITY)).out).toEqual([...lines, next, help]);
 
     rmSync(work, { recursive: true });
     setGlobal('core.hooksPath', '/shared/hooks');
@@ -143,6 +144,7 @@ describe('msg init, a new home', () => {
       ...lines,
       'warning: core.hooksPath is /shared/hooks, so git will not run the pre-push check in this home',
       next,
+      help,
     ]);
   });
 
@@ -327,7 +329,7 @@ describe('msg init, the remote', () => {
     const { code, out } = await init('work', '--ssh-host', 'github-work', ...REMOTE, ...IDENTITY);
 
     expect(code).toBe(0);
-    expect(out.slice(-3)).toEqual([
+    expect(out.slice(-4, -1)).toEqual([
       'origin is git@github.example:owner/repo',
       'pushes go to git@github-work:owner/repo',
       `next: cd ${work}, then msg new <path> to start a project, or msg link <path> to register a repository`,
