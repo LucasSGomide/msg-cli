@@ -2,6 +2,7 @@
 # Proves the base of the plugin in real sessions: it loads, a session is told
 # which project it is in, the branch guard refuses and lets through, a
 # sub-agent is told too, and a repository msg does not know is left alone.
+# plan.sh proves that a skill writes in the home.
 source "$(dirname -- "${BASH_SOURCE[0]}")/lib.sh"
 
 proof_sandbox
@@ -13,7 +14,6 @@ check "claude plugin validate passes" claude plugin validate "$CHECKOUT/plugin"
 HOME_DIR="$MSG_HOMES/proofhome"
 REPO=$(proof_repo demo)
 (cd "$HOME_DIR" && msg link "$REPO" --yes >/dev/null)
-PROJECT="$HOME_DIR/demo"
 
 echo "a session in a registered repository"
 proof_session guard "$REPO" 14 \
@@ -38,17 +38,5 @@ proof_session plain "$PLAIN" 6 \
   "Read" "Edit(//$PLAIN/**)"
 check "the session is told nothing" test -z "$(proof_hook_output plain SessionStart)"
 check "the edit of code is not refused" test -f "$PLAIN/src/x.ts"
-
-echo "a skill writing in the home"
-before=$(git -C "$HOME_DIR" rev-list --count HEAD)
-PROOF_TIMEOUT=560 proof_session skill "$REPO" 40 \
-  "/msg:pre-roadmap Add a command 'demo hello' that prints hello. Nobody is here to answer: this run is unattended. Take the simplest answer to every question yourself, skip research, focus on MVP, and finish the skill, its commit step included." \
-  "Read" "Glob" "Grep" "Skill" "Edit(//$MSG_HOMES/**)" "Bash(msg *)" \
-  "Bash(git add *)" "Bash(git commit *)" "Bash(git status *)" "Bash(git diff *)" "Bash(git log *)" \
-  "Bash(git -C * add *)" "Bash(git -C * commit *)" "Bash(git -C * status *)"
-committed() { [[ $(git -C "$HOME_DIR" rev-list --count HEAD) -gt $before ]]; }
-check "the skill commits in the home" committed
-check "as the home's identity" test "$(git -C "$HOME_DIR" log -1 --format=%ae)" = "proof@example.test"
-check "and leaves the code repository alone" test -z "$(git -C "$REPO" status --porcelain -- . ':!src/two.ts')"
 
 proof_end
