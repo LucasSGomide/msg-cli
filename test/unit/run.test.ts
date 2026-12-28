@@ -70,6 +70,28 @@ describe('evidenceOf', () => {
     expect(evidenceOf(log, ran)).toBe("Error: Cannot find module './a.js'");
   });
 
+  it.each([
+    ['eslint', ["3:7  error  'token' is never used", '✖ 1 problem (1 error, 0 warnings)'], 0],
+    ['node --test', ['✔ answers with a ParseError: no input', '✖ adds 3 × 4 (0.4ms)'], 1],
+    [
+      'tap',
+      ['ok 1 - reads an Error: line', 'not ok 2 - adds', "failureType: 'testCodeFailure'"],
+      1,
+    ],
+    ['jest', ['FAIL ./a.test.js', '✓ fails when empty', '✕ adds a tax (2 ms)'], 2],
+    ['pytest', ['==== FAILURES ====', '>       assert add(1) == 3', 'E       assert -1 == 3'], 2],
+    [
+      'go',
+      ['=== RUN   TestParseError', '--- PASS: TestParseError', '--- FAIL: TestAdd (0.00s)'],
+      2,
+    ],
+    ['cargo', ['test a_parse_error_is_told ... ok', 'test adds ... FAILED'], 1],
+  ])('is what failed in the output of %s, and not what passed or a count', (_, lines, telling) => {
+    const ran = runLogged(print(...lines), folder, log);
+
+    expect(evidenceOf(log, ran)).toBe(lines[telling]);
+  });
+
   it('names a file by its path in the repository, not by where the repository is on this machine', () => {
     const ran = runLogged(print(`Error: no ${folder}/src/a.js`), folder, log);
 

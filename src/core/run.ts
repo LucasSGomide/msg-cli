@@ -70,8 +70,12 @@ export function quoted(word: string): string {
     : `'${word.replaceAll("'", "'\\''")}'`;
 }
 
-// A line that gives a reason: `Error: …`, `AssertionError [CODE]: …`, or a test that failed, by name.
-const GIVES_A_REASON = /\b[A-Z]?[a-zA-Z]*Error\b[^:]*: |✗|✖|×/;
+// A line about a test that passed, or that only starts. Its name may hold any word.
+const PASSED = /^(?:[✓✔√] |ok \d|# Subtest: |=== RUN |--- PASS|test .* \.\.\. ok$)/;
+// A line that gives a reason: `Error: …`, `AssertionError [CODE]: …`, a test that failed, by
+// name, or the line pytest marks. The cross eslint puts before its count names nothing.
+const GIVES_A_REASON =
+  /\b[a-zA-Z]*Error\b[^:]*: |^(?:[✗✖✕×] (?!\d+ problem)|not ok \d|--- FAIL|E {3,}\S)/;
 // A line that only says that something failed: a heading, a count.
 const NAMES_A_FAILURE = /fail|error/i;
 // The colours and the cursor moves a test runner prints for a terminal.
@@ -96,6 +100,7 @@ function telling() {
     take(line: string): boolean {
       if (line === '') return false;
       last = line;
+      if (PASSED.test(line)) return false;
       if (GIVES_A_REASON.test(line)) {
         failure = line;
         return true;
