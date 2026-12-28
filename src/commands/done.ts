@@ -238,7 +238,9 @@ function checkFlags(step: Step, flags: DoneFlags): DoneFlags {
     );
   }
   if (flags.artifact !== undefined && !/^https?:\/\/\S+$/.test(flags.artifact)) {
-    throw new UsageError('--artifact takes the address of the published page, such as https://…');
+    throw new UsageError(
+      '--artifact takes the address where the design is seen, such as https://…',
+    );
   }
   if (by !== undefined && flags.unattended) {
     throw new UsageError(

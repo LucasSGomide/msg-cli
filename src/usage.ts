@@ -194,7 +194,7 @@ Options for ship
 Options for done
   --none "<reason>"     design: the item has no screen, and why; without it the
                         design is the design.html of the item's folder
-  --artifact <url>      design: where that page is published
+  --artifact <url>      design: where a person sees it, such as its canvas sheet
   --by "<name>"         validate: who validated the design
                         (defaults to the name the home commits with)
   --unattended          validate: nobody did, the run had nobody watching

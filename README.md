@@ -200,8 +200,8 @@ folder:
 
 - `README.md` is the plan: problem, user needs, requirements, design, rules, work,
   and the decisions that were taken.
-- `design.html` is the design. When the session can publish a private page, the
-  link is in the plan.
+- `design.html` is the design. When the project has a design canvas, the feature
+  is drawn there on its own sheet, the plan links to it, and this file is its copy.
 - `state.json` says which steps are done. Only msg writes it.
 
 And one **task** file for each small change, in `docs/tasks/NN-name/`. A task has
