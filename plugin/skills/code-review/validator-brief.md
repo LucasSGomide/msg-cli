@@ -93,7 +93,7 @@ to repair an experiment that did not run.
   test, that goes through its own wiring, such as a map entry, a route or a
   variant: it proves something the others do not.
 - **`mvp`** — search the whole repository for whatever uses the piece. Read
-  the criteria and the Technical details bullets for whatever asks for it.
+  the criteria for whatever asks for it.
   Then delete it in your copy and run the checks. Confirm only when nothing
   uses it, nothing asks for it and the checks still pass. A piece a criterion
   asks for, or a ticked box names, is refuted. So is one the run log's

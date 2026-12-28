@@ -1,52 +1,32 @@
 ## Planning rules
 
-**The project folder**
+**Two places.** The project folder, in the home, holds the planning docs:
+`project.yml`, the roadmap items, their tasks and the standards docs. The code
+repository holds the code. A planning doc never goes into it.
 
-The project folder holds `project.yml`, the manifest, and the planning folders.
-The code repository's root holds none of them. Read `project.yml` before
-planning work: it names the folders and maps each area to its rule doc. A
-`docs/` path below is inside the project folder.
+**The steps.** An item goes through seven steps, in this order: idea, design,
+validate, item, tasks, review, build. `msg next` says which step is due and
+which skill does it. `/msg:feature` runs the steps in order. `/msg:idea`,
+`/msg:design`, `/msg:item` and `/msg:tasks` each run one part.
 
-**Requirements come first**
+**Code records and commits.** `msg done` checks each step before the build,
+records it and commits the item and its tasks in the home. So never commit one
+of those steps by hand, and never edit `state.json` or a table: msg writes
+both.
 
-`docs/requirements.md` is the append-only log of user needs and functional
-requirements. Record them there with `/msg:pre-roadmap` **before**
-`/msg:roadmap-plan-item` opens a roadmap item.
+**Numbers are permanent.** The number of an item or a task is its id. It never
+changes, and it is never used again.
 
-**Numbers are permanent**
+**Standards first.** Read the four standards docs before you change anything:
+naming, architecture, stack and design. Cite a rule by its id, such as `A-12`.
 
-A number is an ID. It is never changed or reused.
+**Branch first.** Before the first code edit, create a branch in the code
+repository, such as `feat/04-profiles`. The guard refuses a code edit while
+that repository is on its target branch.
 
-**Tables**
+**Test first, and few tests.** Write the test before the code that makes it
+pass. A test proves a behaviour. Write none for wording, none that repeats
+another, and none for an error the application does not handle.
 
-Only the engine writes tables; prose and checkboxes are written by hand. Run
-`msg sync` after you tick a box, change a status or add a document.
-
-**Commits**
-
-Commit planning documents in the home, not in the code repository.
-
-**Branch first**
-
-Before the first edit of code, create a branch in the code repository, named
-with the roadmap item's number, such as `feat/04-profiles`.
-
-**Accepting a task**
-
-Do both as the last step of implementing it:
-
-1. Tick every box under the task's `## Acceptance criteria`, once each is proved.
-2. Write the task's own section of `docs/tasks/<item>/test-script.md`, the
-   steps a person runs by hand.
-
-A ticked box, in either file, is never unticked, rewritten or deleted.
-
-**Merging**
-
-Nothing gates a merge. `msg status` lists what was left half accepted.
-
-**Retiring a breakdown**
-
-A breakdown stays until its branch has shipped. Then write `**Merged:** <date>`
-or `**Landed:** <date>` by hand on the roadmap item's header, run `msg sync`,
-and retire the folder with `/msg:roadmap-sync`.
+**Tasks are history.** A task file stays after its item is built. Never delete
+one.

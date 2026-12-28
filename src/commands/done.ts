@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 
 import { replaceField } from '../../templates/scripts/roadmap-sync.mjs';
 import { now } from '../core/clock';
@@ -22,6 +23,7 @@ import {
   readItemOf,
   readTasks,
   setDesignLine,
+  type Config,
 } from '../core/item';
 import { checkReadable, inProject, numberOf, syncAndCommit, type Outcome } from '../core/planning';
 import {
@@ -143,12 +145,13 @@ export function done(root: string, args: readonly string[], flags: DoneFlags): O
         writeDesignLine();
       }
     } else if (step === 'design') {
+      // The hash says later whether the page is still the one that was recorded.
       steps.design =
         given.none !== undefined
           ? { done: time, none: given.none }
           : given.artifact !== undefined
-            ? { done: time, file: DESIGN_FILE, artifact: given.artifact }
-            : { done: time, file: DESIGN_FILE };
+            ? { done: time, file: DESIGN_FILE, hash: facts.designHash, artifact: given.artifact }
+            : { done: time, file: DESIGN_FILE, hash: facts.designHash };
       // What was validated is the design that was there before.
       delete steps.validate;
       writeDesignLine();
@@ -157,6 +160,15 @@ export function done(root: string, args: readonly string[], flags: DoneFlags): O
       // The gate found the page, so it has a hash.
       steps.validate = { done: time, hash: facts.designHash!, by };
       writeDesignLine();
+    } else if (step === 'tasks') {
+      steps.tasks = { done: time };
+      // What was reviewed is the tasks that were there before. Once a criterion is
+      // ticked the item is being built, and a task that is added then keeps the review.
+      const built = tasks().tasks.some((task) => task.criteria.some((one) => one.ticked));
+      if (steps.review !== undefined && !built) {
+        delete steps.review;
+        if (doc.status !== 'parked') text = replaceField(text, 'Status', 'planning');
+      }
     } else if (step === 'review') {
       steps.review = { done: time, summary: given.summary! };
       // The planning is over. From here the engine derives the status from the tasks.
@@ -170,7 +182,10 @@ export function done(root: string, args: readonly string[], flags: DoneFlags): O
     try {
       if (original !== undefined) writeFileSync(ref.doc, text);
       writeState(ref.folder, { ...state, steps });
-      syncAndCommit(project, cfg, ref, `docs: item ${ref.number}, ${step} done`, identity);
+      // A page is made of what the design doc lists, and a component it lacked was added there.
+      const also =
+        step === 'design' && given.none === undefined ? designDoc(cfg, project.home) : [];
+      syncAndCommit(project, cfg, ref, `docs: item ${ref.number}, ${step} done`, identity, also);
     } catch (error) {
       // A refusal records nothing: the document and the state are as they were.
       if (original !== undefined) writeFileSync(ref.doc, original);
@@ -180,6 +195,14 @@ export function done(root: string, args: readonly string[], flags: DoneFlags): O
 
     return { code: 0, out: [...out, ...nextLines(nextOf(cfg, ref))], err: [] };
   });
+}
+
+/** The design doc of a project, when its manifest names one that is in the home. */
+function designDoc(cfg: Config, home: string): string[] {
+  return cfg.manifestPaths
+    .filter(({ block, key }) => block === 'standards' && key === 'design')
+    .map(({ value }) => join(cfg.root, value))
+    .filter((path) => !relative(home, path).startsWith('..'));
 }
 
 /** The flags as the step takes them. A flag of another step, or one that says nothing, is wrong arguments. */

@@ -83,7 +83,14 @@ describe('nextStep', () => {
     expect(nextStep(state({ idea: done }), {})).toEqual({ step: 'design' });
   });
 
-  it('has a note only for those two', () => {
+  it('says so when the page to validate is no longer the one that was recorded', () => {
+    const steps = { idea: done, design: { ...page, hash: HASH } };
+
+    expect(nextStep(state(steps), WEB)).toEqual({ step: 'validate' });
+    expect(nextStep(state(steps), { web: true, designHash: 'b'.repeat(64) }).note).toBeTruthy();
+  });
+
+  it('has a note only for those three', () => {
     expect(nextStep(state({}), WEB)).toEqual({ step: 'idea' });
     expect(nextStep(state({ idea: done, design: page }), WEB)).toEqual({ step: 'validate' });
   });

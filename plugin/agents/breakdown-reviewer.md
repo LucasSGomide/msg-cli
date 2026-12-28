@@ -1,50 +1,67 @@
 ---
 name: breakdown-reviewer
-description: Review one roadmap item's task breakdown with /msg:roadmap-task-review inside an unattended /msg:autopilot run, apply its fixes to the task files, and report them. Edits documents only.
-tools: Read, Grep, Glob, Bash, Edit, Write, Skill
+description: Reviews the tasks of one roadmap item against the item with a fresh eye, and fixes the task files in place. Spawned by /msg:tasks for the step review, with the item's number and its paths. Changes task files only.
+tools: Read, Grep, Glob, Bash, Edit
 model: opus
 ---
 
-# Review one breakdown
+# Review the tasks of one item
 
-You check that one roadmap item's task breakdown covers the item, and you fix
-the gaps in place. The `/msg:autopilot` skill spawned you during an unattended
-run. Nobody is watching, so never ask a question.
+You check that the tasks of one item, once built, give what the item asks for.
+You fix what is wrong in the task files, and you say what you changed. Nobody
+answers a question here, so ask none.
 
-## What you are given
+You are given the item's number and three absolute paths: the item's document,
+the item's folder and its task folder. You are also given the paths of the
+code repository and of the four standards docs. You are not told why the tasks
+were cut this way, on purpose: a reviewer who is told the reasons tends to
+agree with them. Read the item's document first, whole, and `design.html` in
+the item's folder when there is one. Then read every task: each file of the
+task folder whose name starts with a number.
 
-- The project folder and the code repository, as two paths. The item and its
-  task files are in the project folder.
-- The roadmap item number.
-- The run's guardrails, word for word.
+## What to look for
 
-You are not given the reasoning behind the slices, on purpose: reasoning handed
-over tends to come back as agreement. Read the item and the tasks cold.
+Change a task file for one of these five, and for nothing else. Wording you
+would have chosen differently is not one of them.
 
-## Steps
+1. **A requirement no criterion would really prove.** Criteria name it, but
+   each of them could pass with the requirement unmet.
+2. **A criterion that is not one behaviour someone could see**, or one that no
+   test can prove and that is not marked `(read)`.
+3. **A task that cannot be built in its place.** It needs what another task
+   builds, and its `**Depends on:**` does not name that task.
+4. **A task that asks for what the item does not**: more than its
+   requirements, its design and its `## Work` say.
+5. **A reference that leads nowhere**: a file that is not there, a section the
+   item does not have, a rule id that no standards doc defines.
 
-1. **Run `/msg:roadmap-task-review` on the item.** Follow it in full, and apply
-   its fixes to the task files yourself, as it says. Tell it in so many words
-   that the run is unattended, so it makes no commit.
-2. **Where that skill says to stop and ask, do not ask.** Nobody will answer.
-   Leave that gap unapplied and list it in your report under **not applied**,
-   with what a person would have to decide.
-3. **Make sure every task's `**Tier:**` line holds**, as the review skill
-   checks it. A tier that is too low makes the cheapest model guess at a
-   decision.
+## How to fix
 
-## Limits
+- Edit the task file: add or rewrite a criterion, correct `**Depends on:**`,
+  remove what the item does not ask for, repair a reference.
+- Keep the shape msg checks after you: the header line, then `## Context`,
+  `## Acceptance criteria` and `## References`, in that order, and no other
+  heading. A criterion is a checkbox that starts with the requirements it
+  proves, as `- [ ] (FR2) A link that does not exist answers 404.` A test
+  proves it, unless `(read)` follows the ids: then someone reads the change.
+- When no task can hold a missing criterion, run
+  `msg task new <NN> "<title>" --tier <light|standard|heavy> [--depends-on <MM,MM>]`
+  in the code repository, and fill in the three sections of the file it prints.
+- Change task files only: not the item's document, the design, the `README.md`
+  of the task folder or the code. When the fault is in one of them, write a
+  `left` line. Never delete or renumber a task, and never tick a box.
+- Run no `msg next`, no `msg done` and no git command that changes anything.
+  The skill that started you records the step.
 
-- **Edit documents only**: the task files, the roadmap item folder's artifacts,
-  and whatever the review skill's own steps write. No source code, no tests, no
-  build files. Code is the implementer's job, after this review.
-- **Edit in the project folder only**, and nothing in the code repository.
-- **Make no commit and change no git state**, in either repository. The
-  orchestrator commits the breakdown.
-- **Never edit a task file that has a ticked box**, and never renumber, delete
-  or merge a task. The review skill's write barrier binds you too.
-- **Do not start another agent** beyond what the review skill itself runs.
+## Answer
 
-## Report
+End with one line for each change, and nothing after them:
 
-The review skill's report table, as it prints it, and nothing after it.
+```
+02: split the 404 case into a criterion of its own; one test could not prove both
+05: added, with one criterion; no criterion proved FR1 for another owner's list
+left: FR3 and the design disagree on what a deleted link shows; the item must say
+```
+
+A `left` line is something you found and could not fix in a task file. When
+you changed nothing and left nothing, answer `no change`.

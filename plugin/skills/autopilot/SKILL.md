@@ -1,6 +1,6 @@
 ---
 name: autopilot
-description: Build roadmap items end to end with nobody watching — plan each item, break it into tasks, have role agents implement and verify every task, and commit each one — from a brief under docs/prompts/. With no brief, start from an idea, refine it once with brainstorm and grill, write the brief, then run alone. Use when the user says "autopilot", "run this unattended", "build these while I'm away", or hands over a run brief.
+description: Build roadmap items end to end with nobody watching — plan each item, break it into tasks, have role agents implement and verify every task, and commit each one — from a brief under docs/prompts/. With no brief, start from an idea, refine it once in an interview, write the brief, then run alone. Use when the user says "autopilot", "run this unattended", "build these while I'm away", or hands over a run brief.
 ---
 
 # Autopilot: run the roadmap unattended
@@ -32,7 +32,7 @@ is a help, not a promise, so never rely on it.
   MVP question first here too (see "Intake", step 2). Write a brief whose scope
   is those items, ask only what they leave open, and skip loop steps 2 to 4 for
   them. With an MVP focus, the extras offer starts from what those items keep
-  under their own `## Nice to haves`. A picked extra becomes a scope entry of
+  under their own `## Out of scope`. A picked extra becomes a scope entry of
   its own, after the planned items, and the loop plans it as a new item.
 - `/msg:autopilot` — start from an idea. See "Intake".
 
@@ -42,7 +42,7 @@ is a help, not a promise, so never rely on it.
 repository of the user's own, and not in the code repository. The session
 context names the project folder on its `Project folder:` line. When the context
 does not hold it, run `msg where`, which prints it. When `msg where` refuses,
-stop, repeat its error line, say that `msg add-repo <path>` registers the
+stop, repeat its error line, say that `msg link <path>` registers the
 repository, and write nothing.
 
 `project.yml`, `docs/prompts/` and every planning path this skill names are
@@ -68,25 +68,25 @@ Only with no brief. This is the one conversation of the run: ask everything
 now, because once the run starts you ask nothing until its last line.
 
 1. **Read the project folder and the code repository first** — `project.yml`,
-   the roadmap README, the requirements file and the rule docs in the project
-   folder, the source layout in the code repository. Never ask what they
-   answer.
+   the roadmap README and the rule docs in the project folder, the source
+   layout in the code repository. Never ask what they answer.
 2. **Ask "Do you want to focus on MVP?"** It is the first question of the
    intake, asked before the idea is explored. One `AskUserQuestion` call with
    two options: yes, marked recommended, and no. An MVP is the smallest version
    that still does its job; the rest can be built in a later session. The
    answer is the run's **focus**, and "MVP focus" says what it changes.
 3. **Ask for the idea**, if the user has not given it.
-4. **Run `/msg:brainstorm`** on the idea, at its own defaults. Tell it the
-   focus in so many words, so it does not ask the MVP question again.
-5. **Run `/msg:grill-me` at `high` effort and `med` verbosity**, tell it the
-   focus the same way, and walk these branches:
+4. **Interview the user about the idea**: the problem, who has it, and what
+   must be true afterwards. Ask one question at a time, each with a
+   recommended answer and why.
+5. **Then decide the plan the same way.** Follow each answer that opens a new
+   question, and walk these branches:
    - **What kind of application** — web, desktop, command line, an API, a front
      end over an existing API, a library — and its stack.
    - **The features, in build order**, each with its behaviour decided: who uses
      it and why, the rules, the screens and their empty, loading and error
-     states, and what fails. Decide enough that `/msg:pre-roadmap` and
-     `/msg:roadmap-plan-item` can answer every question from the brief alone.
+     states, and what fails. Decide enough that `/msg:idea`, `/msg:design` and
+     `/msg:item` can answer every question from the brief alone.
      With an MVP focus, decide all of this for the must-haves only. A
      nice-to-have gets one line that says what it is: deciding it now is the
      work an MVP is meant to save.
@@ -117,19 +117,17 @@ now, because once the run starts you ask nothing until its last line.
 ## MVP focus
 
 The focus is the answer to the first question of the intake: `MVP` or
-`full scope`. The brief records it on its `**Focus:**` line, and every skill
-the run calls reads it there.
+`full scope`. The brief records it on its `**Focus:**` line.
 
 **With `MVP`**, the run builds the smallest thing that works, and the rest
 waits for a later session:
 
-- **The interview sorts before it asks.** `/msg:brainstorm` and `/msg:grill-me`
-  split the idea in two. A must is something without which the feature does not
-  do its job for the person it is for. Everything else is nice to have. Every
-  question they ask then recommends the MVP option, and its label says so, so
-  the user never has to guess which answer keeps the scope small. Each skill
-  hands back what was set aside. Keep that list.
-- **Extras are offered once**, after the grill and before the brief is
+- **The interview sorts before it asks.** Split the idea in two. A must is
+  something without which the feature does not do its job for the person it is
+  for. Everything else is nice to have. Every question then recommends the MVP
+  option, and its label says so, so the user never has to guess which answer
+  keeps the scope small. Keep a list of what was set aside.
+- **Extras are offered once**, after the interview and before the brief is
   written. Never in the middle of the interview: an extra offered there reopens
   a scope that is not settled yet.
   1. List the nice-to-haves that were set aside, and add suggestions of your
@@ -144,7 +142,7 @@ waits for a later session:
      the user wants to add to it. "The scope is enough" is the recommended
      option, and the MVP option. The user picks any of them, or none.
   5. A picked extra joins the scope. Decide its behaviour, its screens and its
-     errors with a short grill, as for a must-have. Offer nothing again
+     errors with a few more questions, as for a must-have. Offer nothing again
      afterwards.
   6. What is not picked goes under `## Nice to haves` in the brief, in the same
      order, with its effort and value lines. Never drop one: this list is what
@@ -176,14 +174,14 @@ grows.
    to build, and stop. Write nothing.
 3. **What is picked becomes the scope of a new brief**, with its own number:
    the next free one under `docs/prompts/` of the project folder. Decide each
-   picked extra's behaviour, screens and errors with `/msg:grill-me` at `high`
-   effort and `med` verbosity, told in so many words that the focus is MVP.
+   picked extra's behaviour, screens and errors in an interview, as step 5 of
+   the intake does, with an MVP focus.
    Carry the finished brief's Guardrails, Fixed answers and Ending over, and ask
    whether this run differs.
 4. **What is still not picked is carried into the new brief's
    `## Nice to haves`**, in the same order, with the same lines. What this
-   grill sets aside follows it there, and is not offered now: an offer is made
-   once for each brief.
+   interview sets aside follows it there, and is not offered now: an offer is
+   made once for each brief.
 5. **Add one line to the finished brief**, at the top of its
    `## Nice to haves`: `Carried into docs/prompts/MM-slug.md on <date>.` A
    brief with that line is not offered again. Invoked on it, follow the line to
@@ -197,17 +195,17 @@ For each roadmap item in the brief's scope, in order:
 
 1. **Read this file, the brief and its run log again**, then the rule docs and
    any design reference the brief names.
-2. **Record the requirements, then the item.** Run `/msg:pre-roadmap`, then
-   `/msg:roadmap-plan-item`, telling each in so many words: the run is
-   unattended, the brief is at its path, and decisions go to its run log.
+2. **Record the requirements, then the item.** Run `/msg:idea`, then
+   `/msg:design`, then `/msg:item`, telling each in so many words: the run is
+   unattended, and the brief is at its path.
 3. **Change any rule doc the item would break**, before the code that breaks
    it. A rule changed after the code is a rule the code broke. Log the change as
    a decision taken in the user's place.
-4. **Commit the planning in the home as one commit**: the requirements, the
-   roadmap entry, any rule doc the item changes, and the tables `msg sync`
-   rewrote. Commit on the branch the home is on. Name only the paths this run
-   wrote, in both commands, so other changes in the home stay as they are,
-   staged ones included:
+4. **Commit in the home what msg did not**: a rule doc step 3 changed. msg
+   committed the item when each skill recorded its step, so with no rule doc
+   changed there is nothing to commit: skip this step. Commit on the branch
+   the home is on. Name only the paths this run wrote, in both commands, so
+   other changes in the home stay as they are, staged ones included:
 
    ```sh
    git -C "<project folder>" add -- <paths>
@@ -221,19 +219,14 @@ For each roadmap item in the brief's scope, in order:
    guard blocks every code edit, a sub-agent's included, while the repository is
    on its target branch. Branch from the previous item's branch, so the items
    stack.
-6. **Break the item down.** Run `/msg:roadmap-task-breakdown` unattended, and
-   tell it where checks that need a person go.
-7. **Spawn `msg:breakdown-reviewer` at `heavy`** with the project folder, the
-   code repository, the item number and the guardrails — not your reasoning for
-   the slices. Tell it the run's focus in so many words, because it cannot ask.
-   With an MVP focus, give it the brief's path too, so the review pulls no
-   nice-to-have back in. Check its diff is in the home only and holds documents
-   only. Run `msg sync`, then `msg sync --check`, and commit the breakdown in
-   the home as one commit, as step 4 does.
-8. **Build each task, in dependency order**, as "One task" says.
-9. **Clean the item up**, once its last task is committed, as "The clean-up"
+6. **Break the item down.** Run `/msg:tasks`, telling it in so many words
+   that the run is unattended. It writes the tasks, starts
+   `msg:breakdown-reviewer` itself and records both steps, and msg commits
+   them.
+7. **Build each task, in dependency order**, as "One task" says.
+8. **Clean the item up**, once its last task is committed, as "The clean-up"
    says.
-10. **Run `msg sync`, then `msg sync --check`**, then the next item.
+9. **Run `msg sync`, then `msg sync --check`**, then the next item.
 
 Then end the run as "Ending" says, and report.
 
@@ -241,12 +234,11 @@ Then end the run as "Ending" says, and report.
 
 One at a time, in dependency order, never in parallel: every agent shares the
 working trees of the two repositories, so two implementers would write the same
-files. The waves the breakdown plans stay a plan.
+files.
 
-1. **Read the task's `**Tier:**` and `**Kind:**` lines.** No tier line means
-   `standard`. A `**Kind:** documentation` line makes it a documentation task:
-   a change to documents only, held to its criteria and not to a perfect
-   document.
+1. **Read `**Tier:**` and `**Kind:**` in the task's header line.** No tier
+   means `standard`. `**Kind:** docs` makes it a documentation task: a change
+   to documents only, held to its criteria and not to a perfect document.
 2. **Spawn `msg:implementer`** on the model of that tier, with the project
    folder, the code repository, the task file's path in the project folder and
    the brief's Guardrails section word for word — never summarised, a
@@ -260,7 +252,6 @@ files. The waves the breakdown plans stay a plan.
      that the project names none;
    - `msg sync`, then `msg sync --check` passes;
    - every box under the task's `## Acceptance criteria` is ticked;
-   - no step of the item's `test-script.md` is open;
    - the diff of each repository holds nothing that belongs to another task.
 4. **Spawn `msg:verifier`** one tier above the implementer and never below
    `standard`, with the project folder, the code repository, the task file's
@@ -286,10 +277,10 @@ files. The waves the breakdown plans stay a plan.
    never commits.
    - First in the code repository: the task's code and nothing else, one
      commit, in the repository's own commit convention.
-   - Right after it in the home: the ticked boxes, the task's `test-script.md`
-     section and the tables the sync rewrote, one commit, made as step 4 of
-     the loop says. Its message carries the short hash of the code commit, as
-     in `docs: record task 04/01, code commit 3f2c1ab`.
+   - Right after it in the home: the ticked boxes and the tables the sync
+     rewrote, one commit, made as step 4 of the loop says. Its message carries
+     the short hash of the code commit, as in
+     `docs: record task 04/01, code commit 3f2c1ab`.
 8. **Log one line**: the task, its tier, each attempt's tier, the code commit.
 
 **When a task fails** a check or its verification — a `verdict reject` — spawn
@@ -317,8 +308,7 @@ the user has less to review.
 3. **Check it yourself:**
    - every command under `autopilot` → `checks` that passed before the clean-up
      still exits 0;
-   - its diff is in the code repository only: it changes no task file and no
-     `test-script.md`;
+   - its diff is in the code repository only: it changes no task file;
    - its diff only removes: deleted lines, a comment cut shorter, or old text
      put back. Anything else it adds is a failure;
    - `msg sync`, then `msg sync --check` passes.
@@ -345,7 +335,7 @@ started.
 
 The orchestrator runs on the session's own model. The implementer runs on its
 task's tier, the verifier one tier above it and never below `standard`, and the
-breakdown reviewer and the clean-up agent on `heavy`. The model for each tier
+clean-up agent on `heavy`. The model for each tier
 comes from `autopilot` → `<harness>.<tier>` in `project.yml`; a tier it leaves
 out takes the default:
 
@@ -371,7 +361,7 @@ the run's memory: a summarised context forgets, the file does not.
 
 Started 2026-12-05 on `main`.
 
-- decision · 04 pre-roadmap · module → "Captures" (brief)
+- decision · 04 idea · module → "Captures" (brief)
 - decision · 04 rule doc · docs/architecture-api.md rule 9 allows a queue (simplest)
 - blocker · 04 · the queue library's retry limit → 5, from its published docs <url>
 - skipped · `npm run e2e` · no script yet, until 01 lands
@@ -452,7 +442,7 @@ the brief's Ending, else `autopilot` → `ending`:
   unattended and limited to this run's files, check out the target and merge the
   last branch with `--ff-only`.
 
-No ending pushes, opens a pull request, deletes a branch or retires a breakdown.
+No ending pushes, opens a pull request or deletes a branch.
 
 ## Report
 

@@ -33,8 +33,8 @@ remove what it does not need.
 ## Steps
 
 1. **Read `project.yml`, every task file of the item, and the whole diff.** The
-   task files say what the item needs: its criteria and its Technical details
-   bullets. Read them in the project folder, and never edit them there.
+   task files say what the item needs: its criteria. Read them in the project
+   folder, and never edit them there.
 2. **Judge each note.** A note can be wrong. Open what it names and decide for
    yourself:
    - the item does not need it: remove it;
@@ -72,11 +72,11 @@ remove what it does not need.
 - **Never remove the only test behind a behaviour criterion.** Before you
   remove a test, find the criterion it backs and the test that still backs it
   afterwards.
-- **Never untick, rewrite, reorder or delete a ticked box**, in a task file or
-  in `test-script.md`. Edit neither kind of file. Keep whatever a ticked box or
-  a ticked step names: the box cannot change, so the thing it names stays.
-- **Keep whatever a criterion or a Technical details bullet asks for**, even
-  when a note calls it over-building.
+- **Never untick, rewrite, reorder or delete a ticked box** in a task file.
+  Edit no task file. Keep whatever a ticked box names: the box cannot change,
+  so the thing it names stays.
+- **Keep whatever a criterion asks for**, even when a note calls it
+  over-building.
 - **Touch only what the item's diff touched.** Anything older belongs to
   another item.
 - **Make no commit and change no git state.** No branch, checkout, stash,

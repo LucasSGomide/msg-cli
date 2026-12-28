@@ -180,8 +180,8 @@ for the person it is for? If yes, it is a candidate for removal. Look for:
 - a helper used once, or a config key for a value that never varies;
 - handling for a case that cannot happen: validation of an internal caller, a
   fallback for a state the code never reaches;
-- behaviour nobody asked for: no criterion and no Technical details bullet
-  names it, or the brief lists it under `## Nice to haves`;
+- behaviour nobody asked for: no criterion names it, or the brief lists it
+  under `## Nice to haves`;
 - dead code, an unused export, leftover logging or debugging;
 - a compatibility shim for code that has no other consumer;
 - a document no criterion names;
@@ -199,10 +199,10 @@ is a claim about the repository, not about the diff.
 Ask the opposite too: is anything missing that the feature cannot do its job
 without? A missing must is a must-fix.
 
-Two things are never removable: what an acceptance criterion or a Technical
-details bullet asks for, and what a ticked box in a task file or in
-`test-script.md` names. And a `kept` line in the run log is a decision already made:
-do not report it again without a reason the clean-up did not have.
+Two things are never removable: what an acceptance criterion asks for, and what
+a ticked box in a task file names. And a `kept` line in the run log is a
+decision already made: do not report it again without a reason the clean-up did
+not have.
 
 **What is copied.** Compare the pieces the diff adds with each other, and search
 the repository for each one: a class, a function, a type or a test block that is

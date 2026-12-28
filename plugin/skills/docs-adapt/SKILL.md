@@ -1,21 +1,22 @@
 ---
 name: docs-adapt
-description: Adapt a project's rule docs — architecture, stack, design, naming, auth — to how this project actually differs from them, by interviewing the user and rewriting each doc in its existing shape. Use right after `msg add-repo` when the seeded standards are close but not right (a different framework, database, design baseline), when filling empty rule-doc stubs, or when the user says "adapt the docs", "change the stack in the docs" or "we're using X instead".
+description: Adapt a project's rule docs — naming, architecture, stack, design — to how this project actually differs from them, by interviewing the user and rewriting each doc in its existing shape. Use right after `msg new` or `msg link` when the seeded standards are close but not right (a different framework, database, design baseline), when filling empty rule-doc stubs, or when the user says "adapt the docs", "change the stack in the docs" or "we're using X instead".
 ---
 
 # Adapt the rule docs to this project
 
-`msg add-repo`, which registers a repository, writes the rule docs: it leaves a
-project with rule docs that are either seeded with msg-cli's defaults or empty
-stubs. A new project usually wants most of a standard but not
-all of it — Next.js instead of React + Vite, SQLite instead of Postgres, a
-mobile-first PWA instead of a desktop app. This skill finds out what differs,
-then rewrites the docs so they say that, in the shape they already have.
+`msg new`, which starts a project, and `msg link`, which registers a repository,
+write the rule docs: they leave a project with rule docs that are either seeded
+with msg-cli's defaults or empty stubs. A new project usually wants most of a
+standard but not all of it — Next.js instead of React + Vite, SQLite instead of
+Postgres, a mobile-first PWA instead of a desktop app. This skill finds out
+what differs, then rewrites the docs so they say that, in the shape they
+already have.
 
 It edits the project's own docs and `project.yml`. Nothing else.
 
 Invocation: `/msg:docs-adapt` for every area, or `/msg:docs-adapt <area>` for
-one. It works right after `msg add-repo` or at any later point.
+one. It works right after `msg new` or `msg link`, or at any later point.
 
 ## Locate context
 
@@ -29,9 +30,11 @@ stop, repeat its error line and write nothing.
 folder. "The repository" means the code repository, where code, a `package.json`
 or a served API description is read.
 
-**Then read `project.yml`.** `areas` maps each area label to its rule doc; resolve
-every doc through it — never hard-code `docs/<area>.md`, which is only the
-default.
+**Then read `project.yml`.** `standards` maps each area to its rule doc: naming,
+architecture, stack and design. A project made before those four docs has
+`areas` in its place, and it is read the same way. Resolve every doc through
+it — never hard-code `docs/<area>.md`, which is only the default. Keep the four
+names as they are: other skills find a doc by its name.
 
 - **No `project.yml`** in the project folder — stop and say so.
 - **An area whose doc is missing** — report it as a finding; do not create the
@@ -65,9 +68,8 @@ it says about how rules are written. Fill it in that shape.
 1. **Summarise the starting point.** One short line per area: seeded or stub,
    and the main choices it makes today (framework, database, layout, design
    bar). Name anything the repo already contradicts.
-2. **Grill.** Invoke `/msg:grill-me` at `med` effort and verbosity unless the
-   user's own words already imply a level — relay their words rather than
-   picking one. Walk **one area at a time**. Ask only what differs from the
+2. **Interview.** Ask one question at a time, each with a recommended answer
+   and why. Walk **one area at a time**. Ask only what differs from the
    doc: "the doc says Vite — keep it?" is not a question when the repo already
    has `next.config.ts`. Anything the user keeps stays untouched.
    Branches to cover, as they apply:
@@ -78,16 +80,14 @@ it says about how rules are written. Fill it in that shape.
      the accessibility bar, offline behaviour.
    - **Naming** — folder and file suffixes that no longer fit the new layout.
    - **Auth** — whether there is a sign-in at all, and what implements it.
-3. **Decide the areas.** See "Changing areas" below. Every add, drop or merge
-   is proposed and approved before anything is written.
-4. **Check citations.** Search the roadmap, tasks, explorations and ditched
-   folders (from `structure` in `project.yml`) for any rule number or area
-   label you are about to change, retire or merge. List each hit — file, line,
-   what it cites — before writing. Let the user decide what happens to them.
-5. **Propose.** Per doc, list every change: rules added, rules rewritten, rules
+3. **Check citations.** Search the roadmap, tasks, explorations and ditched
+   folders (from `structure` in `project.yml`) for any rule number you are
+   about to change or retire. List each hit — file, line, what it cites —
+   before writing. Let the user decide what happens to them.
+4. **Propose.** Per doc, list every change: rules added, rules rewritten, rules
    retired, sections touched, table rows changed. Short, specific, one line
    each. Nothing is written yet.
-6. **Apply** only what the user approved, then report what changed, one line
+5. **Apply** only what the user approved, then report what changed, one line
    per doc. Run `msg sync --check` and report the result.
 
 ## Writing the changes
@@ -105,29 +105,10 @@ it says about how rules are written. Fill it in that shape.
   and do what the user picks.
 - **Rewrite rather than append when a choice changes.** A stack table row
   that says `Vite` becomes `Next.js`, with a new why. Do not leave both.
-- **Fix cross-doc links.** When a doc is renamed, merged or dropped, update
-  every link to it in the other area docs.
+- **Fix cross-doc links.** When a doc is renamed, update every link to it in
+  the other area docs.
 - **Write only what was agreed.** An answer from the interview is a rule; a
   guess is not. When a section has nothing agreed for it, leave it as it was.
-
-## Changing areas
-
-Areas live in `project.yml` under `areas`: the key is the label roadmap items
-use, the value is the doc.
-
-- **Add an area** by hand: append one line under `areas:` in `project.yml` and
-  create the doc. Edit `project.yml` as text so its comments survive.
-- **Drop an area** by removing its line from `areas`. Ask before deleting the
-  doc file itself.
-- **Merge areas** by pointing both labels at one doc, rather than removing a
-  label. Other skills look areas up by label — the planning skills expect
-  `Back-end` and `Front-end` — so a single Next.js app keeps both labels and
-  gives each a section in the shared doc.
-
-Say what a change does to the pipeline before the user approves it. Removing
-`Front-end` removes the mandatory User Experience section from roadmap items.
-Removing `Back-end` stops the API contract and sequence-diagram skills from
-finding a rule doc.
 
 ## Rules
 

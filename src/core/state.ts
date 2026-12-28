@@ -31,10 +31,19 @@ export interface Recorded {
   readonly done: string;
 }
 
-/** A design is a page in the item's folder, or the reason the item has no screen. */
+/**
+ * A design is a page in the item's folder, or the reason the item has no screen.
+ * `hash` is the sha256 of the page as it was recorded. A design that was recorded
+ * before msg kept it has none.
+ */
 export type DesignRecord = Recorded &
   (
-    | { readonly file: string; readonly artifact?: string; readonly none?: undefined }
+    | {
+        readonly file: string;
+        readonly hash?: string;
+        readonly artifact?: string;
+        readonly none?: undefined;
+      }
     | { readonly none: string; readonly file?: undefined; readonly artifact?: undefined }
   );
 

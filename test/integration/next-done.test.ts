@@ -43,6 +43,7 @@ const TASK_BODY = {
 };
 const HTML =
   '<!doctype html>\n<html lang="en">\n<head><title>Share a list</title></head>\n<body><h1>Share</h1></body>\n</html>\n';
+const HASH = createHash('sha256').update(HTML).digest('hex');
 
 let p: PlanningProject;
 
@@ -141,8 +142,8 @@ describe('a whole item, from msg item new to the review', () => {
     ]);
     expect(state().steps).toEqual({
       idea: { done: NOW },
-      design: { done: NOW, file: 'design.html' },
-      validate: { done: NOW, hash: createHash('sha256').update(HTML).digest('hex'), by: 'Ana' },
+      design: { done: NOW, file: 'design.html', hash: HASH },
+      validate: { done: NOW, hash: HASH, by: 'Ana' },
       item: { done: NOW },
       tasks: { done: NOW },
       review: { done: NOW, summary: 'no gap found' },
@@ -266,7 +267,7 @@ describe('msg done', () => {
     expect((await done('item')).code).toBe(0);
     expect(state().steps.idea).toEqual({ done: LATER });
     expect(state().steps.item).toEqual({ done: LATER });
-    expect(state().steps.design).toEqual({ done: NOW, file: 'design.html' });
+    expect(state().steps.design).toEqual({ done: NOW, file: 'design.html', hash: HASH });
     expect(p.commits()[0]).toBe(`${ADA}|docs: item 01, item done`);
 
     p.edit(DOC, '## Out of scope\n', '## Later\n');
@@ -284,6 +285,28 @@ describe('msg done', () => {
     expect((await next('01')).out[1]).toMatch(/validate \(3 of 7\)$/);
   });
 
+  it('removes the review when the tasks are recorded again: the item is planned again', async () => {
+    await reach('review');
+
+    expect((await done('tasks')).code).toBe(0);
+
+    expect(state().steps.review).toBeUndefined();
+    expect(readItem(join(p.project, DOC)).status).toBe('planning');
+    expect((await next('01')).out[1]).toMatch(/review \(6 of 7\)$/);
+  });
+
+  it('commits the design doc with the page, which may have added a component to it', async () => {
+    await reach('idea');
+    p.write(PAGE, HTML);
+    p.edit('docs/design.md', /$/, '\n- Link row: one link of a list.\n');
+
+    expect((await done('design')).code).toBe(0);
+
+    expect(p.git(p.home, 'show', '--name-only', '--format=', 'HEAD').split('\n')).toContain(
+      'shop/docs/design.md',
+    );
+  });
+
   it('writes the design line into the item: the page, then the artifact, then who validated', async () => {
     await reach('idea');
     p.write(PAGE, HTML);
@@ -295,6 +318,7 @@ describe('msg done', () => {
     expect(state().steps.design).toEqual({
       done: NOW,
       file: 'design.html',
+      hash: HASH,
       artifact: 'https://claude.ai/artifact/abc',
     });
 
@@ -401,6 +425,8 @@ describe('msg done', () => {
     p.edit(TASK, '- [ ] (FR1)', '- [x] (FR1)');
     expect((await done('tasks')).code).toBe(0);
     expect(readItem(join(p.project, DOC)).status).toBe('in-progress');
+    // The item is being built: a task that is added now keeps the review.
+    expect(state().steps.review).toBeDefined();
   });
 
   it.each([

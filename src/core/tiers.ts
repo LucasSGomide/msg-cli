@@ -6,9 +6,9 @@ export function isHarness(value: string): value is Harness {
 }
 
 /**
- * How much model a task needs. `msg-roadmap-task-breakdown` writes one onto
- * every task, and `msg-autopilot` spawns the task's implementer on the model
- * the tier maps to. A task file with no tier is `standard`.
+ * How much model a task needs. `msg task new` writes one onto every task, and
+ * `msg-autopilot` spawns the task's implementer on the model the tier maps to.
+ * A task file with no tier is `standard`.
  */
 export const TIERS = ['light', 'standard', 'heavy'] as const;
 export type Tier = (typeof TIERS)[number];

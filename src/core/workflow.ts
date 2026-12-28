@@ -25,13 +25,16 @@ export interface Due {
 
 const NEEDS_DESIGN = 'the project has a web app, so this item needs a design or a reason for none';
 const DESIGN_CHANGED = 'the design changed after it was validated';
+const PAGE_CHANGED = 'the design changed after it was recorded';
 const ALL_RECORDED = 'every step of this item is recorded';
 const NO_STATE = `msg keeps no ${STATE_FILE} for this item, so it follows none of its steps`;
 
 /**
  * The step that is due for a state: the first that is not recorded, in the order
  * of `STEPS`. A design that is `none` is never validated, and a page that changed
- * after it was validated is validated again before anything else.
+ * after it was validated is validated again before anything else. A page that
+ * changed after it was recorded, and before anyone validated it, gets a note: what
+ * was published, and shown, may be the page as it was.
  */
 export function nextStep(state: ItemState, facts: Facts): Due {
   const { steps } = state;
@@ -40,7 +43,11 @@ export function nextStep(state: ItemState, facts: Facts): Due {
     return facts.web ? { step: 'design', note: NEEDS_DESIGN } : { step: 'design' };
   }
   if (steps.design.none === undefined) {
-    if (steps.validate === undefined) return { step: 'validate' };
+    if (steps.validate === undefined) {
+      const { hash } = steps.design;
+      const changed = hash !== undefined && hash !== facts.designHash;
+      return changed ? { step: 'validate', note: PAGE_CHANGED } : { step: 'validate' };
+    }
     if (steps.validate.hash !== facts.designHash) return { step: 'validate', note: DESIGN_CHANGED };
   }
   for (const step of ['item', 'tasks', 'review', 'build'] as const) {

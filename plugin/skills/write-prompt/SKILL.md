@@ -1,6 +1,6 @@
 ---
 name: write-prompt
-description: Structure a prompt as a Goal/Context/Constraints/Tone/Output/Examples markdown block, filling it from what the user already said and grilling only for what's missing. Use when the user asks to generate, write, or structure a prompt for a task.
+description: Structure a prompt as a Goal/Context/Constraints/Tone/Output/Examples markdown block, filling it from what the user already said and asking only for what's missing. Use when the user asks to generate, write, or structure a prompt for a task.
 ---
 
 # Write a structured prompt
@@ -14,7 +14,7 @@ a home, a git repository of the user's own, and not in the code repository. The
 session context names the project folder on its `Project folder:` line. When the
 context does not hold it, run `msg where`, which prints it. When `msg where`
 refuses, do not stop: give the prompt in the conversation, write no file, and say
-that `msg add-repo <path>` registers the repository.
+that `msg link <path>` registers the repository.
 
 ## Template
 
@@ -78,17 +78,17 @@ Omit an inapplicable optional section entirely — no empty headings.
      (Tone when the output is a document; Output when the format is
      genuinely ambiguous) — never force them.
    - Examples are never a gap.
-4. **Map the gap size to a `/msg:grill-me` effort level:**
-   - No real gaps → skip the grill; draft directly.
-   - A little missing (e.g. Context thin, everything else clear) → `low`
-     effort.
-   - A lot missing (Goal vague, Context absent, Constraints unstated) →
-     `high` effort.
-   - Verbosity is always `med` — fixed, not inferred.
-5. **Invoke `/msg:grill-me`** at the effort level from step 4 and `med`
-   verbosity, stating both explicitly. Point it at exactly the missing
-   template fields as the branches to walk — not a generic plan grill.
-6. **Assemble the prompt(s)** from the original request plus the grill's
+4. **Decide how much to ask from the size of the gaps:**
+   - No real gaps → ask nothing; draft directly.
+   - A little missing (e.g. Context thin, everything else clear) → ask only
+     what blocks the draft, one to three questions.
+   - A lot missing (Goal vague, Context absent, Constraints unstated) → ask
+     about every missing field, and follow up when an answer opens a new
+     question.
+5. **Ask about exactly the missing template fields**, and nothing else. One
+   question at a time, each with a recommended answer and why. Read the
+   repository first, and never ask what it answers.
+6. **Assemble the prompt(s)** from the original request plus the user's
    answers, following the template and section rules above. Every prompt
    gets the `Status`/`Rating` block from the template, set to `not executed`
    / `—`.

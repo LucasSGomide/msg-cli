@@ -1,6 +1,6 @@
 ---
 name: write-prompt-slides
-description: Structure a prompt whose deliverable is a slide deck built with Claude Design — audience, narrative arc, slide-by-slide claims, and visual system — filling it from what the user already said and grilling only for what's missing. Use when the user asks to write or structure a prompt for a deck, presentation, or slides.
+description: Structure a prompt whose deliverable is a slide deck built with Claude Design — audience, narrative arc, slide-by-slide claims, and visual system — filling it from what the user already said and asking only for what's missing. Use when the user asks to write or structure a prompt for a deck, presentation, or slides.
 ---
 
 # Write a structured prompt for a slide deck
@@ -22,7 +22,7 @@ a home, a git repository of the user's own, and not in the code repository. The
 session context names the project folder on its `Project folder:` line. When the
 context does not hold it, run `msg where`, which prints it. When `msg where`
 refuses, do not stop: give the deck prompt in the conversation, write no file,
-and say that `msg add-repo <path>` registers the repository.
+and say that `msg link <path>` registers the repository.
 
 ## Template
 
@@ -136,17 +136,16 @@ style rather than replacing the whole thing.
    - Visual System is a gap only when the user wants to deviate from the
      house style and hasn't said how.
    - Tone and Examples are never gaps.
-3. **Map the gap size to a `/msg:grill-me` effort level:**
-   - No real gaps → skip the grill; draft directly.
-   - A little missing (e.g. the arc is implied, everything else clear) →
-     `low` effort.
-   - A lot missing (audience unknown, no takeaway, no slide list) → `high`
-     effort.
-   - Verbosity is always `med` — fixed, not inferred.
-4. **Invoke `/msg:grill-me`** at the effort level from step 3 and `med`
-   verbosity, stating both explicitly. Point it at exactly the missing
-   template fields as the branches to walk — not a generic plan grill.
-5. **Assemble the prompt** from the original request plus the grill's
+3. **Decide how much to ask from the size of the gaps:**
+   - No real gaps → ask nothing; draft directly.
+   - A little missing (e.g. the arc is implied, everything else clear) → ask
+     only what blocks the draft, one to three questions.
+   - A lot missing (audience unknown, no takeaway, no slide list) → ask about
+     every missing field, and follow up when an answer opens a new question.
+4. **Ask about exactly the missing template fields**, and nothing else. One
+   question at a time, each with a recommended answer and why. Read the
+   repository first, and never ask what it answers.
+5. **Assemble the prompt** from the original request plus the user's
    answers, following the template and section rules above. Every prompt
    gets the `Status`/`Rating` block, set to `not executed` / `—`.
 6. **Name and number the file.** Prompt files live under `docs/prompts/`

@@ -7,7 +7,7 @@
     {
       "name": "msg",
       "source": "./plugin",
-      "description": "The msg planning workflow: its skills, agents and hook scripts."
+      "description": "Plan, build and review a feature step by step in Claude Code, with the msg command line."
     }
   ]
 }

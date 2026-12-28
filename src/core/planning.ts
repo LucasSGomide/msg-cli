@@ -96,7 +96,8 @@ function refuseUnreadable({ err }: { readonly err: readonly string[] }): void {
  * Makes the tables again and commits an item in its home: its folder, its task
  * folder, the tables, and every other file the engine wrote in this run, which
  * may be the document or the task table of another item whose status it derived
- * again. Nothing else that is changed in the home goes in.
+ * again. A step that changes another file names it in `also`. Nothing else that
+ * is changed in the home goes in.
  *
  * When the engine cannot read the docs or git refuses the commit, what the
  * engine wrote is put back as it was and the refusal goes on: the caller takes
@@ -108,6 +109,7 @@ export function syncAndCommit(
   item: ItemRef,
   message: string,
   identity: Committer,
+  also: readonly string[] = [],
 ): void {
   const before = staleFiles(cfg).map((path) => [path, readFileSync(path)] as const);
   try {
@@ -115,7 +117,7 @@ export function syncAndCommit(
     const tables = [cfg.roadmap, cfg.tasks, cfg.explorations, cfg.ditched]
       .map((folder) => join(folder, ITEM_DOC))
       .filter((table) => existsSync(table));
-    const paths = [item.folder, item.tasks, ...tables, ...wrote];
+    const paths = [item.folder, item.tasks, ...tables, ...wrote, ...also];
     commitInHome(project.home, paths, message, identity);
   } catch (error) {
     for (const [path, bytes] of before) writeFileSync(path, bytes);

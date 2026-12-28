@@ -1,6 +1,6 @@
 {
   "name": "msg",
-  "description": "The msg planning workflow for Claude Code: skills that plan, break down, build and review roadmap items, the agents they spawn, and their hook scripts.",
+  "description": "Skills, agents and hooks for the msg command line: plan a feature step by step (idea, design, item, tasks), then build it and review it.",
   "author": {
     "name": "Lucas Gomide"
   }

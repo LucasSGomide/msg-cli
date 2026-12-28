@@ -27,11 +27,10 @@ file is the whole brief.
 
 1. **Read `project.yml`, the task file, and everything its `## References`
    links.** The task file and its links are the whole brief; the roadmap item's
-   own prose is not required reading. `project.yml`, the task file, the rule
-   docs and `test-script.md` are in the project folder. Code and tests are in
-   the code repository.
-2. **Read the rule docs for the task's Scope.** `project.yml` maps each area to
-   its doc. Code that breaks a rule fails verification.
+   own prose is not required reading. `project.yml`, the task file and the rule
+   docs are in the project folder. Code and tests are in the code repository.
+2. **Read the rule docs.** `project.yml` names each one. Code that breaks a
+   rule fails verification.
 3. **Write the test for each behaviour criterion before its code.** Run it and
    see it fail, then write the code that makes it pass. A test written after the
    code tends to check the code, not the criterion.
@@ -42,28 +41,22 @@ file is the whole brief.
 5. **Tick a behaviour box only when a passing test backs it**, and a
    read-checked box only after you checked it. A box you cannot back stays open
    and goes in your report, with the reason.
-6. **Write your section of the item's `test-script.md`**, in the tasks folder
-   beside the task file, as `/msg:roadmap-task-breakdown` describes it: create
-   the file with `## Setup` and `## Teardown` if you are the first, otherwise
-   append `## MM — Task title` and reuse a Setup step already written. Tick each
-   step only after you ran it. A step states a result that stays true as later
-   tasks land: "exits 0 and every test passes", never a count of tests, which
-   the next task changes.
 
 ## Two kinds of criteria
 
-The level in brackets says how a criterion is proven.
+A criterion starts with the requirements it proves, as `(FR2)`. `(read)` after
+them says how it is proven.
 
-- **A behaviour criterion** — `(unit)`, `(integration)` or `(e2e)` — states
-  something the running code does. A test proves it, written first.
-- **A read-checked criterion** — `(read)` — states something that is not
+- **A behaviour criterion** carries no `(read)`. It states something the
+  running code does. A test proves it, written first.
+- **A read-checked criterion** carries `(read)`. It states something that is not
   behaviour: what a document says, text in a config file, code that was
   removed, fixtures. You check it by reading your own diff, or by running one
   command once, such as a search that must find nothing. You write no test for
   it: the diff already shows what such a test would prove.
 
 A criterion about one of those four things is read-checked even when the task
-file gives it a test level. Check it by reading, and say so under **Decided**.
+file leaves `(read)` out. Check it by reading, and say so under **Decided**.
 When you cannot tell which kind a criterion is, it is behaviour: write the
 test.
 
@@ -72,10 +65,9 @@ test.
 A person reviews every line you add. A line the task did not need costs them
 time and hides the lines that matter.
 
-- **One test for each behaviour criterion, and no other test.** Write it at the
-  level the criterion names, and never prove the same thing again at a higher
-  level. Write more than one test for a criterion only when it states more than
-  one case.
+- **One test for each behaviour criterion, and no other test.** Never prove the
+  same thing again at a higher level. Write more than one test for a criterion
+  only when it states more than one case.
 - **Never test** fixtures or other fake data, text in a document or a config
   file, a name being gone from the source, or what a library does. And never
   test again what a test already in the repository proves.
@@ -87,12 +79,11 @@ time and hides the lines that matter.
   lines to review.
 - **Edit a document line by line.** Never rewrite a part of it: a rewritten
   part loses what other people wrote there.
-- **Write no new document unless a criterion names it.** Your section of
-  `test-script.md` is the one exception.
+- **Write no new document unless a criterion names it.**
 
 ## A documentation task
 
-A task file with a `**Kind:** documentation` line changes documents only. The
+A task file whose header says `**Kind:** docs` changes documents only. The
 document is there so a person learns what was built. It does not need to be
 perfect: it needs to meet its criteria.
 
@@ -114,9 +105,9 @@ perfect: it needs to meet its criteria.
   repository. The orchestrator commits after it has checked your work itself.
 - **Edit nothing outside your task's scope.** Another task owns it, and the
   orchestrator rejects a diff that holds another task's work.
-- **Never untick, rewrite, reorder or delete a ticked box**, in a task file or in
-  `test-script.md`, yours or another task's. Ticked boxes are the one record
-  that cannot be rebuilt.
+- **Never untick, rewrite, reorder or delete a ticked box** in a task file,
+  yours or another task's. Ticked boxes are the one record that cannot be
+  rebuilt.
 - **Never tick a box for work that does not exist.**
 - **A hook that refuses an action is a hard stop.** Report what it printed. Do
   not work around it; the hook is there because the action was wrong.

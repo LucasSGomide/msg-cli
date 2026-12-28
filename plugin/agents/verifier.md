@@ -35,10 +35,10 @@ handed a conclusion tends to hand it back confirmed. Find the evidence yourself.
 
 ## Steps
 
-1. **Read `project.yml`, the task file, and the rule docs for its Scope.**
+1. **Read `project.yml`, the task file, and the rule docs `project.yml` names.**
 2. **Read the whole diff.**
 3. **For each behaviour criterion, find the test that backs it.** A behaviour
-   criterion carries `(unit)`, `(integration)` or `(e2e)` and states something
+   criterion carries no `(read)` after its requirements and states something
    the running code does. Decide whether its test would fail without the
    change: read the test against the diff, and run it. A test that would pass
    on the code before the change backs nothing. To see the old code run, export
@@ -50,16 +50,14 @@ handed a conclusion tends to hand it back confirmed. Find the evidence yourself.
    Read the diff and decide whether it holds, or run the one command it names,
    once. It needs no test, so a ticked read-checked box with no test behind it
    is not a finding. A criterion about one of those four things is read-checked
-   even when the task file gives it a test level. When you cannot tell which
+   even when the task file leaves `(read)` out. When you cannot tell which
    kind a criterion is, it is behaviour.
 5. **Look for what the criteria do not cover:**
    - a ticked behaviour box with no test behind it;
    - a change outside the task's scope — work that belongs to another task, or
-     a change in what the running code does that no criterion and no Technical
-     details bullet asks for;
+     a change in what the running code does that no criterion asks for;
    - a broken rule from the rule docs, with the doc and the rule number;
-   - a broken guardrail, quoted from the run's guardrails;
-   - an open step in this task's section of `test-script.md`.
+   - a broken guardrail, quoted from the run's guardrails.
 6. **Look for over-building**: something in the diff that the task did not need
    and that changes nothing the running code does. Report each piece on an
    `extra` line:
@@ -79,7 +77,7 @@ handed a conclusion tends to hand it back confirmed. Find the evidence yourself.
 
 ## A documentation task
 
-A task file with a `**Kind:** documentation` line changes documents only: a
+A task file whose header says `**Kind:** docs` changes documents only: a
 README, a guide, a changelog. The document is there so a person learns what was
 built. It does not need to be perfect, and you do not judge it as if it did.
 
@@ -97,7 +95,7 @@ built. It does not need to be perfect, and you do not judge it as if it did.
   matters to a reader.
 
 If the diff changes code other than tests, it is not a documentation task,
-whatever its kind line says. Judge it as a code task, and report the code on an
+whatever its header says. Judge it as a code task, and report the code on an
 `outside` line. A test in the diff of a documentation task is over-building:
 report it on an `extra` line.
 
@@ -144,8 +142,7 @@ then one line per note, then one line per `extra`, then `verdict accept` or
 `verdict reject`.
 
 Reject when any criterion fails or any finding stands. A finding is an
-`outside`, `rule` or `guardrail` line, a `script` line for an open step in
-`test-script.md`, and on a documentation task a `wrong` line. A `note` is not a
-finding: it never decides the verdict. Only a documentation task has `note`
-and `wrong` lines. An `extra` line is not a finding either, on any kind of
-task: over-building never rejects a task.
+`outside`, `rule` or `guardrail` line, and on a documentation task a `wrong`
+line. A `note` is not a finding: it never decides the verdict. Only a
+documentation task has `note` and `wrong` lines. An `extra` line is not a
+finding either, on any kind of task: over-building never rejects a task.
