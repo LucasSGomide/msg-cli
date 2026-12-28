@@ -5,6 +5,7 @@ import { loadConfig } from '../../templates/scripts/roadmap-sync.mjs';
 import { UsageError } from '../core/errors';
 import type { Refusal } from '../core/git';
 import { findCurrentHome } from '../core/homes';
+import { IMPROVE_SKILL, openRun, runProgress } from '../core/improve';
 import { MANIFEST, readTarget } from '../core/manifest';
 import { unreadableDocs } from '../core/planning';
 import { mainRepository, readLocal, withProject, type Project } from '../core/projects';
@@ -111,19 +112,27 @@ function openItem(next: Next): string {
 }
 
 /**
- * The section that says where the work stands: one line for each open item. There
- * is none when nothing is open. The items that are built and wait to ship share one
- * line. Docs msg cannot read are one line, never a failure.
+ * The section that says where the work stands: one line for each open item, and one
+ * for an open improve run, which only the person goes on with. There is none when
+ * nothing is open. The items that are built and wait to ship share one line. Docs
+ * msg cannot read are one line, never a failure.
  */
 function openWork(folder: string): string[] {
+  const cfg = loadConfig(folder);
   let lines: string[];
   try {
-    const open = openItems(loadConfig(folder));
+    const open = openItems(cfg);
     lines = [...open.filter(isDue).map(openItem), ...waitingLines(open).map((line) => `- ${line}`)];
   } catch (error) {
     const why = unreadableDocs(error);
     if (why === undefined) throw error;
     lines = [`- cannot read the docs — ${why}`];
+  }
+  const run = openRun(cfg);
+  if (run !== undefined) {
+    lines.push(
+      `- An improve run is open: ${runProgress(run)}. The person goes on with ${IMPROVE_SKILL}.`,
+    );
   }
   return lines.length === 0 ? [] : ['## Open work', '', ...lines, ''];
 }

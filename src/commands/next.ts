@@ -1,4 +1,5 @@
 import { UsageError } from '../core/errors';
+import { improveLines } from '../core/improve';
 import { findItem } from '../core/item';
 import { inProject, numberOf, type Outcome } from '../core/planning';
 import {
@@ -18,7 +19,8 @@ export interface NextFlags {
 /**
  * `msg next [NN]`: the step that is due for an item, and what to run. With no
  * number it is the one open item, or one line for each when several are open. An
- * item that is built and waits to ship is named only when no other needs work.
+ * item that is built and waits to ship is named only when no other needs work. An
+ * open improve run is a line of its own, and never in the JSON: it is no item.
  */
 export function next(root: string, args: readonly string[], flags: NextFlags): Outcome {
   if (args.length > 1) throw new UsageError('next takes one item — msg next [NN]');
@@ -43,8 +45,9 @@ export function next(root: string, args: readonly string[], flags: NextFlags): O
         err: [],
       };
     }
-    if (one === undefined) return { code: 0, out: [NOTHING_OPEN], err: [] };
     const several = due.length > 0 ? due.map(openLine) : waitingLines(all);
-    return { code: 0, out: open.length === 1 ? nextLines(one) : several, err: [] };
+    const items = one !== undefined && open.length === 1 ? nextLines(one) : several;
+    const lines = [...items, ...improveLines(cfg)];
+    return { code: 0, out: lines.length === 0 ? [NOTHING_OPEN] : lines, err: [] };
   });
 }

@@ -4,11 +4,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  brokenRules,
   citedIds,
   flagsOf,
   render,
   renderStandards,
   ruleIds,
+  rulesPart,
   STANDARDS,
   stubStandards,
   valuesOf,
@@ -183,6 +185,54 @@ describe('the rule ids of a doc', () => {
   it('are each named once among the ids the doc cites', () => {
     expect(citedIds(doc)).toEqual(['A-12', 'A-1', 'S-14', 'N-3', 'A-9', 'A-2', 'A-4']);
   });
+
+  it('are not looked for in a code block, which defines and cites nothing', () => {
+    const sample = lines('- **A-1** One.', '```md', '- **A-2** As S-9 says.', '```', 'See S-3.');
+
+    expect(ruleIds(sample)).toEqual(['A-1']);
+    expect(citedIds(sample)).toEqual(['A-1', 'S-3']);
+  });
+
+  it('are found again where the code block ends, and not at another fence inside it', () => {
+    const sample = lines(
+      '````md',
+      '````sh',
+      '- **A-2** As S-9 says.',
+      '```',
+      '````',
+      '~~~',
+      '```',
+      'See S-8.',
+      '~~~',
+      '```npm test``` runs the tests, and opens no block.',
+      '- **A-1** As S-3 says.',
+    );
+
+    expect(citedIds(sample)).toEqual(['A-1', 'S-3']);
+  });
+
+  it('are missing from a line that only starts like a rule', () => {
+    const broken = lines(
+      '- **A-1** A rule.',
+      '- **A-2 A title.** The id is not alone.',
+      '- **A-3**: No space after the id.',
+      '* **A-4** Another bullet.',
+      '- **a-5** A small letter.',
+      '- **X-6** No doc has this letter.',
+      '- **S3** The name of a service.',
+      '- **UTF-8** The name of an encoding.',
+      '  - **A-1** An indented item names a rule, and starts none.',
+      '- **S12** No hyphen.',
+      '- **S 13** A space for the hyphen.',
+      '- **S_14** An underscore for it.',
+      '- **S-015** A zero before the number.',
+      '- **SS-16** Two letters.',
+      '- **A4** The name of a paper size: the letter is not the one of this doc.',
+    );
+
+    const found = brokenRules(broken, 'S').map(({ line }) => line);
+    expect(found).toEqual([2, 3, 4, 5, 6, 10, 11, 12, 13, 14]);
+  });
 });
 
 describe('the stubs', () => {
@@ -208,8 +258,6 @@ const STARTS = (['api', 'web', 'both'] as const).flatMap((parts) =>
 
 describe.each(STARTS)('the standards of $parts, sign-in $auth, database $database', (start) => {
   const docs = renderStandards({ ...CHOICES, ...start });
-  /** A doc from its first topic on: the lines above it explain how a rule is cited. */
-  const topics = (text: string) => text.slice(Math.max(0, text.search(/^## /m)));
 
   it('are each their own template, rendered for these choices', () => {
     const choices = { ...CHOICES, ...start };
@@ -239,7 +287,7 @@ describe.each(STARTS)('the standards of $parts, sign-in $auth, database $databas
     const defined = new Set(STANDARDS.flatMap((name) => ruleIds(docs[name])));
 
     for (const name of STANDARDS) {
-      const unknown = citedIds(topics(docs[name])).filter((id) => !defined.has(id));
+      const unknown = citedIds(rulesPart(docs[name])).filter((id) => !defined.has(id));
       expect(unknown, name).toEqual([]);
     }
   });

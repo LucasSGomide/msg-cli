@@ -1,9 +1,15 @@
 export const USAGE = `msg — check a project's planning docs
 
 Usage
-  msg check [--root <dir>]      report on the project.yml of the project the working
+  msg check [--json] [--root <dir>]
+                                report on the project.yml of the project the working
                                 folder belongs to: each path it names, and what msg
-                                build runs with; --root stands in for that folder
+                                build runs with; it lists a rule id that two rules of
+                                the standards docs have, and one that a standards doc,
+                                an open item or an open task cites and no rule has; it
+                                exits 1 on a problem, and 0 on a note; --json prints
+                                only { "problems": [...], "notes": [...] }; --root
+                                stands in for that folder
   msg init <name>               create a home, a git repository for planning docs, or
                                 set up one that was cloned
   msg set-remote <address>      set the remote of the home you are in, an SSH address
@@ -40,7 +46,8 @@ Usage
                                 and with the reason when the build is stopped; an item
                                 msg keeps no state for is listed by its task files
                                 with some boxes ticked and some not; the items that
-                                are built and wait to ship share the last line;
+                                are built and wait to ship share one line; an open
+                                improve run is the last line, and --json leaves it out;
                                 --all covers every project of every home; --quiet
                                 prints nothing when nothing is open, and always exits
                                 0; --json prints the open items as an array of what
@@ -63,7 +70,8 @@ Usage
                                 when no item has a step due; --json prints it as
                                 JSON, with absolute paths, with where the build
                                 stands under build, and with waits or shipped under
-                                ship
+                                ship; with no number, an open improve run is one more
+                                line, which --json leaves out, because it is no item
   msg done <NN> <step> [--root <dir>]
                                 check a step of item NN and record it: idea, design,
                                 validate, item, tasks or review, in that order; it
@@ -106,6 +114,17 @@ Usage
                                 branch holds what was built, here or on origin as
                                 last fetched; msg next and msg status see that by
                                 themselves, so it is needed only for the record
+  msg improve start [--root <dir>]
+                                open a run that improves the documents of that
+                                project: writes docs/improve.md, where each finding is
+                                a box to tick, and prints its path; it refuses while a
+                                run is open, and to give one up, delete that file
+  msg improve done [--root <dir>]
+                                close that run once each finding is ticked, or ends
+                                with (left: <reason>), and msg check passes; it
+                                commits, in the home, project.yml, the rule docs and
+                                each file a ticked finding names, and lists what else
+                                changed in the project and stays as it is
 
 Options for init
   --git-name <name>     the name the home commits with

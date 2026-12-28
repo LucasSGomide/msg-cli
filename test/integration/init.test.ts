@@ -277,6 +277,7 @@ describe('check and the build block', () => {
     expect(code).toBe(1);
     expect(out).toContain('  build.checks -> npm test');
     expect(out.some((line) => line.startsWith('  build.tset -> '))).toBe(true);
-    expect(err).toEqual([expect.stringMatching(/^error: .*tset/)]);
+    expect(out).toContainEqual(expect.stringMatching(/^ {2}problem {2}.*tset/));
+    expect(err).toEqual([expect.stringMatching(/^error: /)]);
   });
 });

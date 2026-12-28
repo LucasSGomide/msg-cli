@@ -8,6 +8,8 @@ import {
   taskStatus,
 } from '../../templates/scripts/roadmap-sync.mjs';
 import { homesDir, listHomes } from '../core/homes';
+import { improveLines } from '../core/improve';
+import type { Config } from '../core/item';
 import { inProject, unreadableDocs } from '../core/planning';
 import { listProjects, withProject } from '../core/projects';
 import { STATE_FILE } from '../core/state';
@@ -67,10 +69,15 @@ export function statusAll(): StatusResult {
  * What is open in a project, one line each, by item number. An item msg keeps a
  * state for is one line while a step of it is due. Any other item, written by
  * hand or before msg kept a state, is listed by its tasks that are half ticked.
- * The items that are built and wait to ship share the last line.
+ * The items that are built and wait to ship share one line, and an open improve run
+ * is the last.
  */
 export function openWork(folder: string): string[] {
   const cfg = loadConfig(folder);
+  return [...openItemLines(cfg), ...improveLines(cfg)];
+}
+
+function openItemLines(cfg: Config): string[] {
   try {
     const items = loadRoadmap(cfg, []);
     loadTasks(cfg, items, []);

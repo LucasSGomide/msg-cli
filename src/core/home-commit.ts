@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 
 import { git, Refusal } from './git';
 import { committerEnv, readCommittingHome, type Committer } from './homes';
@@ -51,17 +51,23 @@ export function commitInHome(
     throw new Refusal(`error: ${home} could not commit, nothing was recorded — git says: ${why}`);
   };
 
-  // git refuses a path that is not there and that it has never seen.
-  const known = paths
-    .map((path) => relative(home, resolve(home, path)))
-    .filter(
-      (path) =>
-        existsSync(join(home, path)) ||
-        git(home, ['ls-files', '--error-unmatch', '--', path], env).code === 0,
-    );
+  // git refuses a path that is not there and that it has never seen. One that was
+  // taken away with `git rm` is known to the last commit only, and is staged already.
+  const named = paths.map((path) => relative(home, resolve(home, path)));
+  const addable = named.filter(
+    (path) =>
+      existsSync(join(home, path)) ||
+      git(home, ['ls-files', '--error-unmatch', '--', path], env).code === 0,
+  );
+  const removed = named.filter(
+    (path) =>
+      !addable.includes(path) &&
+      git(home, ['cat-file', '-e', `HEAD:${path.split(sep).join('/')}`], env).code === 0,
+  );
+  const known = [...addable, ...removed];
   if (known.length === 0) return false;
 
-  must('add', '--all', '--', ...known);
+  if (addable.length > 0) must('add', '--all', '--', ...addable);
   try {
     // Each file by name: git commits a folder only when it holds a file it knows.
     const staged = must('diff', '--cached', '--name-only', '--no-renames', '-z', '--', ...known)

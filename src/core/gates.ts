@@ -117,7 +117,8 @@ export function designPage(cfg: Config, folder: string): GateFile {
   return { path, file: cfg.rel(path) };
 }
 
-const isFile = (path: string) => statSync(path, { throwIfNoEntry: false })?.isFile() === true;
+export const isFile = (path: string) =>
+  statSync(path, { throwIfNoEntry: false })?.isFile() === true;
 
 const FORBIDDEN_ELEMENT = /<(script|iframe|object|embed)(?![\w-])/gi;
 // A tag, with each value read as a browser reads it. A value in quotes is read
@@ -246,6 +247,13 @@ export function knownTo(cfg: Config): Known {
   return { rules, items: new Set(listItems(cfg).map((item) => item.number)) };
 }
 
+/** One problem for each rule a document cites and no standards doc defines. */
+export function undefinedRules(file: string, text: string, known: Known): string[] {
+  return citedIds(text)
+    .filter((id) => !known.rules.has(id))
+    .map((id) => `${file} cites ${id}, which no standards doc defines`);
+}
+
 /** The idea gate, and: the item names the rules it follows and the work, and points at what exists. */
 export function itemGate(item: ItemDoc, known: Known): string[] {
   const { file } = item;
@@ -255,9 +263,7 @@ export function itemGate(item: ItemDoc, known: Known): string[] {
   if (!rules) problems.push(`${file} has no text under ## Rules`);
   if (!hasText(item, 'Work')) problems.push(`${file} has no text under ## Work`);
 
-  for (const id of citedIds(item.text)) {
-    if (!known.rules.has(id)) problems.push(`${file} cites ${id}, which no standards doc defines`);
-  }
+  problems.push(...undefinedRules(file, item.text, known));
   if (rules && known.rules.size > 0 && citedIds(sectionOf(item, 'Rules')!.text).length === 0) {
     problems.push(`${file} names no rule under ## Rules: cite the ones it follows by id, as A-12`);
   }

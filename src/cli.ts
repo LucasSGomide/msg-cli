@@ -10,6 +10,7 @@ import { fix } from './commands/fix';
 import { guard } from './commands/guard';
 import { homes } from './commands/homes';
 import { hotfix } from './commands/hotfix';
+import { improve } from './commands/improve';
 import { init } from './commands/init';
 import { item } from './commands/item';
 import { link } from './commands/link';
@@ -100,7 +101,11 @@ export async function run(argv: string[]): Promise<ExitCode> {
           }),
         );
       case 'check':
-        return emit(withProject(resolveRoot(values.root), ({ folder }) => check(folder)));
+        return emit(
+          withProject(resolveRoot(values.root), ({ folder }) =>
+            check(folder, { json: values.json }),
+          ),
+        );
       case 'context':
         return emit(
           values.hook === undefined
@@ -125,6 +130,8 @@ export async function run(argv: string[]): Promise<ExitCode> {
         return emit(homes());
       case 'hotfix':
         return emit(hotfix(resolveRoot(values.root), positionals));
+      case 'improve':
+        return emit(improve(resolveRoot(values.root), positionals));
       case 'init':
         return emit(
           await init(positionals[0], {

@@ -11,6 +11,14 @@ export const STANDARD_DOCS: Record<Standard, string> = {
   design: 'docs/design.md',
 };
 
+/** The letter the ids of each doc start with. */
+export const RULE_LETTERS: Record<Standard, string> = {
+  naming: 'N',
+  architecture: 'A',
+  stack: 'S',
+  design: 'D',
+};
+
 export type Parts = 'api' | 'web' | 'both' | 'none';
 export type Database = 'neon' | 'dynamodb' | 'none';
 
@@ -29,8 +37,15 @@ const FLAGS = ['api', 'web', 'auth', 'neon', 'dynamodb', 'db'];
 const WHEN = /^\s*<!-- when: (.+?) -->\s*$/;
 const END = /^\s*<!-- end -->\s*$/;
 const PLACEHOLDER = /\{\{([\w-]+)\}\}/g;
-const RULE = /^- \*\*([NASD]-\d+)\*\* /gm;
+const RULE = /^- \*\*([NASD]-\d+)\*\* /;
 const CITED = /\b[NASD]-\d+\b/g;
+// A list item that opens with an id in bold, or with what was meant as one.
+const LIKE_A_RULE = /^(?:[-*+]|\d+[.)])\s+\*\*([A-Za-z]{1,2}-\d+)/;
+// The same with no hyphen. S3 is left out: it is far more often the service than a rule.
+const NO_HYPHEN = /^(?:[-*+]|\d+[.)])\s+\*\*(?!S3\*)(([NASD])[ _]?\d+)\*\*/;
+const ZERO_FIRST = /-0\d/;
+// Three backticks with more behind them on the line are code in a sentence, and open nothing.
+const FENCE = /^\s*(`{3,}(?!.*`)|~{3,})/;
 
 /** The flags a template's blocks are judged by: api, web, auth, neon, dynamodb, db. */
 export function flagsOf(choices: Choices): ReadonlySet<string> {
@@ -118,14 +133,69 @@ function fill(text: string, values: Readonly<Record<string, string>>, line: numb
   });
 }
 
-/** The ids of the rules a doc defines, in order: lines starting `- **A-12** `. */
+/** An id a doc starts a line with, and that line, counted from 1. */
+export interface Rule {
+  readonly id: string;
+  readonly line: number;
+}
+
+/** The lines of a text that are in no code block: an id in one defines nothing and cites nothing. */
+function outsideCode(text: string): { line: number; text: string }[] {
+  /** The fence that opened the block a line is in. One at least as long closes it. */
+  let open: string | undefined;
+  return text.split('\n').flatMap((written, index) => {
+    if (open !== undefined) {
+      const line = written.trim();
+      if (line.startsWith(open) && line === open[0]!.repeat(line.length)) open = undefined;
+      return [];
+    }
+    open = FENCE.exec(written)?.[1];
+    return open === undefined ? [{ line: index + 1, text: written }] : [];
+  });
+}
+
+/** The rules a doc defines, in order: lines starting `- **A-12** `. */
+export function rulesOf(text: string): Rule[] {
+  return outsideCode(text).flatMap(({ line, text: written }) => {
+    const id = RULE.exec(written)?.[1];
+    return id === undefined ? [] : [{ id, line }];
+  });
+}
+
+/** The ids of the rules a doc defines, in order. */
 export function ruleIds(text: string): string[] {
-  return [...text.matchAll(RULE)].map((match) => match[1]!);
+  return rulesOf(text).map(({ id }) => id);
+}
+
+/**
+ * The lines that start like a rule and are not written as one, each with the id it
+ * starts with. `letters` are the ones of the doc: only its own is looked for in an id
+ * with no hyphen, because `A4` or `D1` is most often the name of a thing.
+ */
+export function brokenRules(text: string, letters: string): Rule[] {
+  return outsideCode(text).flatMap(({ line, text: written }) => {
+    const like = LIKE_A_RULE.exec(written)?.[1];
+    if (like !== undefined) {
+      return RULE.test(written) && !ZERO_FIRST.test(like) ? [] : [{ id: like, line }];
+    }
+    const bare = NO_HYPHEN.exec(written);
+    return bare !== null && letters.includes(bare[2]!) ? [{ id: bare[1]!, line }] : [];
+  });
 }
 
 /** Every rule id a text names, definitions included, each once. */
 export function citedIds(text: string): string[] {
-  return [...new Set(text.match(CITED) ?? [])];
+  return [...new Set(outsideCode(text).flatMap(({ text: line }) => line.match(CITED) ?? []))];
+}
+
+/**
+ * A standards doc from its first topic or its first rule on, and nothing when it has
+ * neither. The lines above explain how a rule is cited, with an id that is an example.
+ */
+export function rulesPart(text: string): string {
+  const lines = text.split('\n');
+  const from = lines.findIndex((line) => line.startsWith('## ') || RULE.test(line));
+  return from === -1 ? '' : lines.slice(from).join('\n');
 }
 
 /** The four docs of an opinionated start, by name. */

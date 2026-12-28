@@ -29,6 +29,8 @@ changes, and it is never used again.
 
 **Standards first.** Read the four standards docs before you change anything:
 naming, architecture, stack and design. Cite a rule by its id, such as `A-12`.
+When two rules disagree, or one no longer matches the code, say so. The person
+starts `/msg:improve`, which settles it.
 
 **Branch first.** A build has its branch: msg creates it. For any other code
 edit, create a branch in the code repository first, such as `chore/new-linter`.
