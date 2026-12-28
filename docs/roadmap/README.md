@@ -62,3 +62,4 @@ _(none)_
 | [23](23-fix-and-hotfix/README.md) | Fix and hotfix | 5 | 22 | done |
 | [24](24-improve/README.md) | Improve a project's documents | 3 | 23 | done |
 | [25](25-readme-and-sample-run/README.md) | Describe the flow and prove it on a sample project | 5 | 24 | done |
+| [26](26-open-a-cheat-sheet-with-msg-guide/README.md) | Open a cheat sheet with msg guide | 2 | 25 | done |
