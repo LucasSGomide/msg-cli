@@ -23,7 +23,9 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 ## Ready
 
-_(none)_
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [27](27-design-on-the-projects-canvas/README.md) | Design on the project's one canvas | 2 | 26 | in-progress |
 
 ## Blocked
 
