@@ -12,7 +12,7 @@ check "claude plugin validate passes" claude plugin validate "$CHECKOUT/plugin"
 (cd "$SANDBOX" && msg init proofhome --yes >/dev/null)
 HOME_DIR="$MSG_HOMES/proofhome"
 REPO=$(proof_repo demo)
-(cd "$HOME_DIR" && msg add-repo "$REPO" --yes >/dev/null)
+(cd "$HOME_DIR" && msg link "$REPO" --yes >/dev/null)
 PROJECT="$HOME_DIR/demo"
 
 echo "a session in a registered repository"

@@ -31,7 +31,8 @@ you can read each session's event stream under its `out/` folder.
 
 ## The scripts
 
-| Script     | What it proves                                                                                                                                                                   |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `base.sh`  | The plugin loads; a session and a sub-agent are told their project; the branch guard refuses and lets through; a skill commits in the home; an unknown repository is left alone. |
-| `start.sh` | `msg new` writes a project with four standards docs; a session started in it is told where they are and reads a rule by its id; an empty start writes stubs.                     |
+| Script     | What it proves                                                                                                                                                                                                                                  |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base.sh`  | The plugin loads; a session and a sub-agent are told their project; the branch guard refuses and lets through; a skill commits in the home; an unknown repository is left alone.                                                                |
+| `start.sh` | `msg new` writes a project with four standards docs; a session started in it is told where they are and reads a rule by its id; an empty start writes stubs.                                                                                    |
+| `state.sh` | A session is told the open item and its step; it drives one step through `msg done`, which refuses first and then records and commits; the branch guard refuses on the target branch and lets a new session edit on a branch it did not create. |
