@@ -9,5 +9,5 @@ lines=$(msg status --quiet --root "$cwd" 2>/dev/null) || exit 0
 project=$(msg where --root "$cwd" 2>/dev/null) || exit 0
 
 # At the end of a session only stderr reaches the developer.
-printf 'msg: half done in %s\n%s\n' "${project##*/}" "$lines" >&2
+printf 'msg: open work in %s\n%s\n' "${project##*/}" "$lines" >&2
 exit 0

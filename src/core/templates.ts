@@ -30,6 +30,7 @@ const PLUGIN = join(ROOT, 'plugin');
 export const SKILLS_DIR = join(PLUGIN, 'skills');
 const PROJECT_DIR = join(TEMPLATES, 'project');
 const STANDARDS_DIR = join(TEMPLATES, 'standards');
+const ITEMS_DIR = join(TEMPLATES, 'items');
 export const HOOKS_DIR = join(PLUGIN, 'hooks');
 export const AGENTS_DIR = join(PLUGIN, 'agents');
 
@@ -45,4 +46,9 @@ export function readStandardTemplate(name: string): string {
 /** The standards doc of a project that writes its own rules. */
 export function readStandardStub(name: string): string {
   return readFileSync(join(STANDARDS_DIR, 'empty', `${name}.md`), 'utf8');
+}
+
+/** The template of a roadmap item msg writes whole, with every variant in it: `first-item`. */
+export function readItemTemplate(name: string): string {
+  return readFileSync(join(ITEMS_DIR, `${name}.md`), 'utf8');
 }

@@ -90,8 +90,10 @@ export function hasCommit(repository: string): boolean {
 
 /** The branch that is checked out, which may have no commit yet. */
 export function currentBranch(repository: string): string | undefined {
-  const { code, stdout } = git(repository, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
-  return code === 0 && stdout.trim() !== '' ? stdout.trim() : undefined;
+  // The full name: the short one is `heads/main` in a repository with a tag named main too.
+  const heads = 'refs/heads/';
+  const ref = git(repository, ['symbolic-ref', '--quiet', 'HEAD']).stdout.trim();
+  return ref.startsWith(heads) && ref.length > heads.length ? ref.slice(heads.length) : undefined;
 }
 
 export interface NewProject extends CommittingHome {
@@ -99,24 +101,33 @@ export interface NewProject extends CommittingHome {
   readonly repository: string;
 }
 
+/** What a start adds to a project folder once its files are written. */
+export interface Seeded {
+  /** The files it wrote, as the project folder names them. */
+  readonly created: readonly string[];
+  /** What to say about them once the folder is committed. */
+  readonly lines: readonly string[];
+}
+
 /**
  * Writes the project folder, records where the repository is, and commits the
  * folder alone. Each line is added to `out` as its step is done, so a commit
- * that fails still reports what was written before it.
+ * that fails still reports what was written before it. What `seed` writes into
+ * the folder goes into that same commit.
  */
 export function addProject(
   { home, identity, name, repository }: NewProject,
   content: ProjectContent,
   out: string[],
+  seed?: (folder: string) => Seeded,
 ): void {
   const folder = join(home, name);
   const { changes } = scaffold(folder, content);
+  out.push(`created project ${folder}`, ...changes.map((change) => `created ${change.path}`));
+  const seeded = seed?.(folder);
+  out.push(...(seeded?.created ?? []).map((path) => `created ${path}`));
   recordProject(home, name, repository);
-  out.push(
-    `created project ${folder}`,
-    ...changes.map((change) => `created ${change.path}`),
-    `recorded ${repository} in ${LOCAL_FILE}`,
-  );
+  out.push(`recorded ${repository} in ${LOCAL_FILE}`);
 
   const message = `chore: add project ${name}`;
   // Named, so that git never finds a repository around a home that is not one itself.
@@ -127,5 +138,5 @@ export function addProject(
   const place = /^[\w@%+=:,./-]+$/.test(repository)
     ? repository
     : `'${repository.replaceAll("'", "'\\''")}'`;
-  out.push(`committed ${message}`, `next: cd ${place} && msg status`);
+  out.push(`committed ${message}`, ...(seeded?.lines ?? []), `next: cd ${place} && msg status`);
 }

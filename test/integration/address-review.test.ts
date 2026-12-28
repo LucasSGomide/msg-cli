@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
@@ -7,7 +7,6 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,13 +19,9 @@ import { SKILLS_DIR } from '../../src/core/templates';
 let root: string;
 let repo: string;
 let calls: string;
-let session: string;
 
 const script = join(SKILLS_DIR, 'code-review', 'review.mjs');
 const SHOP = 'https://github.com/acme/shop';
-const HOOKS = join(import.meta.dirname, '../../plugin/hooks');
-const CLI = join(import.meta.dirname, '../../dist/cli.js');
-const FLAGS = '/tmp/claude-branch-guard';
 
 interface Stub {
   pulls: Array<{ number: number; head: string; baseRef: string }>;
@@ -42,7 +37,6 @@ beforeEach(() => {
   root = realpathSync(mkdtempSync(join(tmpdir(), 'msg-address-test-')));
   repo = join(root, 'work');
   calls = join(root, 'calls.log');
-  session = `address-test-${root.slice(-6)}`;
   for (const name of ['work', 'bin', 'out']) mkdirSync(join(root, name));
   const remote = join(root, 'acme/shop.git');
   mkdirSync(remote, { recursive: true });
@@ -55,11 +49,7 @@ beforeEach(() => {
   commit('first');
   git('push', '-q', 'origin', 'main');
 });
-afterEach(() => {
-  rmSync(root, { recursive: true, force: true });
-  for (const kind of ['repo', 'created', 'feedback'])
-    rmSync(join(FLAGS, `${session}.${kind}`), { force: true });
-});
+afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 function git(...args: string[]): string {
   const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' };
@@ -481,67 +471,5 @@ describe('reply', () => {
     expect(err).toContain('C2 has no sentence');
     expect(err).toContain('C9 is not in the list');
     expect(review(['reply', record], 'Hello').err).toContain('not an answer: Hello');
-  });
-});
-
-describe('the branch guard', () => {
-  let env: Record<string, string>;
-
-  beforeEach(() => {
-    const path = join(root, 'hook-bin');
-    mkdirSync(path);
-    for (const program of [
-      ...['bash', 'basename', 'cat', 'dirname', 'grep', 'mkdir', 'sed', 'tail', 'touch'],
-      ...['git', 'jq', 'node'],
-    ]) {
-      const found = execFileSync('bash', ['-c', `command -v ${program}`], { encoding: 'utf8' });
-      symlinkSync(program === 'node' ? process.execPath : found.trim(), join(path, program));
-    }
-    writeFileSync(join(path, 'msg'), `#!/usr/bin/env bash\nexec node '${CLI}' "$@"\n`);
-    chmodSync(join(path, 'msg'), 0o755);
-    env = {
-      PATH: path,
-      HOME: join(root, 'user'),
-      MSG_HOMES: join(root, 'homes'),
-      GIT_CONFIG_GLOBAL: join(root, 'gitconfig'),
-      GIT_CONFIG_NOSYSTEM: '1',
-      NPM_CONFIG_UPDATE_NOTIFIER: 'false',
-      NPM_CONFIG_OFFLINE: 'true',
-    };
-    const msg = (cwd: string, ...args: string[]) =>
-      execFileSync(process.execPath, [CLI, ...args, '-y'], { cwd, env, stdio: 'pipe' });
-    msg(root, 'init', 'home', '--git-name', 't', '--git-email', 't@localhost');
-    msg(join(root, 'homes/home'), 'link', repo);
-  });
-
-  const hook = (name: string, more: object) =>
-    spawnSync('bash', [join(HOOKS, name)], {
-      input: JSON.stringify({ session_id: session, cwd: repo, ...more }),
-      encoding: 'utf8',
-      env,
-    }).status;
-  const edit = () =>
-    hook('branch-guard-pre.sh', { tool_input: { file_path: join(repo, 'src/queue.js') } });
-  const ran = (command: string, stdout: string) =>
-    hook('branch-guard-post.sh', { tool_input: { command }, tool_response: { stdout } });
-
-  it('opens the branch of the pull request, and no other', () => {
-    onePull();
-    const { record } = start('5');
-    expect(edit()).toBe(2);
-    const out = ok(['checkout', record, '5']);
-    expect(edit()).toBe(2);
-    expect(ran(`node "${script}" checkout ${record} 5`, out)).toBe(0);
-    expect(edit()).toBe(0);
-    git('switch', '-q', 'main');
-    expect(edit()).toBe(2);
-  });
-
-  it('opens nothing when the checkout failed or another command printed the line', () => {
-    onePull();
-    expect(ran(`node ${script} checkout r 5`, 'error')).toBe(0);
-    expect(ran(`node ${script} checkout r 5`, 'Feedback branch: part-5\n')).toBe(0);
-    expect(ran('cat notes', 'Feedback branch: main\n')).toBe(0);
-    expect(edit()).toBe(2);
   });
 });

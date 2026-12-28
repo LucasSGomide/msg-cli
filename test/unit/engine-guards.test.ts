@@ -3,9 +3,26 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const ENGINE = new URL('../../templates/scripts/roadmap-sync.mjs', import.meta.url);
+
+// The engine reads no home and runs no git. The tests still keep both away from
+// whoever runs them, like every other test here.
+let sandbox: string;
+
+beforeEach(() => {
+  sandbox = mkdtempSync(join(tmpdir(), 'msg-engine-env-'));
+  vi.stubEnv('HOME', join(sandbox, 'user'));
+  vi.stubEnv('MSG_HOMES', join(sandbox, 'homes'));
+  vi.stubEnv('GIT_CONFIG_GLOBAL', join(sandbox, 'gitconfig'));
+  vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(sandbox, { recursive: true, force: true });
+});
 
 describe('the vendored engine', () => {
   it('imports nothing outside node builtins', () => {

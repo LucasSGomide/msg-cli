@@ -7,11 +7,15 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 ## Ready
 
-| # | Item | Est | Depends on | Status |
+| # | Item | Kind | Depends on | Status |
 |---|---|---|---|---|
-| [01](01-tiered/README.md) | Tiered | 8 | — | in-progress |
+| [01](01-tiered/README.md) | Tiered | feature | — | in-progress |
 
 ## Blocked
+
+_(none)_
+
+## Being planned
 
 _(none)_
 

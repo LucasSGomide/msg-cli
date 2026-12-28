@@ -1,8 +1,6 @@
 # 01 — Light slice
 
-**Roadmap:** [01](../../roadmap/01-tiered/README.md) · **Scope:** back-end · **Depends on:** —
-
-**Tier:** light — a data file with no decision left in it
+**Tier:** light · **Depends on:** —
 
 ## Acceptance criteria
 

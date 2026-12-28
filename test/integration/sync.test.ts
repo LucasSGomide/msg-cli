@@ -182,14 +182,33 @@ describe('msg sync', () => {
     expect(snapshot(repo)).toEqual(before);
   });
 
-  it("returns the engine's exit code and error line when the roadmap folder is missing", async () => {
-    rmSync(join(project, 'docs/roadmap'), { recursive: true });
+  it.each([
+    [
+      'the roadmap folder is missing',
+      () => rmSync(join(project, 'docs/roadmap'), { recursive: true }),
+      /^error: docs\/roadmap\/ .+\n$/,
+    ],
+    [
+      'an item has a status it does not know',
+      () => {
+        addItem();
+        const doc = join(project, 'docs/roadmap/01-first/README.md');
+        writeFileSync(doc, readFileSync(doc, 'utf8').replace('not-started', 'paused'));
+      },
+      /^error: 01-first: .+\n$/,
+    ],
+  ])('refuses with 1 and one error line when %s', async (_, arrange, line) => {
+    arrange();
+    const before = snapshot(project);
 
-    expect(await msg(repo, 'sync')).toEqual({
-      code: 2,
-      out: '',
-      err: 'error: docs/roadmap/ does not exist — create the folder or correct structure.roadmap in project.yml\n',
-    });
+    for (const args of [[], ['--check']]) {
+      expect(await msg(repo, 'sync', ...args)).toEqual({
+        code: 1,
+        out: '',
+        err: expect.stringMatching(line),
+      });
+    }
+    expect(snapshot(project)).toEqual(before);
   });
 
   it('refuses a repository no home records, and a --root that does not exist', async () => {

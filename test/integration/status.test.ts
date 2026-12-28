@@ -7,10 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from '../../src/cli';
 import { recordProject } from '../../src/core/projects';
+import { newState, writeState } from '../../src/core/state';
 
 const EMAIL = 'ada@work.example';
-const NOTHING = { code: 0, out: 'nothing half done in shop\n', err: '' };
+const NOW = '2026-12-27T12:00:00.000Z';
+const NOTHING = { code: 0, out: 'nothing open in shop\n', err: '' };
 const HALF = 'docs/tasks/01-first/01-half.md  3/5\n';
+const TITLE = 'Share a list by link';
+/** The item `msg item new` opens in a project that holds none. */
+const SLUG = '01-share-a-list-by-link';
+const OPEN = `01 — ${TITLE}  ·  idea  ·  /msg:idea 01\n`;
 
 let root: string;
 let home: string;
@@ -23,6 +29,7 @@ beforeEach(async () => {
   vi.stubEnv('MSG_HOMES', join(root, 'homes'));
   vi.stubEnv('GIT_CONFIG_GLOBAL', join(root, 'gitconfig'));
   vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+  vi.stubEnv('MSG_NOW', NOW);
 
   repo = join(root, 'code', 'shop');
   mkdirSync(join(repo, 'src'), { recursive: true });
@@ -72,12 +79,18 @@ function write(path: string, text: string): void {
   writeFileSync(file, text);
 }
 
+/** An item written by hand: msg keeps no state for it. */
 function addItem(slug: string, status = 'not-started'): void {
   const number = slug.slice(0, 2);
   write(
     `docs/roadmap/${slug}/README.md`,
-    `# ${number} — Item\n\n**Depends on:** — · **Estimate:** 3 · **Status:** ${status}\n`,
+    `# ${number} — Item\n\n**Depends on:** — · **Status:** ${status}\n`,
   );
+}
+
+/** Opens an item the way a session does, so that msg keeps its state. */
+async function openItem(title = TITLE): Promise<void> {
+  expect(await msg(repo, 'item', 'new', title)).toMatchObject({ code: 0, err: '' });
 }
 
 function boxes(ticked: number, open: number): string {
@@ -88,7 +101,7 @@ function addTask(path: string, ticked: number, open: number, above = ''): void {
   const number = path.slice(path.lastIndexOf('/') + 1).slice(0, 2);
   write(
     `docs/tasks/${path}`,
-    `# ${number} — Task\n\n**Scope:** back-end\n\n${above}## Acceptance criteria\n\n${boxes(ticked, open)}`,
+    `# ${number} — Task\n\n**Tier:** standard\n\n${above}## Acceptance criteria\n\n${boxes(ticked, open)}`,
   );
 }
 
@@ -98,7 +111,38 @@ function addHalfDoneTask(): void {
 }
 
 describe('msg status', () => {
-  it('lists a task file with some of its boxes ticked, with the count', async () => {
+  it('lists an open item with the step that is due and the command that does it', async () => {
+    await openItem();
+
+    expect(await msg(repo, 'status')).toEqual({ code: 0, out: OPEN, err: '' });
+  });
+
+  it('lists an open item once, whatever its tasks say', async () => {
+    await openItem();
+    addTask(`${SLUG}/01-half.md`, 3, 2);
+
+    expect((await msg(repo, 'status')).out).toBe(OPEN);
+  });
+
+  it('leaves out an item whose every step is recorded', async () => {
+    await openItem();
+    const done = { done: NOW };
+    writeState(join(project, 'docs/roadmap', SLUG), {
+      ...newState('01', 'feature', NOW),
+      steps: {
+        idea: done,
+        design: { ...done, none: 'it has no screen' },
+        item: done,
+        tasks: done,
+        review: { ...done, summary: 'no gap' },
+        build: done,
+      },
+    });
+
+    expect(await msg(repo, 'status')).toEqual(NOTHING);
+  });
+
+  it('lists an item msg keeps no state for by its half-ticked task, with the count', async () => {
     addHalfDoneTask();
 
     expect(await msg(repo, 'status')).toEqual({ code: 0, out: HALF, err: '' });
@@ -119,19 +163,19 @@ describe('msg status', () => {
     expect((await msg(repo, 'status')).out).toBe(HALF);
   });
 
-  it("lists a script's open steps after the task files of its folder", async () => {
+  it('lists the items by number, and nothing for a test-script.md', async () => {
     addHalfDoneTask();
     write('docs/tasks/01-first/test-script.md', boxes(1, 2));
-    addItem('02-second');
-    addTask('02-second/01-half.md', 1, 1);
-    write('docs/tasks/02-second/test-script.md', boxes(2, 0));
+    await openItem();
+    addItem('03-third');
+    addTask('03-third/01-half.md', 1, 1);
 
     expect((await msg(repo, 'status')).out).toBe(
-      `${HALF}docs/tasks/01-first/test-script.md  2 open\ndocs/tasks/02-second/01-half.md  1/2\n`,
+      `${HALF}02 — ${TITLE}  ·  idea  ·  /msg:idea 02\ndocs/tasks/03-third/01-half.md  1/2\n`,
     );
   });
 
-  it('names the project when nothing is half done, also with no tasks folder', async () => {
+  it('names the project when nothing is open, also with no tasks folder', async () => {
     expect(await msg(repo, 'status')).toEqual(NOTHING);
 
     rmSync(join(project, 'docs/tasks'), { recursive: true, force: true });
@@ -169,14 +213,28 @@ describe('msg status', () => {
     });
   });
 
-  it('says why it cannot read the docs, and still returns 0', async () => {
-    addItem('01-first', 'paused');
+  it.each([
+    [
+      'an item with a status the engine does not know',
+      () => addItem('01-first', 'paused'),
+      '01-first',
+    ],
+    [
+      'a state that is not JSON',
+      async () => {
+        await openItem();
+        write(`docs/roadmap/${SLUG}/state.json`, '{ "version":');
+      },
+      'state.json',
+    ],
+  ])('says in one line that it cannot read %s, and still returns 0', async (_, arrange, named) => {
+    await arrange();
 
-    expect(await msg(repo, 'status')).toEqual({
-      code: 0,
-      out: "cannot read the docs — 01-first: status 'paused' not one of not-started, in-progress, parked, done\n",
-      err: '',
-    });
+    const result = await msg(repo, 'status');
+
+    expect(result).toMatchObject({ code: 0, err: '' });
+    expect(result.out.split('\n')).toEqual([expect.stringContaining(named), '']);
+    expect(result.out).not.toMatch(/^error: /);
   });
 });
 
@@ -185,13 +243,14 @@ describe('msg status --quiet', () => {
 
   it('prints exactly the lines the plain command prints', async () => {
     addHalfDoneTask();
+    await openItem();
     const plain = await msg(repo, 'status');
 
-    expect(plain.out).toBe(HALF);
+    expect(plain.out).toBe(`${HALF}02 — ${TITLE}  ·  idea  ·  /msg:idea 02\n`);
     expect(await msg(repo, 'status', '--quiet')).toEqual(plain);
   });
 
-  it('prints nothing when nothing is half done', async () => {
+  it('prints nothing when nothing is open', async () => {
     expect(await msg(repo, 'status', '--quiet')).toEqual(SILENT);
   });
 
@@ -229,6 +288,51 @@ describe('msg status --quiet', () => {
   });
 });
 
+describe('msg status --json', () => {
+  const next = async (item: string) =>
+    JSON.parse((await msg(repo, 'next', item, '--json')).out) as unknown;
+
+  it('prints each open item as msg next --json prints it, in one array', async () => {
+    await openItem();
+    await openItem('Second');
+    addItem('03-third');
+    addTask('03-third/01-half.md', 1, 1);
+
+    const result = await msg(repo, 'status', '--json');
+
+    expect(result).toMatchObject({ code: 0, err: '' });
+    expect(JSON.parse(result.out)).toEqual([await next('01'), await next('02')]);
+  });
+
+  it('prints an empty array when nothing is open', async () => {
+    const result = await msg(repo, 'status', '--json');
+
+    expect(result).toMatchObject({ code: 0, err: '' });
+    expect(JSON.parse(result.out)).toEqual([]);
+  });
+
+  it('refuses with one error line when it cannot read the state of an item', async () => {
+    await openItem();
+    write(`docs/roadmap/${SLUG}/state.json`, '{ "version":');
+
+    expect(await msg(repo, 'status', '--json')).toEqual({
+      code: 1,
+      out: '',
+      err: expect.stringMatching(/^error: .*state\.json.*\n$/),
+    });
+  });
+
+  it.each(['--all', '--quiet'])('returns 2 with %s', async (flag) => {
+    await openItem();
+
+    expect(await msg(repo, 'status', '--json', flag)).toEqual({
+      code: 2,
+      out: '',
+      err: expect.stringMatching(/^error: .*\n$/),
+    });
+  });
+});
+
 describe('msg status --all', () => {
   async function addProject(name: string, homeName = 'work'): Promise<string> {
     const folder = join(root, 'code', name);
@@ -258,15 +362,15 @@ describe('msg status --all', () => {
 
   it('indents the lines of a project under its heading by two spaces', async () => {
     addHalfDoneTask();
-    write('docs/tasks/01-first/test-script.md', boxes(1, 2));
+    await openItem();
 
     expect((await msg(root, 'status', '--all')).out).toBe(
-      `work/shop\n  ${HALF}  docs/tasks/01-first/test-script.md  2 open\n`,
+      `work/shop\n  ${HALF}  02 — ${TITLE}  ·  idea  ·  /msg:idea 02\n`,
     );
   });
 
-  it('says so under a project with nothing half done', async () => {
-    expect((await msg(root, 'status', '--all')).out).toBe('work/shop\n  nothing half done\n');
+  it('says so under a project with nothing open', async () => {
+    expect((await msg(root, 'status', '--all')).out).toBe('work/shop\n  nothing open\n');
   });
 
   it('lists a project whose repository folder was deleted', async () => {
@@ -299,10 +403,15 @@ describe('msg status --all', () => {
     addItem('01-first', 'paused');
     await addProject('zoo');
 
-    expect(await msg(root, 'status', '--all')).toEqual({
-      code: 0,
-      out: "work/shop\n  cannot read the docs — 01-first: status 'paused' not one of not-started, in-progress, parked, done\nwork/zoo\n  nothing half done\n",
-      err: '',
-    });
+    const { code, out, err } = await msg(root, 'status', '--all');
+
+    expect({ code, err }).toEqual({ code: 0, err: '' });
+    expect(out.split('\n')).toEqual([
+      'work/shop',
+      expect.stringMatching(/^ {2}\S.*01-first/),
+      'work/zoo',
+      '  nothing open',
+      '',
+    ]);
   });
 });

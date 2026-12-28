@@ -1,0 +1,18 @@
+{
+  "code": 0,
+  "stdout": "  wrote   docs/roadmap/README.md\n  wrote   docs/tasks/README.md\n  wrote   docs/tasks/02-with-tasks/README.md\n",
+  "stderr": "",
+  "tree": {
+    "docs/roadmap/01-open-idea/README.md": "# 01 — Open idea\n\n**Kind:** feature · **Depends on:** — · **Status:** planning\n\n## Problem\n\nSomething is wrong today, and nothing is planned for it yet.\n",
+    "docs/roadmap/01-open-idea/state.json": "{\n  \"version\": 1,\n  \"item\": \"01\",\n  \"kind\": \"feature\",\n  \"opened\": \"2026-12-27T12:00:00.000Z\",\n  \"steps\": {}\n}\n",
+    "docs/roadmap/02-with-tasks/README.md": "# 02 — With tasks\n\n**Kind:** hotfix · **Depends on:** — · **Status:** planning\n\n## Problem\n\nThe tasks are written and nobody has reviewed them yet.\n",
+    "docs/roadmap/02-with-tasks/state.json": "{\n  \"version\": 1,\n  \"item\": \"02\",\n  \"kind\": \"hotfix\",\n  \"opened\": \"2026-12-27T12:00:00.000Z\",\n  \"steps\": {\n    \"idea\": { \"done\": \"2026-12-27T12:10:00.000Z\" },\n    \"design\": { \"done\": \"2026-12-27T12:10:00.000Z\", \"none\": \"the project has no web app\" },\n    \"item\": { \"done\": \"2026-12-27T12:20:00.000Z\" },\n    \"tasks\": { \"done\": \"2026-12-27T12:30:00.000Z\" }\n  }\n}\n",
+    "docs/roadmap/03-waits/README.md": "# 03 — Waits\n\n**Kind:** setup · **Depends on:** 01 · **Status:** not-started\n\n## Problem\n\nIt needs item 01, which is still being planned.\n",
+    "docs/roadmap/04-free/README.md": "# 04 — Free\n\n**Depends on:** — · **Status:** not-started\n\n## Problem\n\nIts header names no kind.\n",
+    "docs/roadmap/README.md": "# Roadmap\n\nCommitted work. One doc per item, numbered on creation — **the number is a\npermanent ID, never renumbered**. Ordering lives in this table only.\n\n**Next up: _nothing yet._**\n\n## Ready\n\n| # | Item | Kind | Depends on | Status |\n|---|---|---|---|---|\n| [04](04-free/README.md) | Free | feature | — | not-started |\n\n## Blocked\n\n| # | Item | Kind | Depends on | Status |\n|---|---|---|---|---|\n| [03](03-waits/README.md) | Waits | setup | 01 | not-started |\n\n## Being planned\n\n| # | Item | Kind | Depends on | Status |\n|---|---|---|---|---|\n| [01](01-open-idea/README.md) | Open idea | feature | — | planning |\n| [02](02-with-tasks/README.md) | With tasks | hotfix | — | planning |\n\n## Parked\n\n_(none)_\n\n## Done\n\n_(none)_\n",
+    "docs/tasks/02-with-tasks/01-store.md": "# 01 — Store the link\n\n**Tier:** light · **Depends on:** —\n\n## Context\n\nThe first task of the item.\n\n## Acceptance criteria\n\n- [ ] (FR1) Creating a link stores a token that cannot be guessed.\n- [ ] (FR1) (read) The token never appears in a log line.\n\n## References\n\n- The item: `../../roadmap/02-with-tasks/README.md`.\n",
+    "docs/tasks/02-with-tasks/02-tell.md": "# 02 — Tell how a link works\n\n**Tier:** heavy · **Depends on:** 01 · **Kind:** docs\n\n## Context\n\nThe second task of the item.\n\n## Acceptance criteria\n\n- [ ] (FR2) (read) The guide says what a link lets a reader do.\n\n## References\n\n- The item: `../../roadmap/02-with-tasks/README.md`.\n",
+    "docs/tasks/02-with-tasks/README.md": "# 02 — With tasks\n\nTasks for this item.\n\n| # | Task | Kind | Tier | Depends on | Criteria | Status |\n|---|---|---|---|---|---|---|\n| [01](01-store.md) | Store the link | code | light | — | 0/2 | not-started |\n| [02](02-tell.md) | Tell how a link works | docs | heavy | 01 | 0/1 | not-started |\n",
+    "docs/tasks/README.md": "# Task breakdowns\n\nA roadmap item being built gets a folder here: one file per task.\n\nA folder is history and stays for good. Items — are `done`.\n\n| # | Roadmap item | Tasks | Progress | Status |\n|---|---|---|---|---|\n| [02](02-with-tasks/) | With tasks | 2 | 0/2 | planning |\n"
+  }
+}

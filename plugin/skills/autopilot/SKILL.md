@@ -216,12 +216,11 @@ For each roadmap item in the brief's scope, in order:
 
    Set no name, email or author: the home's own git settings carry the identity.
    Never push.
-5. **Create the item's branch.** The home gets no branch. Use exactly
-   `git checkout -b <type>/<NN>-<slug>`, run in the code repository, with
-   nothing between `checkout` and `-b`: the branch guard blocks every code edit,
-   a sub-agent's included, until it has seen this session create a branch, and
-   that is the form it recognises. Branch from the previous item's branch, so
-   the items stack.
+5. **Create the item's branch.** The home gets no branch. Use
+   `git checkout -b <type>/<NN>-<slug>`, run in the code repository: the branch
+   guard blocks every code edit, a sub-agent's included, while the repository is
+   on its target branch. Branch from the previous item's branch, so the items
+   stack.
 6. **Break the item down.** Run `/msg:roadmap-task-breakdown` unattended, and
    tell it where checks that need a person go.
 7. **Spawn `msg:breakdown-reviewer` at `heavy`** with the project folder, the

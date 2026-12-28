@@ -10,6 +10,6 @@
     "docs/explorations/01-spike.md": "# 01 — A spike\n\n**Depends on:** — · **Estimate:** 3 · **Verdict:** viable, verified\n\n## Findings\n\n- It works.\n",
     "docs/explorations/02-bigger.md": "# 02 — A bigger spike\n\n**Depends on:** 01 · **Estimate:** 8 · **Verdict:** blocked\n\n## Findings\n\n- Not yet.\n",
     "docs/explorations/README.md": "# Explorations\n\nIdeas being researched rather than committed to.\n\n| # | Idea | Est | Depends on | Verdict |\n|---|---|---|---|---|\n",
-    "docs/roadmap/README.md": "# Roadmap\n\nCommitted work. One doc per item, numbered on creation — **the number is a\npermanent ID, never renumbered**. Ordering lives in this table only.\n\n**Next up: _nothing yet._**\n\n## Ready\n\n_(none)_\n\n## Blocked\n\n_(none)_\n\n## Parked\n\n_(none)_\n\n## Done\n\n_(none)_\n"
+    "docs/roadmap/README.md": "# Roadmap\n\nCommitted work. One doc per item, numbered on creation — **the number is a\npermanent ID, never renumbered**. Ordering lives in this table only.\n\n**Next up: _nothing yet._**\n\n## Ready\n\n_(none)_\n\n## Blocked\n\n_(none)_\n\n## Being planned\n\n_(none)_\n\n## Parked\n\n_(none)_\n\n## Done\n\n_(none)_\n"
   }
 }

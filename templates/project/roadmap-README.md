@@ -5,19 +5,19 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 
 **Rules**
 
-- Every table below is generated from the docs' metadata headers (`Depends on` /
-  `Status` / `Estimate`). **Edit the doc, not the table.**
-- Sections: **Ready** (every dependency `done`, not yet finished) first, then
-  **Blocked**, each by estimate desc, ties by number asc. Then **Parked**.
-  **Done** last, sorted by number asc.
+- Every table below is generated from the docs' metadata headers (`Kind` /
+  `Depends on` / `Status`). **Edit the doc, not the table.**
+- Sections: **Ready** (every dependency `done`, not yet finished), **Blocked**,
+  **Being planned**, **Parked** and **Done**, each sorted by number.
+- **Being planned** lists the items still going through the planning steps. One
+  blocks what depends on it, like any item that is not `done`.
+- `Kind` is `feature`, `hotfix` or `setup`. A header with none is a `feature`.
 - `Depends on` is roadmap numbers only. `—` means nothing blocks it.
-- Status: `not-started` · `in-progress` · `parked` · `done`. Derived from the
-  item's task checkboxes whenever a breakdown is open.
-- `Landed:` / `Merged:` — added to the header when the branch ships (`but land`
-  or a `git merge`). It is the only thing that retires the item's task breakdown;
-  `done` alone does not.
+- Status: `planning` · `not-started` · `in-progress` · `parked` · `done`. `msg`
+  moves an item out of `planning`. From there the status is derived from the
+  checkboxes of the item's tasks. `parked` is written by hand and stays.
 - The prose above the table is hand-written and says **why** the next item is
-  next. The table sorts by estimate; that sort is not a priority.
+  next. The table sorts by number; that order is not a priority.
 
 **Next up: _nothing yet._**
 
@@ -26,6 +26,10 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 _(none)_
 
 ## Blocked
+
+_(none)_
+
+## Being planned
 
 _(none)_
 

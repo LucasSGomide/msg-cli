@@ -4,13 +4,18 @@ import { parseArgs } from 'node:util';
 
 import { check } from './commands/check';
 import { context, hookContext } from './commands/context';
+import { done } from './commands/done';
+import { guard } from './commands/guard';
 import { homes } from './commands/homes';
 import { init } from './commands/init';
+import { item } from './commands/item';
 import { link } from './commands/link';
 import { newProject } from './commands/new';
+import { next } from './commands/next';
 import { setRemote } from './commands/set-remote';
 import { status, statusAll } from './commands/status';
 import { sync } from './commands/sync';
+import { task } from './commands/task';
 import { where } from './commands/where';
 import { UsageError } from './core/errors';
 import { withProject } from './core/projects';
@@ -42,6 +47,15 @@ const OPTIONS = {
   check: { type: 'boolean' },
   short: { type: 'boolean' },
   hook: { type: 'string' },
+  kind: { type: 'string' },
+  tier: { type: 'string' },
+  'depends-on': { type: 'string' },
+  json: { type: 'boolean' },
+  none: { type: 'string' },
+  artifact: { type: 'string' },
+  by: { type: 'string' },
+  unattended: { type: 'boolean' },
+  summary: { type: 'string' },
 } as const;
 
 /** What `msg new` is told about a project. `msg link` reads it from the repository. */
@@ -75,6 +89,18 @@ export async function run(argv: string[]): Promise<ExitCode> {
             ? context(resolveRoot(values.root), { short: values.short })
             : hookContext(resolveRoot(values.root), values.hook),
         );
+      case 'done':
+        return emit(
+          done(resolveRoot(values.root), positionals, {
+            none: values.none,
+            artifact: values.artifact,
+            by: values.by,
+            unattended: values.unattended,
+            summary: values.summary,
+          }),
+        );
+      case 'guard':
+        return emit(guard(resolveRoot(values.root), positionals));
       case 'homes':
         return emit(homes());
       case 'init':
@@ -85,6 +111,13 @@ export async function run(argv: string[]): Promise<ExitCode> {
             sshHost: values['ssh-host'],
             remote: values.remote,
             yes: values.yes,
+          }),
+        );
+      case 'item':
+        return emit(
+          item(resolveRoot(values.root), positionals, {
+            kind: values.kind,
+            dependsOn: values['depends-on'],
           }),
         );
       case 'link': {
@@ -121,15 +154,30 @@ export async function run(argv: string[]): Promise<ExitCode> {
             yes: values.yes,
           }),
         );
+      case 'next':
+        return emit(next(resolveRoot(values.root), positionals, { json: values.json }));
       case 'set-remote':
         return emit(setRemote(positionals[0]));
-      case 'status':
-        if (values.quiet && values.all) throw new UsageError('--quiet cannot be used with --all');
+      case 'status': {
+        // Each says how to print, so no two go together.
+        const [one, other] = (['quiet', 'json', 'all'] as const).filter((flag) => values[flag]);
+        if (other !== undefined) throw new UsageError(`--${one} cannot be used with --${other}`);
         return emit(
-          values.all ? statusAll() : status(resolveRoot(values.root), { quiet: values.quiet }),
+          values.all
+            ? statusAll()
+            : status(resolveRoot(values.root), { quiet: values.quiet, json: values.json }),
         );
+      }
       case 'sync':
         return emit(sync(resolveRoot(values.root), values.check === true));
+      case 'task':
+        return emit(
+          task(resolveRoot(values.root), positionals, {
+            tier: values.tier,
+            kind: values.kind,
+            dependsOn: values['depends-on'],
+          }),
+        );
       case 'where':
         return emit(where(resolveRoot(values.root)));
       default:

@@ -42,7 +42,9 @@ function describeProjects(dir: string): string[] {
     '  projects',
     ...projects.map((name) => {
       const path = local?.projects?.[name]?.path;
-      if (typeof path !== 'string') return `    ${name}  not registered on this machine`;
+      if (typeof path !== 'string') {
+        return `    ${name}  not registered on this machine — attach it with msg link <path>`;
+      }
       return `    ${name}  ${path}${existsSync(path) ? '' : '  missing'}`;
     }),
   ];

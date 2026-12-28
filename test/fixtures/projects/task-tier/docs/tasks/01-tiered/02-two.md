@@ -1,8 +1,6 @@
 # 02 — Heavy slice
 
-**Roadmap:** [01](../../roadmap/01-tiered/README.md) · **Scope:** front-end · **Depends on:** 01
-
-**Tier:** heavy — sets the pattern every later screen copies
+**Tier:** heavy · **Depends on:** 01 · **Kind:** docs
 
 ## Acceptance criteria
 

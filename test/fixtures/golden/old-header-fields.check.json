@@ -1,0 +1,19 @@
+{
+  "code": 1,
+  "stdout": "  stale   docs/roadmap/README.md\n  stale   docs/tasks/README.md\n  stale   docs/tasks/01-shipped/README.md\n  stale   docs/tasks/02-merged-early/README.md\n",
+  "stderr": "\n4 file(s) stale, 0 problem(s). Run `msg sync`.\n",
+  "tree": {
+    "docs/roadmap/01-shipped/README.md": "# 01 — Shipped\n\n**Depends on:** — · **Estimate:** soon · **Status:** done · **Landed:** 2026-08-30\n\n## Context\n\n- Written when a header carried an estimate and the day the branch landed.\n",
+    "docs/roadmap/01-shipped/openapi.json": "{\n  \"openapi\": \"3.1.0\",\n  \"info\": { \"title\": \"Finished\", \"version\": \"1.0.0\" },\n  \"paths\": {}\n}\n",
+    "docs/roadmap/01-shipped/sequence-diagrams.md": "# Sequence diagrams\n\n```\nclient -> server: do the thing\nserver -> client: done\n```\n",
+    "docs/roadmap/01-shipped/test-script.md": "# Test script\n\n1. Open the thing.\n2. Confirm it works.\n",
+    "docs/roadmap/01-shipped/wireframes/one.md": "# Wireframe — one\n\nHand-drawn screen the engine never reads.\n",
+    "docs/roadmap/02-merged-early/README.md": "# 02 — Merged early\n\n**Depends on:** — · **Estimate:** 5 · **Status:** in-progress · **Merged:** pr-42\n\n## Context\n\n- Marked merged with a criterion still open.\n",
+    "docs/roadmap/README.md": "# Roadmap\n\nCommitted work. One doc per item, numbered on creation — **the number is a\npermanent ID, never renumbered**. Ordering lives in this table only.\n\n**Next up: _nothing yet._**\n\n## Ready\n\n_(none)_\n\n## Blocked\n\n_(none)_\n\n## Parked\n\n_(none)_\n\n## Done\n\n_(none)_\n",
+    "docs/tasks/01-shipped/01-only.md": "# 01 — Only slice\n\n**Roadmap:** [01](../../roadmap/01-shipped/README.md) · **Scope:** back-end · **Depends on:** —\n\n**Tier:** heavy — written when the tier sat on its own line, below the header\n\n## Acceptance criteria\n\n- [x] criterion 1 (unit)\n- [x] criterion 2 (unit)\n",
+    "docs/tasks/01-shipped/README.md": "# 01 — Shipped\n\nTasks for this item.\n\n| # | Task | Scope | Depends on | Criteria | Status |\n|---|---|---|---|---|---|\n| [01](01-only.md) | Only slice | back-end | — | 2/2 | done |\n",
+    "docs/tasks/02-merged-early/01-only.md": "# 01 — Only slice\n\n**Roadmap:** [02](../../roadmap/02-merged-early/README.md) · **Scope:** back-end · **Depends on:** —\n\n## Acceptance criteria\n\n- [x] criterion 1 (unit)\n- [ ] criterion 2 (unit)\n",
+    "docs/tasks/02-merged-early/README.md": "# 02 — Merged early\n\nTasks for this item.\n\n| # | Task | Scope | Depends on | Criteria | Status |\n|---|---|---|---|---|---|\n",
+    "docs/tasks/README.md": "# Task breakdowns\n\nA roadmap item being implemented gets a folder here: one file per shippable\nslice, each with acceptance criteria that double as its tests.\n\nA folder lives only while the item is open. Items — are `done`.\n\n_No breakdown is open. Create one with `/msg:tasks NN`._\n"
+  }
+}

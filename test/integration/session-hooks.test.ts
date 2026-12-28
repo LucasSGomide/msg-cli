@@ -70,6 +70,7 @@ const silent = { status: 0, stdout: '', stderr: '' };
 
 beforeAll(() => {
   root = realpathSync(mkdtempSync(join(tmpdir(), 'msg-session-hooks-')));
+  mkdirSync(join(root, 'tmp'));
   searchPath('all', ['bash', 'git', 'node', 'jq', 'msg']);
   searchPath('no-msg', ['bash', 'git', 'node', 'jq']);
   searchPath('no-jq', ['bash', 'git', 'node', 'msg']);
@@ -83,6 +84,7 @@ beforeAll(() => {
     MSG_HOMES: join(root, 'homes'),
     GIT_CONFIG_GLOBAL: join(root, 'gitconfig'),
     GIT_CONFIG_NOSYSTEM: '1',
+    TMPDIR: join(root, 'tmp'),
     NPM_CONFIG_UPDATE_NOTIFIER: 'false',
     NPM_CONFIG_OFFLINE: 'true',
   };
@@ -147,18 +149,25 @@ describe('session-end.sh', () => {
     );
     writeFileSync(
       join(docs, 'tasks', '01-first', '01-half.md'),
-      '# 01 — Task\n\n## Acceptance criteria\n\n- [x] one\n- [ ] two\n',
+      '# 01 — Task\n\n**Tier:** standard\n\n## Acceptance criteria\n\n- [x] one\n- [ ] two\n',
     );
   });
 
-  it('writes the project and what is half done to stderr', () => {
+  it('names the project on stderr, then lists what msg status --quiet prints', () => {
     const lines = msg(half, 'status', '--quiet');
+    expect(lines).toMatch(/01-half\.md +1\/2\n$/);
 
-    expect(lines).toContain('01-half.md');
-    expect(run(half)).toEqual({ ...silent, stderr: `msg: half done in half\n${lines}` });
+    const { stderr, ...rest } = run(half);
+
+    expect(rest).toEqual({ status: 0, stdout: '' });
+    const [first, ...listed] = stderr.split('\n');
+    expect(first).toMatch(/^msg: .* half$/);
+    expect(listed.join('\n')).toBe(lines);
   });
 
-  it('says nothing when nothing is half done', () => {
+  it('says nothing when msg status --quiet prints nothing', () => {
+    expect(msg(shop, 'status', '--quiet')).toBe('');
+
     expect(run(shop)).toEqual(silent);
   });
 

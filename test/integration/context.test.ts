@@ -171,28 +171,69 @@ describe('msg context', () => {
     expect(out).toContain(`- Roadmap items: ${project}/plan/items\n`);
   });
 
-  it('lists the commands after the paths', async () => {
-    const { out } = await msg(repo, 'context');
+  it('names each command that works on the project, after the paths', async () => {
+    const { out } = await msg(repo, 'context', '--short');
 
-    expect(out.slice(out.indexOf('## Where things are'))).toContain(
-      [
-        '## Commands',
-        '',
-        '- `msg sync`: recompute the tables and statuses of the project',
-        '- `msg sync --check`: report what is stale, writing nothing',
-        '- `msg status`: list what is half done',
-        '- `msg where`: print the project folder',
-        '',
-      ].join('\n'),
-    );
+    const commands = out.slice(out.indexOf('\n## Commands\n'));
+    expect(out.indexOf('## Where things are')).toBeLessThan(out.indexOf('\n## Commands\n'));
+    for (const command of ['next', 'done', 'status', 'item new', 'task new', 'sync', 'where']) {
+      expect(commands, command).toMatch(new RegExp(`^- \`msg ${command}\\b`, 'm'));
+    }
   });
 
   it('ends with the planning rules, after the commands, unless --short is given', async () => {
     const full = await msg(repo, 'context');
     const short = await msg(repo, 'context', '--short');
 
-    expect(short.out.endsWith('- `msg where`: print the project folder\n')).toBe(true);
+    expect(short.out.trimEnd().split('\n').at(-1)).toMatch(/^- `msg /);
     expect(full.out).toBe(`${short.out}\n${readProjectTemplate('session-context.md')}`);
+  });
+
+  it('lists each open item between the paths and the commands, with its step and what to run', async () => {
+    await msg(repo, 'item', 'new', 'Share a list by link');
+    await msg(repo, 'item', 'new', 'Store the link');
+
+    const { out } = await msg(repo, 'context');
+
+    expect(out.slice(out.indexOf('## Where things are'))).toContain(
+      [
+        '',
+        '## Open work',
+        '',
+        '- 01 — Share a list by link: the step idea is due. Run /msg:idea 01.',
+        '- 02 — Store the link: the step idea is due. Run /msg:idea 02.',
+        '',
+        '## Commands',
+      ].join('\n'),
+    );
+  });
+
+  it('has no section about open work when no item is open, and none in the short form', async () => {
+    expect((await msg(repo, 'context')).out).not.toContain('## Open work');
+
+    await msg(repo, 'item', 'new', 'Share a list by link');
+
+    expect((await msg(repo, 'context')).out).toContain('## Open work');
+    expect((await msg(repo, 'context', '--short')).out).not.toContain('## Open work');
+  });
+
+  it('says that it cannot read the state of an item, and prints everything else', async () => {
+    const before = await msg(repo, 'context');
+    await msg(repo, 'item', 'new', 'Share a list by link');
+    writeFileSync(join(project, 'docs/roadmap/01-share-a-list-by-link/state.json'), '{');
+
+    const result = await msg(repo, 'context');
+
+    expect(result).toMatchObject({ code: 0, err: '' });
+    const [above, below] = before.out.split('## Commands');
+    expect(result.out.startsWith(above!)).toBe(true);
+    expect(result.out.endsWith(`## Commands${below}`)).toBe(true);
+    const between = result.out.slice(above!.length, -`## Commands${below}`.length);
+    expect(between.trimEnd().split('\n')).toEqual([
+      '## Open work',
+      '',
+      expect.stringMatching(/^- .*state\.json/),
+    ]);
   });
 
   it('stays under 10,000 characters', async () => {

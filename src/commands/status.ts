@@ -1,18 +1,24 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
 import {
-  checkboxState,
-  DocError,
   loadConfig,
   loadRoadmap,
   loadTasks,
-  readText,
-  splitLines,
   taskStatus,
 } from '../../templates/scripts/roadmap-sync.mjs';
 import { homesDir, listHomes } from '../core/homes';
+import { inProject, unreadableDocs } from '../core/planning';
 import { listProjects, withProject } from '../core/projects';
+import { STATE_FILE } from '../core/state';
+import { openItems, openLine } from '../core/workflow';
+
+export interface StatusFlags {
+  /** Print nothing when nothing is open, and never fail: a hook asks this way. */
+  readonly quiet?: boolean;
+  /** Print the open items as JSON, each as `msg next --json` prints it. */
+  readonly json?: boolean;
+}
 
 export interface StatusResult {
   readonly code: number;
@@ -20,10 +26,21 @@ export interface StatusResult {
   readonly err: string[];
 }
 
-export function status(root: string, { quiet = false } = {}): StatusResult {
-  const result = withProject(root, ({ name, folder }) => {
-    const lines = halfDone(folder);
-    const out = lines.length || quiet ? lines : [`nothing half done in ${name}`];
+export function status(
+  root: string,
+  { quiet = false, json = false }: StatusFlags = {},
+): StatusResult {
+  if (json) {
+    return inProject(root, (_, cfg) => ({
+      code: 0,
+      out: JSON.stringify(openItems(cfg), null, 2).split('\n'),
+      err: [],
+    }));
+  }
+
+  const result: StatusResult = withProject(root, ({ name, folder }) => {
+    const lines = openWork(folder);
+    const out = lines.length || quiet ? lines : [`nothing open in ${name}`];
     return { code: 0, out, err: [] };
   });
   // A refusal is the only result with another code.
@@ -33,8 +50,8 @@ export function status(root: string, { quiet = false } = {}): StatusResult {
 export function statusAll(): StatusResult {
   const out = listHomes().flatMap((home) =>
     listProjects(home).flatMap((name) => {
-      const lines = halfDone(join(home, name));
-      const body = lines.length ? lines : ['nothing half done'];
+      const lines = openWork(join(home, name));
+      const body = lines.length ? lines : ['nothing open'];
       return [`${basename(home)}/${name}`, ...body.map((line) => `  ${line}`)];
     }),
   );
@@ -46,38 +63,32 @@ export function statusAll(): StatusResult {
   return { code: 0, out, err: [] };
 }
 
-export function halfDone(folder: string): string[] {
+/**
+ * What is open in a project, one line each, by item number. An item msg keeps a
+ * state for is one line while a step of it is due. Any other item, written by
+ * hand or before msg kept a state, is listed by its tasks that are half ticked.
+ */
+export function openWork(folder: string): string[] {
   const cfg = loadConfig(folder);
   try {
     const items = loadRoadmap(cfg, []);
     loadTasks(cfg, items, []);
-    const tasks = [...items.values()].flatMap((item) => item.tasks);
+    const open = new Map(openItems(cfg).map((next) => [next.doc, next]));
 
-    return numberedFolders(cfg.tasks).flatMap((tasksFolder) => {
-      const lines = tasks
-        .filter((task) => dirname(task.path) === tasksFolder && taskStatus(task) === 'in-progress')
-        .map((task) => `${cfg.rel(task.path)}  ${task.ticked}/${task.total}`);
-
-      const script = join(tasksFolder, 'test-script.md');
-      const open = existsSync(script) ? openSteps(script) : 0;
-      if (open > 0) lines.push(`${cfg.rel(script)}  ${open} open`);
-      return lines;
-    });
+    return [...items.values()]
+      .sort((a, b) => a.number - b.number)
+      .flatMap((item) => {
+        if (existsSync(join(dirname(item.path), STATE_FILE))) {
+          const next = open.get(item.path);
+          return next === undefined ? [] : [openLine(next)];
+        }
+        return item.tasks
+          .filter((task) => taskStatus(task) === 'in-progress')
+          .map((task) => `${cfg.rel(task.path)}  ${task.ticked}/${task.total}`);
+      });
   } catch (error) {
-    if (error instanceof DocError) return [`cannot read the docs — ${error.message}`];
-    throw error;
+    const why = unreadableDocs(error);
+    if (why === undefined) throw error;
+    return [`cannot read the docs — ${why}`];
   }
-}
-
-function numberedFolders(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && /^\d+-/.test(entry.name))
-    .map((entry) => entry.name)
-    .sort()
-    .map((name) => join(dir, name));
-}
-
-function openSteps(path: string): number {
-  return splitLines(readText(path)).filter((line) => checkboxState(line) === ' ').length;
 }

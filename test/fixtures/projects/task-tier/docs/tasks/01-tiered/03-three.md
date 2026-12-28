@@ -1,6 +1,6 @@
 # 03 — Slice with no tier
 
-**Roadmap:** [01](../../roadmap/01-tiered/README.md) · **Scope:** back-end · **Depends on:** 01
+**Depends on:** 01 · **Kind:** fix
 
 ## Acceptance criteria
 

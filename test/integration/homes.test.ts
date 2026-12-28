@@ -108,18 +108,21 @@ describe('msg homes', () => {
 
     const { lines } = await msgHomes();
 
+    /** A project with no path on this machine, beside the command that gives it one. */
+    const unattached = (name: string) =>
+      expect.stringMatching(new RegExp(`^    ${name}  .*msg link <path>$`));
     expect(lines.filter((line) => /^\S|^ {2}projects|^ {4}/.test(line))).toEqual([
       'a',
       '  projects',
       `    api  ${gone}  missing`,
-      '    cli  not registered on this machine',
+      unattached('cli'),
       `    web  ${here}`,
       'b',
       '  projects',
-      '    web  not registered on this machine',
+      unattached('web'),
       'c',
       '  projects',
-      '    web  not registered on this machine',
+      unattached('web'),
       'd',
       '  projects  none',
     ]);

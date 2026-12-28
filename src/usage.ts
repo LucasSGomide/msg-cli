@@ -19,22 +19,45 @@ Usage
   msg context [--short] [--root <dir>]
                                 print, as Markdown, the name of that project, where it,
                                 its home and its repository are, where each planning
-                                doc is, and the commands that work on it; it ends with
-                                the planning rules, which --short leaves out
+                                doc is, each open item with the step that is due, and
+                                the commands that work on it; it ends with the planning
+                                rules; --short leaves out the open items and the rules
   msg context --hook <event> [--root <dir>]
                                 print what a Claude Code hook hands on: that text as
                                 one line of JSON, for the event SessionStart, or
                                 SubagentStart, which gets the short form
+  msg guard [--root <dir>] <file>...
+                                exit 1 when a file is code and that project's
+                                repository is on its target branch; a hook asks it
   msg sync [--check] [--root <dir>]
                                 recompute the tables and statuses of that project;
                                 --check only reports what is stale, writing nothing
-  msg status [--quiet] [--all] [--root <dir>]
-                                list what is half done in that project: each task file
-                                with some boxes ticked and some not, and each
-                                test-script.md with open steps; --all covers every
-                                project of every home; --quiet prints only the lines
-                                of what is half done, nothing otherwise, and always
-                                exits 0
+  msg status [--quiet | --json | --all] [--root <dir>]
+                                list what is open in that project: each item with a
+                                step still due, with that step and the command that
+                                does it; an item msg keeps no state for is listed by
+                                its task files with some boxes ticked and some not;
+                                --all covers every project of every home; --quiet
+                                prints nothing when nothing is open, and always exits
+                                0; --json prints the open items as an array of what
+                                msg next --json prints
+  msg item new "<title>" [--root <dir>]
+                                open a roadmap item of that project, with the next
+                                number: its document with empty sections, and its
+                                state; the item is committed in the home
+  msg task new <NN> "<title>" [--root <dir>]
+                                add a task file to item NN, for the session to fill
+                                in, once the step item is recorded; commits nothing
+  msg next [NN] [--json] [--root <dir>]
+                                print the step that is due for item NN and the command
+                                that does it; with no number, for the one open item,
+                                or one line for each when several are open; --json
+                                prints it as JSON, with absolute paths
+  msg done <NN> <step> [--root <dir>]
+                                check a step of item NN and record it: idea, design,
+                                validate, item, tasks or review, in that order; it
+                                lists the problems of a step that is not ready, else
+                                commits the item in the home
 
 Options for init
   --git-name <name>     the name the home commits with
@@ -59,8 +82,10 @@ Options for new
   --name <name>         the name of the project
                         (defaults to the name of the folder)
   --start <opinionated|empty>
-                        opinionated starts on msg's standards; empty starts on
-                        four empty standards docs (defaults to opinionated)
+                        opinionated starts on msg's standards, and opens item
+                        01, which builds the repository to them; empty starts
+                        on four empty standards docs and no item
+                        (defaults to opinionated)
   --parts <api|web|both>
                         what the project is (defaults to both)
   --auth, --no-auth     whether it has sign-in (defaults to --auth)
@@ -71,6 +96,27 @@ Options for new
   --stages <a,b>        the stages of an opinionated start
                         (defaults to dev,production)
   -y, --yes             ask nothing and take the defaults
+
+Options for item new
+  --kind <feature|hotfix|setup>
+                        what the item is (defaults to feature)
+  --depends-on <NN,NN>  the items it waits for
+
+Options for task new
+  --tier <light|standard|heavy>
+                        how much model the task needs (defaults to standard)
+  --kind <code|docs|fix>
+                        what the task is (defaults to code)
+  --depends-on <MM,MM>  the tasks of the same item it waits for
+
+Options for done
+  --none "<reason>"     design: the item has no screen, and why; without it the
+                        design is the design.html of the item's folder
+  --artifact <url>      design: where that page is published
+  --by "<name>"         validate: who validated the design
+                        (defaults to the name the home commits with)
+  --unattended          validate: nobody did, the run had nobody watching
+  --summary "<text>"    review: what the review found, which review requires
 
   -h, --help      show this
   -v, --version   print the version

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, realpathSync, statSync } from 'node
 import { basename, dirname, join, resolve } from 'node:path';
 
 import { UsageError } from '../core/errors';
+import { openFirstItem } from '../core/first-item';
 import { mustGit, Refusal } from '../core/git';
 import { committerEnv, findCurrentHome, isHome, type Committer } from '../core/homes';
 import { renderManifest, type ProjectRecord } from '../core/manifest';
@@ -95,10 +96,12 @@ export async function newProject(path: string | undefined, flags: NewFlags): Pro
     const target = (place.state === 'repository' && currentBranch(place.path)) || 'main';
     const manifest = renderManifest({ version: readVersion(), target, project });
     const { region, stages } = project;
-    const standards =
+    // Only an opinionated start has a region and stages, and msg's standards to build on.
+    const choices =
       region !== undefined && stages !== undefined
-        ? renderStandards({ ...project, app: name, region, stages })
-        : stubStandards();
+        ? { ...project, app: name, region, stages }
+        : undefined;
+    const standards = choices === undefined ? stubStandards() : renderStandards(choices);
 
     const repository = startRepository(place, `chore: start ${name}`, identity, out);
     out.push(
@@ -110,7 +113,13 @@ export async function newProject(path: string | undefined, flags: NewFlags): Pro
       ...(region === undefined ? [] : [`region ${region}`]),
       ...(stages === undefined ? [] : [`stages ${stages.join(', ')}`]),
     );
-    addProject({ home, identity, name, repository }, { manifest, standards }, out);
+    addProject(
+      { home, identity, name, repository },
+      { manifest, standards },
+      out,
+      // The standards say how the code is written. The first item is what builds it.
+      choices && ((folder) => openFirstItem(folder, choices)),
+    );
     return { code: 0, out, err: [] };
   } catch (error) {
     if (error instanceof Refusal) return { code: 1, out, err: [error.message] };

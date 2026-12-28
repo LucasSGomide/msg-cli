@@ -6,8 +6,10 @@ import { UsageError } from '../core/errors';
 import type { Refusal } from '../core/git';
 import { findCurrentHome } from '../core/homes';
 import { MANIFEST, readTarget } from '../core/manifest';
+import { unreadableDocs } from '../core/planning';
 import { mainRepository, readLocal, withProject, type Project } from '../core/projects';
 import { readProjectTemplate } from '../core/templates';
+import { openItems } from '../core/workflow';
 
 export interface ContextOptions {
   readonly short?: boolean;
@@ -35,11 +37,17 @@ export function context(root: string, options: ContextOptions): ContextResult {
       '',
       ...locations(project.folder),
       '',
+      // A sub-agent is handed one task. Where the items stand is for the session that leads.
+      ...(options.short ? [] : openWork(project.folder)),
       '## Commands',
       '',
+      '- `msg next [NN]`: print the step that is due for an item, and the command that does it',
+      '- `msg done <NN> <step>`: check a step of an item and record it',
+      '- `msg status`: list the open items, each with the step it is at',
+      '- `msg item new "<title>"`: open a roadmap item',
+      '- `msg task new <NN> "<title>"`: add a task file to an item',
       '- `msg sync`: recompute the tables and statuses of the project',
       '- `msg sync --check`: report what is stale, writing nothing',
-      '- `msg status`: list what is half done',
       '- `msg where`: print the project folder',
       ...(options.short ? [] : ['', readProjectTemplate('session-context.md').trimEnd()]),
     ],
@@ -77,6 +85,24 @@ function codeRepository({ home, name }: Project, start: string): string {
 function targetBranch(folder: string): string[] {
   const target = readTarget(readFileSync(join(folder, MANIFEST), 'utf8'));
   return target === undefined ? [] : [`- Target branch: ${target}`];
+}
+
+/**
+ * The section that says where the work stands: one line for each open item. There
+ * is none when nothing is open. Docs msg cannot read are one line, never a failure.
+ */
+function openWork(folder: string): string[] {
+  let lines: string[];
+  try {
+    lines = openItems(loadConfig(folder)).map(
+      (next) => `- ${next.item} — ${next.title}: the step ${next.step} is due. Run ${next.do}.`,
+    );
+  } catch (error) {
+    const why = unreadableDocs(error);
+    if (why === undefined) throw error;
+    lines = [`- cannot read the docs — ${why}`];
+  }
+  return lines.length === 0 ? [] : ['## Open work', '', ...lines, ''];
 }
 
 function locations(folder: string): string[] {

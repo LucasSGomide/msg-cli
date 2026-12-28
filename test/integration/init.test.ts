@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -27,7 +28,7 @@ const VERSION = '9.9.9';
 const dirs: string[] = [];
 
 function project(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'msg-init-'));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'msg-init-')));
   dirs.push(dir);
   return dir;
 }

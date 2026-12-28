@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -43,7 +44,7 @@ afterAll(() => {
 });
 
 function temp(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'msg-bin-'));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'msg-bin-')));
   dirs.push(dir);
   return dir;
 }

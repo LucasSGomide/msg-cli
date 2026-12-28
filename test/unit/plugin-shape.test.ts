@@ -63,19 +63,22 @@ describe('the plugin', () => {
         SessionStart: [run('session-start.sh')],
         SubagentStart: [run('subagent-start.sh')],
         PreToolUse: [{ matcher: 'Write|Edit|MultiEdit', ...run('branch-guard-pre.sh') }],
-        PostToolUse: [{ matcher: 'Bash', ...run('branch-guard-post.sh') }],
         SessionEnd: [run('session-end.sh', { timeout: 10 })],
       },
     });
-    for (const file of [
+    const scripts = [
       'session-start.sh',
       'subagent-start.sh',
       'branch-guard-pre.sh',
-      'branch-guard-post.sh',
       'session-end.sh',
-    ]) {
+    ];
+    for (const file of scripts) {
       expect(statSync(join(REPO, 'plugin/hooks', file)).mode & 0o111, file).toBe(0o111);
     }
+    // A script no hook runs would ship and do nothing.
+    expect(readdirSync(join(REPO, 'plugin/hooks')).sort()).toEqual(
+      [...scripts, 'hooks.json'].sort(),
+    );
   });
 
   it('names only files of its own that exist', () => {

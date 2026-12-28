@@ -3545,7 +3545,7 @@ function tipOf({ repo, entered }, pull) {
   return tip;
 }
 
-/** The branch guard hook reads this line. @param {Pull} pull */
+/** @param {Pull} pull */
 const branchLine = (pull) => `Feedback branch: ${pull.branch}`;
 
 /**

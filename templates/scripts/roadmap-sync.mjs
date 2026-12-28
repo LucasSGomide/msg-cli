@@ -5,22 +5,29 @@
  * Nothing in markdown computes. This is what makes the derived state real:
  *
  * - a task's status is the count of its ticked acceptance criteria
- * - a roadmap item's status is its tasks' statuses, once it has a breakdown
- * - a roadmap item is Ready when every dependency is done, Blocked when one is not
+ * - a roadmap item's status is its tasks' statuses, once it has tasks. Two
+ *   statuses are never derived: `planning`, which `msg` flips when the planning
+ *   steps are done, and `parked`, which a person writes
+ * - a roadmap item is Ready when every dependency is done and Blocked when one is
+ *   not. An item being planned is neither: it has its own section, and it blocks
+ *   what depends on it like any item that is not done
  * - every table under the roadmap, explorations, ditched and tasks folders is a
- *   projection of the docs' metadata headers
- * - a breakdown folder is retired only once its roadmap item's header records the
- *   branch shipped (`Landed:` or `Merged:`) — reaching `done` never retires it
+ *   projection of the docs' metadata headers: `Kind`, `Depends on` and `Status`
+ *   for a roadmap item, `Kind`, `Tier` and `Depends on` for a task
  *
  * A roadmap item is a folder, not a file. It lives at `docs/roadmap/NN-slug/` and
  * its `README.md` is the document this reads and rewrites. Anything else in that
- * folder — the contract (`openapi.json`), `wireframes/`, `sequence-diagrams.md`,
- * `test-script.md` — is permanent hand-written material: the engine never reads
- * it, never validates it, never rewrites it, and never deletes it, not even when
- * the item retires. (Explorations and ditched records stay single files.)
+ * folder — `state.json`, `design.html`, a contract, diagrams — is not the
+ * engine's: it never reads it, never validates it, never rewrites it and never
+ * deletes it. (Explorations and ditched records stay single files.)
+ *
+ * A task folder is history and stays for good. Nothing here asks for one to be
+ * removed. A header field the engine has no use for is read past without a
+ * problem, which is what happens to the `Estimate`, `Landed` and `Merged` of a
+ * header written before.
  *
  * What it never does: tick a checkbox, edit a task file, delete a task folder, or
- * touch hand-written prose. Those are judgement calls and belong to the skill.
+ * touch hand-written prose.
  *
  * It works on a project folder in a home, and reads every path from the
  * `project.yml` at that folder's root.
@@ -37,7 +44,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 export const DASH = '—';
-export const STATUSES = ['not-started', 'in-progress', 'parked', 'done'];
+export const STATUSES = ['planning', 'not-started', 'in-progress', 'parked', 'done'];
 
 const TITLE_RE = /^#\s+(\d+)\s+[—-]\s+(.*)$/;
 const FIELD_RE = /\*\*(?<key>[A-Za-z ]+):\*\*\s*(?<value>[^·\n]*)/g;
@@ -52,13 +59,13 @@ const DEFAULT_STRUCTURE = {
 };
 
 const SYNC_COMMAND = 'msg sync';
-const BREAKDOWN_SKILL = '/msg:roadmap-task-breakdown';
+const BREAKDOWN_SKILL = '/msg:tasks';
 
-// A breakdown is retired only when its roadmap item's header records that the
-// branch shipped — `Landed:` under GitButler, `Merged:` on plain git. Two
-// spellings of one signal; the value is a free-text note (a date, a link).
-// Order matters only for the message when a doc carries both: `Landed` wins.
-const RETIRE_FIELDS = ['Landed', 'Merged'];
+// What a header means when it does not say. A table shows these, so that a row
+// never has an empty cell.
+const DEFAULT_ITEM_KIND = 'feature';
+const DEFAULT_TASK_KIND = 'code';
+const DEFAULT_TIER = 'standard';
 
 export class DocError extends Error {}
 
@@ -319,7 +326,8 @@ const isDigits = (s) => /^[0-9]+$/.test(s);
  * @property {number} number
  * @property {string} title
  * @property {string} path
- * @property {string} scope
+ * @property {string} kind  `code` when the header names none
+ * @property {string} tier  `standard` when the header names none
  * @property {string[]} deps
  * @property {number} ticked
  * @property {number} total
@@ -331,22 +339,39 @@ const isDigits = (s) => /^[0-9]+$/.test(s);
  * @property {string} title
  * @property {string} slug
  * @property {string} path
- * @property {string} estimate
+ * @property {string} kind  `feature` when the header names none
  * @property {string} status
- * @property {string} retiredBy  the `Landed`/`Merged` header field that is set, or ''
  * @property {string[]} deps
  * @property {string} text
  * @property {Task[]} tasks
  */
+
+/**
+ * A header field as written, or the default when the header has none or leaves
+ * it blank.
+ *
+ * @param {Map<string, string>} fields
+ * @param {string} name
+ * @param {string} fallback
+ * @returns {string}
+ */
+const fieldOr = (fields, name, fallback) => (fields.get(name) ?? '').trim() || fallback;
+
+/**
+ * The tier of a task written when it sat on its own line below the header:
+ * `**Tier:** heavy — why`. Only the lines above the first `##` heading count.
+ *
+ * @param {string} text
+ * @returns {string | undefined}
+ */
+const tierBelowHeader = (text) =>
+  /^\*\*Tier:\*\*[ \t]*([a-z]+)/m.exec(text.split(/^## /m)[0])?.[1];
 
 /** @param {RoadmapItem | Task} x */
 export const key = (x) => pad(x.number);
 
 /** @param {RoadmapItem} item */
 export const depNumbers = (item) => item.deps.filter(isDigits).map(Number);
-
-/** The breakdown is retired once the branch has shipped. @param {RoadmapItem} item */
-export const isRetired = (item) => Boolean(item.retiredBy);
 
 // The link target for a roadmap item wherever a generated table names one. An
 // item is a folder now, and `item.path` points at the `README.md` inside it. We
@@ -413,9 +438,8 @@ export function loadRoadmap(cfg, problems) {
       title,
       slug: name,
       path,
-      estimate: (fields.get('Estimate') ?? '').trim(),
+      kind: fieldOr(fields, 'Kind', DEFAULT_ITEM_KIND),
       status,
-      retiredBy: RETIRE_FIELDS.find((f) => (fields.get(f) ?? '').trim() !== '') ?? '',
       deps: parseDeps(fields.get('Depends on') ?? ''),
       text,
       tasks: [],
@@ -485,7 +509,8 @@ export function loadTasks(cfg, items, problems) {
         number: taskNumber,
         title,
         path,
-        scope: (fields.get('Scope') ?? '').trim() || DASH,
+        kind: fieldOr(fields, 'Kind', DEFAULT_TASK_KIND),
+        tier: fieldOr(fields, 'Tier', tierBelowHeader(text) ?? DEFAULT_TIER),
         deps: parseDeps(fields.get('Depends on') ?? ''),
         ticked: boxes.filter((b) => b === 'x').length,
         total: boxes.length,
@@ -497,8 +522,14 @@ export function loadTasks(cfg, items, problems) {
 
 // --------------------------------------------------------------------------- derivation
 
+// Statuses the tasks never overwrite. `parked` is a person's decision. `planning`
+// lasts until `msg` records the last planning step, and the tasks of an item are
+// written before that: deriving from them would end the planning too early.
+const KEPT_STATUSES = ['planning', 'parked'];
+
 /**
- * A breakdown's checkboxes win over the roadmap doc's stored status.
+ * The checkboxes of an item's tasks win over the roadmap doc's stored status,
+ * unless that status is one of the kept ones.
  *
  * @param {Map<number, RoadmapItem>} items
  * @returns {string[]}
@@ -508,7 +539,7 @@ export function deriveStatuses(items) {
   const changes = [];
   for (const item of items.values()) {
     if (item.tasks.length === 0) continue;
-    if (item.status === 'parked') continue;
+    if (KEPT_STATUSES.includes(item.status)) continue;
     const ticked = item.tasks.reduce((sum, t) => sum + t.ticked, 0);
     const total = item.tasks.reduce((sum, t) => sum + t.total, 0);
     const derived = total && ticked === total ? 'done' : ticked ? 'in-progress' : 'not-started';
@@ -548,6 +579,7 @@ export function replaceField(text, keyName, value) {
 export function sectionOf(item, items) {
   if (item.status === 'done') return 'Done';
   if (item.status === 'parked') return 'Parked';
+  if (item.status === 'planning') return 'Being planned';
   const blocked = depNumbers(item).some((n) => {
     const dep = items.get(n);
     return dep !== undefined && dep.status !== 'done';
@@ -556,11 +588,10 @@ export function sectionOf(item, items) {
 }
 
 /**
- * @param {Config} cfg
  * @param {Map<number, RoadmapItem>} items
  * @param {string[]} problems
  */
-export function validate(cfg, items, problems) {
+export function validate(items, problems) {
   for (const item of items.values()) {
     for (const dep of item.deps) {
       if (!isDigits(dep)) {
@@ -581,23 +612,6 @@ export function validate(cfg, items, problems) {
           `roadmap ${key(item)}: done, but ${openDeps.map(pad).join(', ')} is not`,
         );
       }
-    }
-    // A present breakdown folder is fine while the work is in review — it only
-    // becomes stale once the item's header says the branch shipped.
-    if (isRetired(item)) {
-      const label = item.retiredBy.toLowerCase();
-      if (item.status !== 'done') {
-        problems.push(
-          `roadmap ${key(item)}: marked ${label}, but status is ${item.status}, not done`,
-        );
-      } else if (item.tasks.length) {
-        problems.push(
-          `roadmap ${key(item)}: ${label}, but ${cfg.rel(cfg.tasks)}/${item.slug}/ still exists — retire it`,
-        );
-      }
-    }
-    if (!isDigits(item.estimate)) {
-      problems.push(`roadmap ${key(item)}: estimate '${item.estimate}' is not a number`);
     }
   }
 }
@@ -642,44 +656,26 @@ export function emptyTable(headers) {
   return `| ${headers.join(' | ')} |\n|${headers.map(() => '---').join('|')}|\n`;
 }
 
-/**
- * Estimate descending, then number ascending. A non-numeric estimate sorts as 0
- * rather than throwing — `validate` already reports it as a problem, and a bad
- * estimate should not stop the tables regenerating.
- *
- * @param {RoadmapItem[]} entries
- * @returns {RoadmapItem[]}
- */
-export function sortQueue(entries) {
-  const est = (/** @type {RoadmapItem} */ i) => (isDigits(i.estimate) ? Number(i.estimate) : 0);
-  return [...entries].sort((a, b) => est(b) - est(a) || a.number - b.number);
-}
+// The sections of the roadmap README, in the order they are written.
+const SECTIONS = ['Ready', 'Blocked', 'Being planned', 'Parked', 'Done'];
 
 /**
+ * Every section lists its items in number order. The folders are read in name
+ * order, where `10-…` comes before `9-…`, so the order is made here.
+ *
  * @param {Config} cfg
  * @param {Map<number, RoadmapItem>} items
  * @param {string} current
  * @returns {string}
  */
 export function roadmapReadme(cfg, items, current) {
-  const names = ['Ready', 'Blocked', 'Parked', 'Done'];
-  /** @type {Record<string, RoadmapItem[]>} */
-  const buckets = { Ready: [], Blocked: [], Parked: [], Done: [] };
-  for (const item of items.values()) buckets[sectionOf(item, items)].push(item);
+  const byNumber = [...items.values()].sort((a, b) => a.number - b.number);
 
-  const parts = names.map((name) => {
-    const entries =
-      name === 'Done'
-        ? [...buckets[name]].sort((a, b) => a.number - b.number)
-        : sortQueue(buckets[name]);
-    const rows = entries.map((e) => [
-      itemLink(e),
-      e.title,
-      e.estimate,
-      e.deps.join(', ') || DASH,
-      e.status,
-    ]);
-    return `## ${name}\n\n${renderTable(['#', 'Item', 'Est', 'Depends on', 'Status'], rows)}`;
+  const parts = SECTIONS.map((name) => {
+    const rows = byNumber
+      .filter((item) => sectionOf(item, items) === name)
+      .map((e) => [itemLink(e), e.title, e.kind, e.deps.join(', ') || DASH, e.status]);
+    return `## ${name}\n\n${renderTable(['#', 'Item', 'Kind', 'Depends on', 'Status'], rows)}`;
   });
 
   const marker = current.indexOf('## Ready');
@@ -779,13 +775,18 @@ export function folderReadme(cfg, item, current) {
   const rows = item.tasks.map((t) => [
     `[${key(t)}](${basename(t.path)})`,
     t.title,
-    t.scope,
+    t.kind,
+    t.tier,
     t.deps.join(', ') || DASH,
     `${t.ticked}/${t.total}`,
     taskStatus(t),
   ]);
-  const table = renderTable(['#', 'Task', 'Scope', 'Depends on', 'Criteria', 'Status'], rows);
-  return replaceFirstTable(current, table, `${cfg.rel(cfg.tasks)}/${item.slug}/README.md`);
+  const headers = ['#', 'Task', 'Kind', 'Tier', 'Depends on', 'Criteria', 'Status'];
+  return replaceFirstTable(
+    current,
+    renderTable(headers, rows),
+    `${cfg.rel(cfg.tasks)}/${item.slug}/README.md`,
+  );
 }
 
 /**
@@ -831,14 +832,16 @@ export function noBreakdownLine() {
  */
 export function tasksReadme(cfg, items, current) {
   const byNumber = [...items.values()].sort((a, b) => a.number - b.number);
-  const openItems = byNumber.filter((i) => i.tasks.length > 0);
-  const rows = openItems.map((i) => [
-    `[${key(i)}](${i.slug}/)`,
-    i.title,
-    String(i.tasks.length),
-    `${i.tasks.filter((t) => taskStatus(t) === 'done').length}/${i.tasks.length}`,
-    i.status,
-  ]);
+  // Every item that has tasks, finished or not: a task folder stays for good.
+  const rows = byNumber
+    .filter((i) => i.tasks.length > 0)
+    .map((i) => [
+      `[${key(i)}](${i.slug}/)`,
+      i.title,
+      String(i.tasks.length),
+      `${i.tasks.filter((t) => taskStatus(t) === 'done').length}/${i.tasks.length}`,
+      i.status,
+    ]);
 
   // An em dash for "none", the same convention the tables use. Without it an
   // empty list renders `Items  are \`done\`` — a double space in every freshly
@@ -889,8 +892,6 @@ export function run(cfg, check) {
   const writes = new Map();
   /** @type {string[]} */
   let statusChanges = [];
-  /** @type {Map<number, RoadmapItem>} */
-  let items = new Map();
 
   try {
     if (!existsSync(cfg.roadmap) || !statSync(cfg.roadmap).isDirectory()) {
@@ -898,10 +899,10 @@ export function run(cfg, check) {
       return { code: 2, out, err };
     }
 
-    items = loadRoadmap(cfg, problems);
+    const items = loadRoadmap(cfg, problems);
     loadTasks(cfg, items, problems);
     statusChanges = deriveStatuses(items);
-    validate(cfg, items, problems);
+    validate(items, problems);
     validateManifest(cfg, problems);
 
     for (const item of items.values()) {
@@ -963,15 +964,6 @@ export function run(cfg, check) {
   }
   if (stale.length === 0 && statusChanges.length === 0) {
     out.push('  nothing to do — every table already matches the docs');
-  }
-
-  const retire = [...items.values()]
-    .filter((i) => isRetired(i) && i.status === 'done' && i.tasks.length)
-    .sort((a, b) => a.number - b.number);
-  for (const item of retire) {
-    out.push(
-      `  retire  ${cfg.rel(cfg.tasks)}/${item.slug}/ — ${key(item)} ${item.retiredBy.toLowerCase()}`,
-    );
   }
 
   return { code: problems.length ? 1 : 0, out, err };

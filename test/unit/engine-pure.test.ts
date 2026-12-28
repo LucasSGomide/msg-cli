@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Plain JS, checked under tsconfig.js.json rather than this project.
 import * as engine from '../../templates/scripts/roadmap-sync.mjs';
@@ -10,7 +10,7 @@ import * as engine from '../../templates/scripts/roadmap-sync.mjs';
 const {
   checkboxState,
   compressNumbers,
-  ditchedReadme,
+  deriveStatuses,
   emptyTable,
   firstBullet,
   loadConfig,
@@ -22,12 +22,30 @@ const {
   renderTable,
   replaceField,
   replaceFirstTable,
+  roadmapReadme,
   sectionOf,
-  sortQueue,
   splitLines,
   tasksReadme,
   taskStatus,
+  validate,
 } = engine as Record<string, any>;
+
+// The engine reads no home and runs no git. The tests still keep both away from
+// whoever runs them, like every other test here.
+let sandbox: string;
+
+beforeEach(() => {
+  sandbox = mkdtempSync(join(tmpdir(), 'msg-engine-env-'));
+  vi.stubEnv('HOME', join(sandbox, 'user'));
+  vi.stubEnv('MSG_HOMES', join(sandbox, 'homes'));
+  vi.stubEnv('GIT_CONFIG_GLOBAL', join(sandbox, 'gitconfig'));
+  vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(sandbox, { recursive: true, force: true });
+});
 
 describe('splitLines', () => {
   it('drops the trailing empty element, like Python splitlines', () => {
@@ -176,46 +194,110 @@ describe('replaceFirstTable', () => {
   });
 });
 
-describe('sortQueue', () => {
-  const item = (number: number, estimate: string) => ({ number, estimate });
-
-  it('sorts by estimate descending, then number ascending', () => {
-    const out = sortQueue([item(3, '5'), item(1, '8'), item(2, '8')]);
-    expect(out.map((i: { number: number }) => i.number)).toEqual([1, 2, 3]);
+describe('roadmapReadme', () => {
+  const item = (number: number, status: string) => ({
+    number,
+    title: `Item ${number}`,
+    slug: `${String(number).padStart(2, '0')}-item`,
+    kind: 'feature',
+    status,
+    deps: [],
+    tasks: [],
   });
+  const render = (...list: Array<ReturnType<typeof item>>) =>
+    roadmapReadme({}, new Map(list.map((i) => [i.number, i])), 'Prose.\n\n## Ready\n\nold\n');
+  const section = (text: string, name: string) => {
+    const from = text.indexOf(`## ${name}\n\n`) + `## ${name}\n\n`.length;
+    const next = text.indexOf('\n## ', from);
+    return text.slice(from, next === -1 ? undefined : next);
+  };
 
-  it('treats a non-numeric estimate as 0 instead of throwing', () => {
-    const out = sortQueue([item(1, 'soon'), item(2, '3')]);
-    expect(out.map((i: { number: number }) => i.number)).toEqual([2, 1]);
+  it('lists every section in number order, whatever order the items were read in', () => {
+    const out = render(
+      item(12, 'not-started'),
+      item(3, 'not-started'),
+      item(11, 'planning'),
+      item(4, 'planning'),
+      item(10, 'parked'),
+      item(5, 'parked'),
+      item(9, 'done'),
+      item(6, 'done'),
+    );
+    const numbers = (name: string) =>
+      [...section(out, name).matchAll(/^\| \[(\d+)\]/gm)].map((m) => m[1]);
+
+    expect(numbers('Ready')).toEqual(['03', '12']);
+    expect(numbers('Being planned')).toEqual(['04', '11']);
+    expect(numbers('Parked')).toEqual(['05', '10']);
+    expect(numbers('Done')).toEqual(['06', '09']);
   });
+});
 
-  it('treats a blank estimate as 0', () => {
-    const out = sortQueue([item(1, ''), item(2, '1')]);
-    expect(out.map((i: { number: number }) => i.number)).toEqual([2, 1]);
+describe('deriveStatuses', () => {
+  const item = (status: string, ticked: number, total: number) => ({
+    number: 1,
+    status,
+    text: `# 01 — Item\n\n**Depends on:** — · **Status:** ${status}\n`,
+    tasks: [{ ticked, total }],
+  });
+  const derive = (entry: ReturnType<typeof item>) => {
+    const changes = deriveStatuses(new Map([[1, entry]]));
+    return { changes, status: entry.status, text: entry.text };
+  };
+
+  it('takes the status of an item from its tasks', () => {
+    const started = derive(item('not-started', 1, 3));
+    expect(started.changes).toEqual(['roadmap 01 not-started -> in-progress']);
+    expect(started.status).toBe('in-progress');
+    expect(started.text).toContain('**Status:** in-progress\n');
+
+    expect(derive(item('in-progress', 3, 3)).status).toBe('done');
+    expect(derive(item('done', 0, 3)).status).toBe('not-started');
+  });
+});
+
+describe('validate', () => {
+  const item = (number: number, status: string, extra: Record<string, unknown> = {}) => ({
+    number,
+    slug: `0${number}-item`,
+    kind: 'feature',
+    status,
+    deps: [],
+    tasks: [],
+    ...extra,
+  });
+  const problemsOf = (...list: Array<ReturnType<typeof item>>) => {
+    const problems: string[] = [];
+    validate(new Map(list.map((i) => [i.number, i])), problems);
+    return problems;
+  };
+
+  it('reports a finished item that depends on one being planned', () => {
+    expect(problemsOf(item(1, 'planning'), item(2, 'done', { deps: ['01'] }))).toEqual([
+      'roadmap 02: done, but 01 is not',
+    ]);
   });
 });
 
 describe('noBreakdownLine', () => {
-  it('names the skill that creates a breakdown', () => {
-    expect(noBreakdownLine()).toBe(
-      '_No breakdown is open. Create one with `/msg:roadmap-task-breakdown NN`._\n',
-    );
+  it('names the skill that writes the tasks of an item', () => {
+    expect(noBreakdownLine()).toContain('`/msg:tasks NN`');
   });
 });
 
 describe('tasksReadme with no open breakdown', () => {
   const index = (line: string) =>
     `# Task breakdowns\n\nItems — are \`done\`.\n\n${line}\n\nAfter.\n`;
-  const current = index(
+  const current = index(noBreakdownLine().trimEnd());
+
+  it.each([
+    '_No breakdown is open. Create one with the `msg-roadmap-task-breakdown` skill._',
     '_No breakdown is open. Create one with `/msg:roadmap-task-breakdown NN`._',
-  );
+  ])('rewrites the line in older words: %s', (line) => {
+    expect(tasksReadme({}, new Map(), index(line))).toBe(current);
+  });
 
-  it('rewrites the line in older words and leaves the current one alone', () => {
-    const old = index(
-      '_No breakdown is open. Create one with the `msg-roadmap-task-breakdown` skill._',
-    );
-
-    expect(tasksReadme({}, new Map(), old)).toBe(current);
+  it('leaves the current line alone', () => {
     expect(tasksReadme({}, new Map(), current)).toBe(current);
   });
 });
@@ -267,22 +349,6 @@ describe('sectionOf', () => {
   it('puts parked and done in their own sections regardless of dependencies', () => {
     expect(sectionOf({ status: 'parked', deps: ['02'] }, items)).toBe('Parked');
     expect(sectionOf({ status: 'done', deps: ['02'] }, items)).toBe('Done');
-  });
-});
-
-describe('ditchedReadme ordering', () => {
-  it('sorts descending and keeps ties in file order', () => {
-    // Exercised through the exported comparator behaviour: a stable descending
-    // sort keeps 02 before 03 when both carry the same date. `.sort().reverse()`
-    // would swap them.
-    const rows = [
-      ['[01](01.md)', 'a', '2026-01-01', ''],
-      ['[02](02.md)', 'b', '2026-02-01', ''],
-      ['[03](03.md)', 'c', '2026-02-01', ''],
-    ];
-    rows.sort((a, b) => (a[2]! < b[2]! ? 1 : a[2]! > b[2]! ? -1 : 0));
-    expect(rows.map((r) => r[0])).toEqual(['[02](02.md)', '[03](03.md)', '[01](01.md)']);
-    expect(typeof ditchedReadme).toBe('function');
   });
 });
 
@@ -374,6 +440,15 @@ describe('loadRoadmap folder shape', () => {
     item(dir, '01-first', '01 — First\n\n**Estimate:** 1 · **Status:** not-started');
     expect(() => loadRoadmap(loadConfig(dir), [])).toThrow(
       /01-first: number 01 is already taken by 01-clash\//,
+    );
+  });
+
+  it('refuses a status it does not know', () => {
+    const dir = project();
+    item(dir, '01-first', '01 — First\n\n**Status:** someday');
+
+    expect(() => loadRoadmap(loadConfig(dir), [])).toThrow(
+      /^01-first: status 'someday' not one of /,
     );
   });
 });

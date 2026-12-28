@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "item": "02",
+  "kind": "hotfix",
+  "opened": "2026-12-27T12:00:00.000Z",
+  "steps": {
+    "idea": { "done": "2026-12-27T12:10:00.000Z" },
+    "design": { "done": "2026-12-27T12:10:00.000Z", "none": "the project has no web app" },
+    "item": { "done": "2026-12-27T12:20:00.000Z" },
+    "tasks": { "done": "2026-12-27T12:30:00.000Z" }
+  }
+}

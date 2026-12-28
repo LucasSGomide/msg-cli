@@ -17,7 +17,9 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from '../../src/cli';
+import { designLine, readItem, sectionOf } from '../../src/core/item';
 import { renderStandards, STANDARDS, stubStandards } from '../../src/core/standards';
+import { readState } from '../../src/core/state';
 import { readVersion } from '../../src/version';
 
 const EMAIL = 'ada@work.example';
@@ -32,6 +34,10 @@ const CREATED = [
   'docs/roadmap/README.md',
   'docs/tasks/README.md',
 ];
+const NOW = '2026-12-27T12:00:00.000Z';
+/** The item an opinionated start opens, in the project folder. */
+const ITEM = 'docs/roadmap/01-build-the-working-repository';
+const SEEDED = [`${ITEM}/README.md`, `${ITEM}/state.json`];
 
 let root: string;
 let work: string;
@@ -43,6 +49,7 @@ beforeEach(() => {
   vi.stubEnv('MSG_HOMES', join(root, 'homes'));
   vi.stubEnv('GIT_CONFIG_GLOBAL', join(root, 'gitconfig'));
   vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+  vi.stubEnv('MSG_NOW', NOW);
   // Who commits on this machine is not who the home commits as, and git starts on no `main` here.
   write(
     join(root, 'gitconfig'),
@@ -135,7 +142,9 @@ describe('msg new', () => {
     vi.stubEnv('GIT_COMMITTER_EMAIL', 'other@me.example');
     const deep = join(root, 'code', 'not', 'there', 'fresh');
 
-    expect(await start('../../code/not/there/fresh')).toEqual({
+    const started = await start('../../code/not/there/fresh');
+
+    expect(started).toEqual({
       code: 0,
       out: [
         `repository ${deep}`,
@@ -150,9 +159,11 @@ describe('msg new', () => {
         'region us-east-1',
         'stages dev, production',
         `created project ${work}/fresh`,
-        ...CREATED.map((file) => `created ${file}`),
+        ...[...CREATED, ...SEEDED].map((file) => `created ${file}`),
         `recorded ${deep} in .msg-local.json`,
         'committed chore: add project fresh',
+        'item 01',
+        ...(await msg(deep, 'next', '01')).out,
         `next: cd ${deep} && msg status`,
       ],
       err: '',
@@ -170,8 +181,9 @@ describe('msg new', () => {
       `chore: add project fresh|${ADA}`,
     );
     expect(git(work, 'show', '--format=', '--name-only', 'HEAD').split('\n').sort()).toEqual(
-      CREATED.map((file) => `fresh/${file}`).sort(),
+      [...CREATED, ...SEEDED].map((file) => `fresh/${file}`).sort(),
     );
+    expect(git(work, 'status', '--porcelain')).toBe('');
     expect((await msg(deep, 'where')).out).toEqual([join(work, 'fresh')]);
     expect((await msg(deep, 'sync', '--check')).code).toBe(0);
     expect((await msg(deep, 'check')).code).toBe(0);
@@ -334,6 +346,77 @@ describe('msg new, the start', () => {
       '  auth: yes',
       '  database: none',
     ]);
+  });
+});
+
+describe('msg new, the first item', () => {
+  it('opens item 01 for an opinionated start, written and waiting for its tasks', async () => {
+    expect((await start(fresh)).code).toBe(0);
+
+    const state = readState(join(work, 'fresh', ITEM))!;
+    expect(state).toEqual({
+      version: 1,
+      item: '01',
+      kind: 'setup',
+      opened: NOW,
+      steps: {
+        idea: { done: NOW },
+        design: { done: NOW, none: expect.stringMatching(/\S/) },
+        item: { done: NOW },
+      },
+    });
+    const doc = readItem(join(work, 'fresh', ITEM, 'README.md'));
+    expect(sectionOf(doc, 'Design')!.lines.filter((line) => line !== '')).toEqual([
+      designLine(state.steps.design!),
+    ]);
+    expect(await msg(fresh, 'next', '01')).toMatchObject({
+      code: 0,
+      out: [
+        '01 — Build the working repository',
+        expect.stringMatching(/^step +tasks /),
+        expect.stringMatching(/^do +\/msg:tasks 01$/),
+      ],
+    });
+    expect((await msg(fresh, 'status')).out).toEqual([
+      expect.stringMatching(/^01 — Build the working repository .*tasks/),
+    ]);
+  });
+
+  it('lists the item as being planned in the roadmap table it commits', async () => {
+    await start(fresh);
+
+    const table = git(work, 'show', 'HEAD:fresh/docs/roadmap/README.md');
+    expect(table.slice(table.indexOf('\n## Being planned\n'))).toContain(
+      '| [01](01-build-the-working-repository/README.md) | Build the working repository | setup | — | planning |',
+    );
+    expect((await msg(fresh, 'sync', '--check')).code).toBe(0);
+  });
+
+  it.each([
+    [[]],
+    [['--parts', 'api', '--no-auth', '--database', 'dynamodb']],
+    [['--parts', 'web', '--stages', 'production']],
+  ])('seeds an item that passes the item gate of the project of %j', async (args) => {
+    expect((await start(fresh, ...args)).code).toBe(0);
+
+    // Recording the item again runs its gate against the standards docs of the project.
+    expect(await msg(fresh, 'done', '01', 'item')).toMatchObject({
+      code: 0,
+      out: expect.arrayContaining(['recorded item']),
+      err: '',
+    });
+  });
+
+  it('opens no item for an empty start', async () => {
+    const { code, out } = await start(fresh, '--start', 'empty');
+
+    expect(code).toBe(0);
+    expect(out.filter((line) => line.startsWith('item '))).toEqual([]);
+    expect(readdirSync(join(work, 'fresh', 'docs', 'roadmap'))).toEqual(['README.md']);
+    expect(git(work, 'show', '--format=', '--name-only', 'HEAD').split('\n').sort()).toEqual(
+      CREATED.map((file) => `fresh/${file}`).sort(),
+    );
+    expect((await msg(fresh, 'status')).out).toEqual(['nothing open in fresh']);
   });
 });
 

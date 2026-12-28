@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -44,7 +45,7 @@ function snapshot(dir: string): Record<string, string> {
 }
 
 function runEngine(fixture: string, args: string[]) {
-  const dir = mkdtempSync(join(tmpdir(), 'msg-golden-'));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'msg-golden-')));
   temps.push(dir);
   cpSync(join(FIXTURES, fixture), dir, { recursive: true });
   // The engine walks up for project.yml then .git; vendored, it always sits
@@ -54,7 +55,20 @@ function runEngine(fixture: string, args: string[]) {
   const target = join(dir, 'scripts', 'roadmap-sync.mjs');
   cpSync(ENGINE, target);
 
-  const result = spawnSync(process.execPath, [target, ...args], { encoding: 'utf8' });
+  // The engine reads no home and runs no git. It still gets neither from
+  // whoever runs the tests.
+  const elsewhere = mkdtempSync(join(tmpdir(), 'msg-golden-env-'));
+  temps.push(elsewhere);
+  const result = spawnSync(process.execPath, [target, ...args], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      HOME: join(elsewhere, 'user'),
+      MSG_HOMES: join(elsewhere, 'homes'),
+      GIT_CONFIG_GLOBAL: join(elsewhere, 'gitconfig'),
+      GIT_CONFIG_NOSYSTEM: '1',
+    },
+  });
   return {
     code: result.status,
     stdout: result.stdout ?? '',
