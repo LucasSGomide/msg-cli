@@ -60,3 +60,4 @@ _(none)_
 | [21](21-plan-a-feature-idea-design-item-tasks/README.md) | Plan a feature: idea, design, item, tasks | 5 | 20 | done |
 | [22](22-build-tasks-through-a-state-machine/README.md) | Build tasks through a state machine | 8 | 21 | done |
 | [23](23-fix-and-hotfix/README.md) | Fix and hotfix | 5 | 22 | done |
+| [24](24-improve/README.md) | Improve a project's documents | 3 | 23 | done |
