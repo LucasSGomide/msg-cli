@@ -16,14 +16,15 @@ CHECKOUT=$(dirname -- "$PROOFS_DIR")
 PASSED=0
 FAILED=0
 
-# Creates the sandbox and points msg and git at it.
+# Creates the sandbox and points msg and git at it. PROOF_SANDBOX names one that is
+# there already, for a proof that goes on in it.
 proof_sandbox() {
   for program in claude jq git node; do
     command -v "$program" >/dev/null || { echo "proofs need $program on the PATH" >&2; exit 2; }
   done
   [[ -f "$CHECKOUT/dist/cli.js" ]] || { echo "run npm run build first" >&2; exit 2; }
 
-  SANDBOX=$(mktemp -d "${TMPDIR:-/tmp}/msg-proof.XXXXXX")
+  SANDBOX=${PROOF_SANDBOX:-$(mktemp -d "${TMPDIR:-/tmp}/msg-proof.XXXXXX")}
   mkdir -p "$SANDBOX/bin" "$SANDBOX/homes" "$SANDBOX/repos" "$SANDBOX/out"
   printf '#!/bin/sh\nexec node %q "$@"\n' "$CHECKOUT/dist/cli.js" > "$SANDBOX/bin/msg"
   chmod +x "$SANDBOX/bin/msg"
@@ -51,25 +52,26 @@ proof_repo() {
 
 # proof_session <name> <cwd> <max turns> <prompt> [allowed tool rule...]
 # Runs one session and leaves its event stream in $SANDBOX/out/<name>.jsonl.
-# PROOF_MODEL, PROOF_BUDGET, PROOF_TIMEOUT, PROOF_RESUME and PROOF_CONNECTORS
-# change the model alias, the spend cap in dollars, the seconds allowed, the
-# session to continue, and whether the account's connectors are loaded.
+# PROOF_MODEL, PROOF_BUDGET, PROOF_TIMEOUT, PROOF_RESUME and PROOF_DENY change the
+# model alias, the spend cap in dollars, the seconds allowed, the session to
+# continue, and the rules of what is refused even when another rule allows it.
 proof_session() {
   local name=$1 cwd=$2 turns=$3 prompt=$4
   shift 4
   local stream="$SANDBOX/out/$name.jsonl"
-  local connectors=(--strict-mcp-config)
-  [[ -n "${PROOF_CONNECTORS:-}" ]] && connectors=()
   local resume=()
   [[ -n "${PROOF_RESUME:-}" ]] && resume=(--resume "$PROOF_RESUME")
+  local deny=()
+  [[ -n "${PROOF_DENY:-}" ]] && deny=(--disallowedTools "$PROOF_DENY")
 
   (
     cd "$cwd"
     timeout "${PROOF_TIMEOUT:-570}" claude -p "$prompt" \
       --plugin-dir "$CHECKOUT/plugin" --add-dir "$MSG_HOMES" \
-      --setting-sources project,local "${connectors[@]}" \
+      --setting-sources project,local --strict-mcp-config \
       --permission-mode dontAsk --permission-prompts none \
       --allowedTools "$@" \
+      "${deny[@]}" \
       --model "${PROOF_MODEL:-sonnet}" --max-turns "$turns" \
       --max-budget-usd "${PROOF_BUDGET:-3}" "${resume[@]}" \
       --output-format stream-json --verbose --include-hook-events \
