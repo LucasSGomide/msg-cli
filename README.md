@@ -1,28 +1,54 @@
-# msg-cli
+# msg
 
-An AI-assisted planning and development workflow: the Claude Code skills that
-drive it, the standards docs they read, and the sync engine that keeps every
-derived table honest.
+msg helps you build software with Claude Code, one step at a time. You bring an
+idea. msg takes it through a plan, a design, a set of small tasks and the build,
+and keeps a record of all of it.
 
-This version installs nothing into a repository. The skills, agents and hooks are
-the plugin in `plugin/`, stored as Claude Code loads them. `templates/` holds what
-`msg add-repo` writes, the engine and the planning rules `msg context` prints.
-`0.2.0` is the last version whose `init` writes into a repository.
+It has two parts:
 
-## Install
+- **The command line, `msg`.** It keeps the state of every piece of work, checks
+  each step, runs your project's checks and makes the commits.
+- **A Claude Code plugin.** It brings skills and agents. A skill is a command you
+  type in Claude Code, such as `/msg:feature`, and it talks the work through with
+  you. An agent is a helper that a skill starts. Agents write and judge the code.
 
-`jq`, `git` and `node` must be on the `PATH`: the plugin's scripts do nothing
-without them, and mostly say nothing about it. From this checkout, build the
-command line and link `msg` onto the `PATH`:
+The two share the work in one way everywhere: **the model writes, and code
+decides.** A command knows which step comes next, whether a task is accepted, and
+how often it is tried again. No model has to remember it. So you can stop at any
+point. A new session, which is a new conversation with Claude Code, goes on from
+there.
+
+Your planning documents never go into your code repository. They are kept in a
+repository of their own, called a [home](#2-create-a-home).
+
+## Contents
+
+1. [Install](#1-install)
+2. [Create a home](#2-create-a-home)
+3. [Start a project](#3-start-a-project)
+4. [The four standards docs](#4-the-four-standards-docs)
+5. [From an idea to built code](#5-from-an-idea-to-built-code)
+6. [Fix what is wrong](#6-fix-what-is-wrong)
+7. [Stop, and pick up again](#7-stop-and-pick-up-again)
+8. [Keep the documents true](#8-keep-the-documents-true)
+9. [Review and commit](#9-review-and-commit)
+10. [Move to this version](#10-move-to-this-version)
+11. [Reference](#reference)
+
+## 1. Install
+
+You need `git`, `jq`, `bash` and Node.js 20.19 or later on your `PATH`. The plugin's
+scripts do nothing without them, and mostly say nothing about it.
+
+Build the command line from this checkout, and put `msg` on your `PATH`:
 
 ```sh
 npm install         # once, in a fresh checkout
 make install-local
 ```
 
-Then install the plugin for your user. The first command checks the plugin's
-files; run it before the others, because a plugin that does not load fails
-silently.
+Then install the plugin. The first command checks its files. Run it first: a
+plugin that cannot load fails without a word.
 
 ```sh
 claude plugin validate plugin/
@@ -30,15 +56,9 @@ claude plugin marketplace add <path of this checkout>
 claude plugin install msg@msg-cli
 ```
 
-The marketplace is a local folder, so the plugin loads in place. To update, run
-`git pull` and `make install-local`: a new session has the new version.
-
-## Let sessions write in the homes
-
-A session may write only in its code repository, and your planning documents are
-in a [home](#homes), outside it. Add the folder of the homes to
-`~/.claude/settings.json`, once. If the file already has these keys, add the
-folder to them.
+Last, let Claude Code write in the folder of your homes, which is outside your
+code. Add this to `~/.claude/settings.json`, once. If the file already has these
+keys, add the folder to them.
 
 ```json
 {
@@ -48,582 +68,416 @@ folder to them.
 }
 ```
 
-`~/msg` is the default folder of the homes. On a machine with `MSG_HOMES` set,
-name that folder instead.
+`~/msg` is where homes are kept unless you set `MSG_HOMES` to another folder.
 
-## Commands
+To update, run `git pull` and `make install-local`. A new session has the new
+version.
+
+## 2. Create a home
+
+A home is a git repository for your plans. One home can hold many projects. It
+has one git identity, so personal plans and work plans never mix.
 
 ```sh
-msg check [--root <dir>]
-msg init <name> [--git-name <name>] [--git-email <email>] [--ssh-host <alias|none>] [--remote <address>] [-y]
-msg set-remote <address>
-msg add-repo <path> [--name <name>] [--new | --existing] [--shape <api|web|both|docs-only>] [--auth | --no-auth] [--seed | --no-seed] [-y]
-msg homes
-msg where [--root <dir>]
-msg context [--short] [--root <dir>]
-msg sync [--check] [--root <dir>]
-msg status [--quiet] [--all] [--root <dir>]
-msg -h, --help
-msg -v, --version
+msg init personal
 ```
 
-`msg check` reports on the `project.yml` of the current project, found as
-[Projects](#projects) describes. It verifies that every path named in it exists,
-and prints the `autopilot` settings in force. `--root` stands in for the working
-folder.
+It asks for the name and the email the home commits with. It also asks for a remote,
+if you have one, and for an SSH alias. You need the alias only when you push with
+more than one account: it is the `Host` name of that account in `~/.ssh/config`. The
+home is created at `~/msg/personal`.
 
-`msg init <name>` creates a home, the planning repository described under
-[Homes](#homes), or sets one up again when it was cloned. Its options are
-described there too.
+Before each push from a home, msg checks that every commit has the home's email
+and that the push goes through its alias. It refuses the push when one does not.
 
-`msg set-remote <address>` attaches a remote to the home you are in. The address
-is an SSH address, `git@host:owner/repo`.
+On a second machine, clone the home into the folder of the homes, under the same
+name, and run `msg init <name>` again. That puts back the settings git does not copy.
+Then, in the home, run `msg link <path>` for each repository.
 
-`msg add-repo <path>` creates a project for a git repository in the home you are
-in, as described under [Projects](#projects). Its options are described there too.
+## 3. Start a project
 
-`msg homes` lists the homes on this machine, with the git email, SSH alias,
-remote and projects of each.
+Run these from inside the home: `cd ~/msg/personal`.
 
-`msg where [--root <dir>]` prints the folder of the project you are in, as
-described under [Projects](#projects). `--root` picks the folder to start from;
-it defaults to the current folder.
+**You have a repository.** Link it:
 
-`msg context [--short] [--root <dir>]` prints, as Markdown, the name of the
-project you are in; the full paths of its folder, its home and its code
-repository; where the manifest, the planning folders, the requirements file,
-`docs/prompts/` and each area's rule doc are; and the commands that work on the
-project. It ends with the planning rules; `--short` leaves them out.
-
-`msg sync [--check] [--root <dir>]` recomputes the tables and derived statuses of
-the current project's planning docs, as described under [Projects](#projects).
-With `--check` it writes nothing and only reports what is stale.
-
-`msg status [--quiet] [--all] [--root <dir>]` lists what is half done, as
-described under [Projects](#projects). `--all` lists every project of every home.
-`--quiet` prints only the lines of what is half done, nothing otherwise, and
-always exits `0`, also in a folder msg does not know. It cannot be used with
-`--all`.
-
-## Homes
-
-A home is a git repository of your own for your planning documents. It is kept
-outside every code repository and tied to one git identity, so a personal
-planning tool stays out of the history a team shares, and on a machine with two
-identities each plan is committed and pushed under the right one.
-
-Homes live in the folder named by `$MSG_HOMES`, or in `~/msg` when that is not
-set.
-
-`msg init <name>` creates a home there. It asks for what it is missing: the git
-name and email the home commits with, the SSH alias it pushes through, and an
-optional remote. With `-y` it asks nothing and takes the defaults: the git name
-and email that git reports in the current folder, no alias, and no remote. Each
-question has an option that answers it in advance:
-
-- `--git-name` and `--git-email` set the identity the home commits with;
-- `--ssh-host <alias|none>` names a `Host` of `~/.ssh/config` that the home
-  pushes through, and that `Host` must have a `HostName`;
-- `--remote <address>` attaches the remote, as `msg set-remote` does.
-
-`init` writes two files: `home.yml`, with the name of the home, the git name,
-the git email and the SSH alias, and `.gitignore`, which keeps `.msg-local.json`,
-`.env` and `.env.*` out of the home. It commits both, then sets the home's git
-`user.name` and `user.email`. With an alias it also adds a rewrite rule,
-`url.git@<alias>:.insteadOf`, so that a push to `git@<HostName>:owner/repo` goes
-to `git@<alias>:owner/repo`. Last, it installs the pre-push check.
-
-The pre-push check runs before each push from a home and refuses a push that:
-
-- sends a commit whose author or committer email is not the home's email, or
-  whose git `user.email` in the home is not that email;
-- adds or changes `.msg-local.json`, `.env` or `.env.*`;
-- goes to a remote that is not reached through the home's SSH alias, when the
-  home has one.
-
-A home copied from its remote, on another machine, does not carry these
-settings, because git does not copy them. Clone it into `$MSG_HOMES` and run
-`msg init <name>` with the name of its folder: that applies the git settings,
-the rewrite rule and the pre-push check again, read from its `home.yml`.
-
-## Projects
-
-A project is the folder of a code repository inside a home, at `<home>/<name>`.
-It holds the planning documents of that repository. `msg add-repo <path>` creates
-one: run it inside a home, with the path of a git repository.
-
-It reads the repository first. It refuses a repository that is already registered
-in a home, and one whose `git config user.email` is not the home's email; the
-message names both emails. Set `user.email` in the repository, or register it in
-a home that commits with that email.
-
-Then it asks for the name of the project. The name defaults to the name of the
-repository's folder, in lowercase, with every character other than a letter, a
-digit or a dash turned into a dash. A name is lowercase letters, digits and
-dashes, and no folder of that name may exist in the home yet.
-
-Next it asks whether the repository is new or existing. It defaults to existing
-when the repository has a commit, and to new when it has none.
-
-- An existing repository is not asked about its shape. Its shape and areas are
-  inferred from the dependencies of its `package.json` files and from paths such
-  as `apps/api` or `index.html`. Its rule docs start empty.
-- A new repository is asked for its shape (`api`, `web`, `both` or `docs-only`,
-  defaulting to what its code shows), for sign-in where the shape can have it
-  (defaulting to yes), and for whether its rule docs start from the defaults msg
-  ships (defaulting to no).
-
-The options answer these questions in advance: `--name`, `--new` or `--existing`,
-`--shape`, `--auth` or `--no-auth`, and `--seed` or `--no-seed`. The shape,
-sign-in and seed options describe a new project, so `--existing` refuses them.
-`-y` asks nothing and takes the defaults, and so does any run outside a terminal.
-
-It then creates the project: a `project.yml` with the areas of the shape, a
-`README.md` in each of `docs/roadmap`, `docs/explorations`, `docs/ditched`,
-`docs/tasks` and `docs/prompts`, `docs/requirements.md`, and one rule doc for each
-area, such as `docs/naming.md`. The rule docs are empty unless `--seed` gives them
-the defaults.
-
-It records the repository's path in the home's `.msg-local.json`, under the name of
-the project. That path belongs to this machine, so the file stays out of git: the
-home's `.gitignore` lists it, and the pre-push check refuses a push that adds or
-changes it.
-
-Last, it commits the project folder alone, as `chore: add project <name>`, under
-the home's git identity. Anything else staged in the home stays staged. Nothing is
-written into the repository.
-
-`msg where [--root <dir>]` finds the project from the folder it starts in, which
-defaults to the current folder. From inside the repository, from a worktree of it,
-or from the project folder in the home, it prints that project's folder. A
-repository that is not registered is refused, with the command that registers it.
-
-`msg sync`, `msg sync --check` and `msg check` act on the current project, found
-the way `msg where` finds it: from inside its registered repository or a worktree
-of it, or from its folder in a home. `--root <dir>` stands in for the current
-folder. `msg sync` rewrites the tables and derived statuses of the project's
-planning docs and commits nothing, so the rewritten files are yours to commit.
-`msg sync --check` writes nothing, and exits `1` when a table is stale or the
-docs have a problem.
-
-`msg status [--all] [--root <dir>]` lists what is half done in the current
-project: each task file with some acceptance boxes ticked and some not, with its
-count, and each `test-script.md` with open steps, with how many. A task with
-no box ticked is not listed. `--all` does the same for every project of every
-home, each under a `home/project` heading. It exits `0` whatever it lists, since
-it informs and never blocks.
-
-## What a session gets
-
-The plugin is on for every session of your user, and adds:
-
-- [the session context](#the-session-context), at the start of a session and of a
-  sub-agent;
-- [the branch guard](#the-branch-guard), before an edit of code;
-- [the end-of-session notice](#the-end-of-a-session), of what is half done.
-
-In a repository that is not registered it stays silent: only its skills and
-agents are still listed.
-
-## The session context
-
-The session context is what `msg context` prints: the project's name and the
-full paths of its folder, home, code repository and planning documents, the
-commands that work on it, and the planning rules. The plugin's hook at the start
-of a session, also after a compaction, adds all of it; the hook at the start of a
-sub-agent adds the short form, without the rules. Both say nothing in a
-repository that is not registered. They need `jq` and `msg` on the `PATH`;
-`make install-local` puts `msg` there.
-
-## The branch guard
-
-The plugin refuses an edit of code until the session has created a branch for it.
-Code is a file under a `src`, `lib`, `app`, `test` or `tests` folder of the code
-repository, or a `package.json`, a lockfile, a `Makefile` or a `*.config.*` file
-anywhere in it. Documents, and every file outside the repository, the home
-included, are edited without a branch.
-
-Creating a branch in the code repository lifts the refusal for the rest of the
-session: `git checkout -b`, `git switch -c`, either with `git -C <dir>`, or
-GitButler's `but branch new` and `but commit -b`. A branch created in the home or
-in another repository does not.
-
-The guard acts only in a session started in a registered repository or a worktree
-of it. It needs `jq`, `git` and `msg` on the `PATH`, and does nothing without them.
-
-## The end of a session
-
-The plugin's hook at the end of a session prints what is half done in the
-project: `msg: half done in <project>`, then the lines of `msg status --quiet`.
-It says nothing when nothing is half done or the repository is not registered.
-It only informs: nothing blocks a merge.
-
-## The workflow
-
-Skills are invoked as `/msg:<name>`. For example:
-
-1. `/msg:roadmap-plan-item` grills an idea into a numbered roadmap item, an
-   exploration, or a ditched record.
-2. `/msg:roadmap-task-breakdown` slices a committed item into implementable tasks
-   whose acceptance criteria double as its tests.
-3. `/msg:roadmap-task-review` audits the breakdown against its parent item.
-4. `msg sync` recomputes every derived status and table from the docs.
-
-The engine is the only thing that writes tables; humans and skills write prose and
-tick checkboxes. That split is what keeps the derived state real.
-
-The planning skills find the project folder, read and write the planning
-documents there, and commit what they wrote in the home, never in the code
-repository.
-
-Rule docs start empty by default. A rule gets written the first time a decision
-repeats — not up front.
-
-When the defaults are close but not right — a different framework, database or
-design baseline — run `/msg:docs-adapt`.
-It interviews you about how this project differs, then rewrites the rule docs
-and `project.yml` to match, keeping each doc's headings, rule format and
-numbering. It also fills empty stubs from your answers.
-
-## The skills and agents
-
-| Skill                         | What it does                                                                 |
-| ----------------------------- | ---------------------------------------------------------------------------- |
-| `/msg:address-review`         | Settle the review comments on your own pull request or stack.                |
-| `/msg:api-contracts`          | Write an OpenAPI contract for every endpoint a roadmap item adds or changes. |
-| `/msg:autopilot`              | Build roadmap items end to end with nobody watching.                         |
-| `/msg:brainstorm`             | Explore an open-ended idea before there is anything like a plan.             |
-| `/msg:code-review`            | Review a change with fresh sub-agents.                                       |
-| `/msg:commit`                 | Commit uncommitted changes as an ordered set of semantic commits.            |
-| `/msg:docs-adapt`             | Adapt a project's rule docs to how the project differs from them.            |
-| `/msg:grill-me`               | Interview you relentlessly about a plan or design.                           |
-| `/msg:pre-roadmap`            | Turn a raw feature idea into recorded user needs and requirements.           |
-| `/msg:roadmap-plan-item`      | Grill an idea into a roadmap item, an exploration, or a ditched record.      |
-| `/msg:roadmap-sync`           | Recompute every derived status and table under the docs tree.                |
-| `/msg:roadmap-task-breakdown` | Break a roadmap item into implementable task files.                          |
-| `/msg:roadmap-task-review`    | Audit a task breakdown against its roadmap item and fix the gaps.            |
-| `/msg:sequence-diagrams`      | Draw sequence diagrams for every new API route a roadmap item adds.          |
-| `/msg:stack-review`           | Review a stack of pull requests as one change.                               |
-| `/msg:wireframes`             | Draw a wireframe for every screen a roadmap item describes.                  |
-| `/msg:write-prompt`           | Structure a prompt as a markdown block.                                      |
-| `/msg:write-prompt-slides`    | Structure a prompt whose deliverable is a slide deck.                        |
-
-| Agent                    | What it does                                                                  |
-| ------------------------ | ----------------------------------------------------------------------------- |
-| `msg:breakdown-reviewer` | Reviews one item's task breakdown in an unattended run and applies its fixes. |
-| `msg:cleaner`            | Removes what a finished item did not need, in an unattended run.              |
-| `msg:implementer`        | Implements one task file, test first, in an unattended run.                   |
-| `msg:review-agent`       | Runs one step of a code review or a stack review.                             |
-| `msg:verifier`           | Gives a verdict per acceptance criterion on one task's change, never a fix.   |
-
-The old names, `/msg-<name>` for a skill and `msg-<name>` for an agent, belong
-to the old copy.
-
-## Unattended runs
-
-`/msg:autopilot` builds roadmap items with nobody watching. For each item it
-records the requirements, plans the item, breaks it into tasks, has a reviewer
-agent check the breakdown, then builds the tasks one by one: an implementer
-agent writes each one test first, the orchestrator runs the checks itself, a
-verifier agent judges the change against the task file, and the orchestrator
-commits it. One task at a time, because the agents share the working trees of
-the two repositories.
-After an item's last task, a clean-up agent removes what the item did not need
-— a test that proves no behaviour, a comment that repeats the code, a document
-nobody asked for — as one more commit.
-
-A run works across two repositories: your code repository and the home. The
-brief and its run log are in `docs/prompts/` of the project folder.
-
-- **In the code repository**, a branch for each item, stacked, and a commit for
-  each task and each clean-up.
-- **In the home**, no branch: a commit for each item's planning, one for its
-  breakdown, one for each task's ticked boxes, and one at the end for the brief.
-
-Nothing is pushed.
-
-It is a skill, run by your main session — never inside a sub-agent — so you can
-watch the run and stop it. The four role agents it spawns come with the
-plugin:
-
-| Agent                    | What it does                                                      | May edit             |
-| ------------------------ | ----------------------------------------------------------------- | -------------------- |
-| `msg:implementer`        | Builds one task test first; makes no commit                       | Code inside its task |
-| `msg:verifier`           | Gives a verdict per acceptance criterion, never a fix             | Nothing              |
-| `msg:breakdown-reviewer` | Runs `/msg:roadmap-task-review` on one item and applies its fixes | Documents            |
-| `msg:cleaner`            | Removes what a finished item did not need; adds nothing           | Code inside its item |
-
-### Writing a brief
-
-A run is described by one prompt file under `docs/prompts/` of the project
-folder, numbered and headed the way `/msg:write-prompt` does it. Its sections,
-from the template the
-skill ships beside its `SKILL.md`: the goal; the scope, as an ordered list of
-features with each one's behaviour already decided; **Where things stand**,
-facts with the date they were checked; **Guardrails**, your project's own limits
-in prose, which every agent receives word for word; **Fixed answers**, what the
-interview skills are answered with; **Ending**; **Nice to haves**, in a run
-that focuses on MVP; and **Not in this run**.
-
-You do not have to write it yourself. Run the skill with no argument and start
-from an idea: it brainstorms it with you, then grills you on what kind of
-application it is (web, desktop, command line, an API, …), its stack, and each
-feature's behaviour. Then it writes the brief and asks for one approval. That is
-the only conversation of the run. In a repository with no application code yet,
-the first item is a foundation: the framework scaffold, the test runner and the
-check commands. If your rule docs are still stubs or name another stack, the
-intake says so — run `/msg:docs-adapt` before you start the run.
-
-Its first question is "Do you want to focus on MVP?", and yes is the
-recommended answer. With yes, the interview sorts the idea into must-haves and
-nice-to-haves, and every question recommends the option that keeps the scope
-small, and says so. Once the scope is set you are offered the extras once,
-ordered by least effort and most value. What you do not pick stays in the brief
-under **Nice to haves**, and running the skill on that brief after its run has
-ended offers the list again and builds your picks from a new brief. With no,
-the full scope is built. The same question opens `/msg:brainstorm`,
-`/msg:grill-me`, `/msg:pre-roadmap`, `/msg:roadmap-plan-item`,
-`/msg:roadmap-task-breakdown` and `/msg:roadmap-task-review` when you run one by
-hand; a skill called by another is told the answer and does not ask again.
-
-### Starting a run
-
-```
-/msg:autopilot docs/prompts/12-capture-and-export.md
+```sh
+msg link ~/dev/shop
 ```
 
-The path is taken from the project folder, or is absolute.
+msg writes nothing into the repository. It creates a folder for the project in the
+home, with four empty [standards docs](#4-the-four-standards-docs). Then set two keys
+under `build` in the project's [`project.yml`](#projectyml): `checks`, the commands that
+check your code, and `test`, the command that runs a test file. [The build](#the-build)
+needs the first, and a hotfix needs both.
 
-Give roadmap item numbers instead (`/msg:autopilot 04 05`) to build items that
-are already planned; the skill skips planning them. Give nothing to start the
-intake.
+**You start from nothing.** Create the project:
 
-### The run log
-
-The skill appends a `## Run log` section to the brief and writes to it as it
-goes: every decision it took in your place, each blocker and how it was settled,
-each check command it had to skip, one line per task with its tier, the tier of
-each attempt and its commit, and every check that needs a person. A run takes
-hours and the session's context gets summarised along the way, so the log, not
-the conversation, is the run's memory.
-
-### Resuming
-
-Run the skill again on the same brief. If its log has no `Run ended` line, the
-skill reads the log and the `git log` of both repositories and carries on at the
-first task without a code commit. It never redoes a committed task. For a task
-whose code was committed but not yet recorded in the home, it makes the missing
-commit there. A run stops early only on the third failure of one task, a missing
-tool the work needs, a commit in the home that fails, since every later task
-builds on that record, or a hook refusing an action with no obvious honest fix.
-
-### Tiers and models
-
-Every task carries a `**Tier:**` line — `light`, `standard` or `heavy` — that
-`/msg:roadmap-task-breakdown` writes from a rubric and `/msg:roadmap-task-review`
-checks. A task without one is `standard`. The implementer runs on its task's
-tier, the verifier one tier above and never below `standard`, and the breakdown
-reviewer on `heavy`. A failed task is retried at the same tier, then one tier up;
-a third failure stops the run.
-
-| Tier       | Claude Code | Codex                     |
-| ---------- | ----------- | ------------------------- |
-| `light`    | `haiku`     | reasoning effort `low`    |
-| `standard` | `sonnet`    | reasoning effort `medium` |
-| `heavy`    | `opus`      | reasoning effort `high`   |
-
-Claude Code takes model aliases, so a default does not go stale when a model
-version moves on. Codex names models by release, so its defaults are reasoning
-efforts on the session's own model. To change one, add the optional `autopilot`
-block to `project.yml` — nothing writes or reformats it for you:
-
-```yaml
-autopilot:
-  claude.heavy: fable # <harness>.<tier>: an alias for Claude Code
-  codex.heavy: xhigh # an effort level, or a model name
-  checks: [npm test, npm run typecheck] # must pass before a task is committed
-  ending: leave-branches # or fast-forward
-  manualChecks: report # or task-files
+```sh
+msg new ~/dev/shop
 ```
 
-Quote a check command that holds a comma. `msg check` prints the settings in
-force, marking each default, and fails on a block it cannot read.
+msg asks how to start:
 
-### The two endings
+- **Opinionated** gives you standards that are ready to use, for TypeScript on AWS
+  with SST. The database is Postgres on Neon, DynamoDB or none.
+- **Empty** gives you the same four documents with nothing decided in them. Set
+  `checks` and `test` yourself, as for a repository you link.
 
-- **`leave-branches`** (the default) — each item has its own branch, stacked on
-  the one before, and the run leaves them unmerged for you to review.
-- **`fast-forward`** — in the code repository, the run commits what is left with
-  `/msg:commit`, then moves the target branch to the last item's branch with a
-  fast-forward merge only.
+Both ask what the project is (an API, a web app or both), whether people sign in, and
+which database it has.
 
-Both endings commit the brief and its run log in the home. Neither ending
-pushes, opens a pull request, deletes a branch or retires a
-breakdown. Checks that need a person stay out of the task files by default and
-come as one list in the final report; `manualChecks: task-files` keeps them as
-`(manual)` criteria instead.
+An opinionated start writes standards, and no code. It also opens the first
+[roadmap item](#what-gets-written), number 01: "Build the working repository".
+Building it gives you the repository the standards describe. So your first two
+commands in a session are:
 
-## Code review
+```
+/msg:tasks 01
+/msg:build 01
+```
 
-`/msg:code-review` reviews a pull
-request, a branch, or the current branch against its target. The session that
-runs it reviews nothing itself, because it may have written the change. It
-spawns fresh agents, one after the other:
+The DynamoDB standards come from the documentation of the tools. No project has
+been built on them yet, and the stack doc says so.
 
-1. A **scout** (`light`) lists the rules, the acceptance criteria and the code
-   the reviewer has to read. It judges nothing: the script copies the lines it
-   names, and the reviewer can open anything else.
-2. A **reviewer** (`heavy`) looks for what must change — bugs, security issues, broken
-   project rules, crucial behaviour with no test — for copied code and for docs
-   the change made false, and for what can be removed. It reports no optional
-   change.
-3. A **validator** (`standard`) gets each finding without the reviewer's proof and tries to
-   refute it. It answers `confirmed`, `refuted` or `unproven`, with its own
-   proof. It also checks the findings against each other: when one fix changes
-   the premise of another, both proofs say so.
-4. When the validator refutes a must-fix, a **second validator** (`heavy`)
-   answers it again without knowing that anyone did, and its answer counts. A
-   must-fix that is only `unproven` goes to you in the report instead.
+## 4. The four standards docs
 
-[Tiers and models](#tiers-and-models) says which model each tier is. The models
-set in `project.yml` change nothing here. Every one of them is spawned as
-`msg:review-agent`, which starts with few tools and so costs less. Where only
-the skill is installed, that agent is missing, and a general one does the work.
+Every project has four documents in `docs/`, and only four. Each one covers the
+whole project.
 
-Everything with one right answer is done by a script the skill ships,
-`review.mjs`. It copies the code, with the installed dependencies, into a
-temporary folder, runs the project's checks there once, runs the change's tests
-on the old code as well, and hands each agent what it has to read in a few
-files. It then checks each report — is every place
-real, is every name in the code — sorts the findings, posts them and prints the
-report. It needs Node, `git` and, for a pull request, `gh`. Nothing in your
-checkout changes. An untracked or changed file that looks like a secret, such as
-`.env`, is left out of the review and named.
+| Document          | What it decides                                                                                           |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `naming.md`       | What things are called: files, code, tables, routes, branches.                                            |
+| `architecture.md` | How the code is organised: layers, what may depend on what, errors, who is calling, and how it is tested. |
+| `stack.md`        | Which tools the project uses, the settings that are easy to get wrong, and what runs in the cloud.        |
+| `design.md`       | How screens look: colours, type, spacing, components and words.                                           |
 
-The project's rules and checks are read from its project folder, the one
-`msg where` prints. The checks are the ones under `autopilot` → `checks` in the
-`project.yml` there, else the `typecheck`, `lint` and `test` scripts in
-`package.json`. When the project has neither, or a fresh copy needs a command
-first, such as generating code, say so when you start the review.
+Every rule has a number, such as `A-12`. Plans, tasks and reviews name a rule by
+that number. A number is never used twice, so it always means the same rule.
 
-With no project, as in a repository msg does not know, the review still runs. Its
-report then holds the line `No msg project was found`, with the reason.
+Read them, and change what does not fit your project. What you change by hand, here
+or in `project.yml`, you commit in the home yourself. Write a rule when a decision
+comes back a second time, not before.
 
-Given a pull request, the skill posts the findings both sides agree on as one
-comment review, and replaces the one an earlier run left there. They come in
-three groups, in this order: **must-fix**, **should-fix** and **remove**. A
-should-fix is copied code, or a doc or a description the change makes false; a
-matter of taste is still not reported. A duplication or a removal ends with the
-lines its fix saves, such as `−106 lines`.
-Each comment has three parts: a **Problem Statement** and a **Proposed Solution**,
-one sentence each, for people, and a folded **Additional Context** with the places
-and the proof, for the agent that will work on it. The validator checks the
-solution too, and replaces one that would not work.
-The report after both rounds is short: which comments were posted, and each
-must-fix still in dispute. It edits no code.
+`msg check` tells you when a number is used twice, or when a plan names a rule that
+does not exist.
 
-### A stack of pull requests
+## 5. From an idea to built code
 
-A stack is a chain of pull requests, each one built on the one below.
-`/msg:stack-review <link to the stack, or to any pull request in it>` reviews all
-of it as one change, with the same agents, once. A reviewer who sees one pull
-request alone cannot tell that a function is used higher up, or that a bug is
-already fixed there.
+Start a session in your code repository and say what you want:
 
-- **It asks you one question, before it starts.** It drafts the goal of the
-  stack, and the results that must be there, from the text of the pull requests.
-  You correct or confirm them. The review is held to what you confirmed.
-- **It posts each finding once, on the pull request where it is easiest to
-  fix**: the earliest one where no higher pull request changes the same lines, so
-  the fix causes no conflict. The script works that out from git. When the
-  problem comes from another pull request, the comment names it. The one
-  exception is a doc the stack never touched: its finding goes on the lowest pull
-  request that made the doc wrong.
-- **It reads the stack from GitHub**, so the pull requests have to be in one of
-  GitHub's own stacks. Those already merged are left out. When one does not
-  contain the commits of the one below it, the review stops and says which one to
-  rebase.
+```
+/msg:feature Let a customer pay with a gift card
+```
 
-A later run replaces the comments an earlier one left on the stack, and leaves
-those of `/msg:code-review` alone.
+It goes through seven steps. When one is finished, msg checks the result, records it
+and commits it in the home.
 
-### Answering a review
+| Step       | What happens                                                                                          | Skill         |
+| ---------- | ----------------------------------------------------------------------------------------------------- | ------------- |
+| `idea`     | You are asked about the problem, who has it and what must be true. One question at a time.            | `/msg:idea`   |
+| `design`   | You get a picture of each screen, as one web page. It shows the components, and nothing on it works.  | `/msg:design` |
+| `validate` | You look at the design and say yes, or say what to change.                                            | `/msg:design` |
+| `item`     | The rules that apply and the work to do are worked out from the design. You are asked about the gaps. | `/msg:item`   |
+| `tasks`    | The work is cut into small tasks.                                                                     | `/msg:tasks`  |
+| `review`   | An agent that did not write the tasks reads them against the plan, and corrects them.                 | `/msg:tasks`  |
+| `build`    | The tasks are built, one at a time.                                                                   | `/msg:build`  |
 
-`/msg:address-review <pull request, or stack link>` is for the other side: the
-comments on your own pull request, from a person or from the skills above. It
-lists them, and you say for each one whether to address it, that you are not sure,
-or nothing at all.
+`/msg:feature` does nothing of its own: it asks msg which step is due, and runs its
+skill. So you can also run one step by itself, and it does the same thing.
 
-- **It answers with a recommendation or an explanation**, a sentence for each part.
-  A fresh agent judges the comments you left open. Nothing is fixed or posted
-  before you decide.
-- **It fixes on the pull request's own branch**, then pushes, then replies to each
-  comment: `Status` and `Solution`, or `Status` and `Reason`. In a stack, it merges
-  each fix into the pull requests above. It never force-pushes on its own.
-- **It resolves the thread of a comment it addressed.** One you turned down stays
-  open, for the reviewer.
-- **It leaves alone each comment you already replied to**, also in a later round.
+An item with no screen skips the design, and the item says why. In a project with no
+web app, every item does. `msg link` guesses that from the code. When it is wrong,
+correct `parts` in `project.yml` to `web`, `api` or `both`.
 
-The branch guard hook lets it edit without a new branch, on the branches it checked
-out and no other.
+### What gets written
 
-## Moving a repository off the old copy
+One **roadmap item** for each feature, in `docs/roadmap/NN-name/` of the project
+folder:
 
-`0.2.0` and earlier copied msg into the repository, planning documents included.
-Nothing updates that copy any more. To move the repository to a home:
+- `README.md` is the plan: problem, user needs, requirements, design, rules, work,
+  and the decisions that were taken.
+- `design.html` is the design. When the session can publish a private page, the
+  link is in the plan.
+- `state.json` says which steps are done. Only msg writes it.
 
-1. Create a home with `msg init <name>`, or pick one that `msg homes` lists.
-2. From the home, run `msg add-repo <path>`, with the path of the repository. It
-   creates the project folder and prints its path.
-3. Copy the planning documents:
-   `cp -a <repository>/docs/. <project folder>/docs/`
-4. Copy the `areas` and `autopilot` blocks of the repository's `project.yml` into
-   the project folder's `project.yml`. The old `areas` block takes the place of
-   the one `msg add-repo` wrote.
-5. In the project folder, run `msg sync --check`. If it reports a stale table,
-   run `msg sync`.
-6. In the project folder, commit in the home:
-   `git add . && git commit -m "docs: move the planning documents" -- .`
-7. Remove the old copy from the repository. Delete what is listed here, and
-   nothing of your own:
-   - `.claude/skills/msg-*`
-   - `.claude/agents/msg-*`
-   - `.claude/hooks/branch-guard-pre.sh`
-   - `.claude/hooks/branch-guard-post.sh`
-   - `.claude/hooks/acceptance-criteria-gate.sh`
-   - `.claude/hooks/retire-breakdown-post.sh`
-   - the entries of those four hooks in `.claude/settings.json`
-   - `scripts/roadmap-sync.mjs`
-   - the msg blocks of the `Makefile` and of `.gitignore`, each from the line
-     `# --- msg-roadmap:start` to the line `# --- msg-roadmap:end`
+And one **task** file for each small change, in `docs/tasks/NN-name/`. A task has
+three sections: its context, its acceptance criteria, and its references. An
+acceptance criterion is a box to tick: one thing that must be true at the end. Tasks
+stay after they are built. They are the history of how the work was done.
+
+### The build
+
+`/msg:build 03` builds the tasks of item 03. For each task:
+
+1. msg creates the item's branch, once, from the branch your work lands on.
+2. An agent writes the change, test first.
+3. **msg proves the test.** It sets the change aside, keeps the new tests and runs
+   them: they must fail. Then it puts the change back, and they must pass.
+4. **msg runs your checks**, the ones under `build` in `project.yml`.
+5. Another agent judges the change against each acceptance criterion. It may reject
+   for five reasons only: a criterion that is not met, a bug, a security problem,
+   lost data, or a broken rule that the task or the plan names.
+6. msg ticks the boxes and makes the commits.
+
+A task that is rejected is tried again. It gets three attempts in all, and each one is
+told what went wrong before. After the third, the build stops and tells you why. When
+that is settled, run `msg build 03 --retry`, which gives the task three more attempts,
+and then `/msg:build 03`.
+
+An agent that judges a task also names what nobody needed. When there is any, one more
+agent takes it out after the last task. The report ends with what is left for you, such
+as a first deploy.
+
+The build never pushes, never opens a pull request and never merges. The branch is
+yours.
+
+When an item needs another one first, its plan says so. Its build starts once the
+other has reached the branch your work lands on.
+
+## 6. Fix what is wrong
+
+**You built a feature, and something in it is wrong.** The branch is still there:
+
+```
+/msg:fix 03 The total is wrong when two gift cards are used
+```
+
+The session makes the problem happen, finds the cause, and tells you what it would
+change. When you agree, it adds a fix task to the item and builds it on the same
+branch.
+
+**Something is broken in what already shipped:**
+
+```
+/msg:hotfix Customers cannot pay since this morning
+```
+
+This one starts a `hotfix/` branch from the branch your work lands on. At the end
+it asks you what to do with it: merge it now, open a pull request, or leave it.
+
+Both come with a test that fails without the repair. msg proves it with the `test`
+command of `project.yml`, and opens no hotfix without one. When the repair is really a
+new feature, both stop and say so.
+
+When the branch of an item has reached the branch your work lands on, msg sees it,
+and the item is no longer listed as open. After a merge on the remote, run `git fetch`
+first. When the branch was merged as one single commit (a squash merge), msg may miss
+it: then run `msg ship 03 --anyway`.
+
+## 7. Stop, and pick up again
+
+You can close a session at any time. To see what is open:
+
+```sh
+msg status
+```
+
+It lists each open item, the step that is due, and the command that does it. A new
+session is told the same when it starts. Run that command, or `/msg:feature 03`,
+and the work goes on where it stopped. A step that was recorded is not done again.
+
+`msg status --all` covers every project of every home.
+
+## 8. Keep the documents true
+
+Documents grow, and code moves on. When you want to clean up, run:
+
+```
+/msg:improve
+```
+
+Only you can start it. It reads the documents and the code, and writes down what it
+finds: a rule said twice, two rules that disagree, a rule about something that is
+gone, a document and the code that say different things. It corrects by itself what
+changes no meaning, and asks you about the rest. It never changes code.
+
+## 9. Review and commit
+
+These skills work in any repository, also in one msg does not know. For a pull
+request they need `gh`, the GitHub command line, signed in.
+
+- `/msg:commit` makes ordered commits out of what you changed, after it shows you
+  the plan.
+- `/msg:code-review` reviews a branch or a pull request with agents that did not
+  write it. One looks for problems, and another tries to prove each one wrong. You
+  only hear about what is left. On a pull request it posts them as one review.
+- `/msg:stack-review` does the same for a stack: pull requests that are built one on
+  top of the other. It reviews them as one change.
+- `/msg:address-review` goes through the comments on your own pull request with you,
+  fixes what you accept, pushes the fixes, and answers each one.
+
+Two more write a prompt: `/msg:write-prompt` turns what you want into a clear one and
+keeps it in your project folder, and `/msg:write-prompt-slides` does so for a slide
+deck.
+
+## 10. Move to this version
+
+### You have a home
+
+A home needs no change. Run `msg init <name>` with its name once more. That
+installs the current checks.
+
+### You have a project in a home
+
+A project made with `msg add-repo` opens as it is. To bring it up to date:
+
+1. In the project folder, run `msg sync`. It writes the tables in their new form.
+2. In `project.yml`, add the line `target: main`, with the branch your work lands
+   on. When the file has an `autopilot` block, replace it with a
+   [`build` block](#projectyml).
+3. Commit it all in the home:
+   `git add . && git commit -m "chore: move to the new msg" -- .`
+4. Start a session in the code repository and run `/msg:improve`. It turns the old
+   rule documents, one for each topic, into the four standards docs. It asks you
+   before it drops anything.
+
+Items you planned before keep their documents, and `msg status` still lists the
+tasks that are half done. But they have no `state.json`, so msg cannot build them.
+Finish one by hand, or open a new item for what is left of it.
+
+### msg is copied into your repository
+
+Version `0.2.0` and earlier copied msg into the repository, plans included. To move
+such a repository to a home:
+
+1. [Create a home](#2-create-a-home), or pick one that `msg homes` lists.
+2. In the home, run `msg link <repository>`. It prints the project folder.
+3. Copy your plans over: `cp -a <repository>/docs/. <project folder>/docs/`
+4. In the project folder's `project.yml`, put the `areas` block of the repository's
+   `project.yml` in the place of the `standards` block.
+5. Follow [the steps above](#you-have-a-project-in-a-home).
+6. Take the old copy out of the repository. Delete what is listed here, and nothing
+   of your own:
+   - `.claude/skills/msg-*`, `.claude/agents/msg-*`, and the `msg-*` folders under
+     `.agents/skills/`
+   - in `.claude/hooks/`: `branch-guard-pre.sh`, `branch-guard-post.sh`,
+     `acceptance-criteria-gate.sh` and `retire-breakdown-post.sh`, and their entries
+     in `.claude/settings.json`
+   - if you used Codex: `.codex/agents/msg-*`, the same four scripts in
+     `.codex/hooks/` and their entries in `.codex/hooks.json`, and the msg block of
+     `AGENTS.md`
+   - `scripts/roadmap-sync.mjs` and `project.yml`
+   - the msg blocks of the `Makefile` and of `.gitignore`, from the line
+     `# --- msg-roadmap:start` to the line `# --- msg-roadmap:end`, and any step of
+     your CI that runs `make roadmap-check`
    - the msg block of `CLAUDE.md`, from `<!-- msg-roadmap:start -->` to
      `<!-- msg-roadmap:end -->`
-   - the `msg-*` folders under `.agents/skills/`
-   - `project.yml`
-   - the documents under `docs/` that you moved
+   - in `docs/`: the folders `roadmap`, `tasks`, `explorations`, `ditched` and
+     `prompts`, the file `requirements.md`, and the rule documents that `areas` named
 
-   The rest of `.claude/settings.json`, the `Makefile`, `CLAUDE.md` and
-   `.gitignore` stays.
+## Reference
 
-Where the old copy was never committed, there is nothing to undo in the history:
-deleting the files and restoring the ones it edited (`.claude/settings.json`,
-`Makefile`, `CLAUDE.md` and `.gitignore`) is all.
+### Commands
+
+`msg --help` describes every option.
+
+| Command                                 | What it does                                                                           |
+| --------------------------------------- | -------------------------------------------------------------------------------------- |
+| `msg init <name>`                       | Creates a home, or sets one up again after you cloned it.                              |
+| `msg set-remote <address>`              | Sets the remote of the home you are in.                                                |
+| `msg homes`                             | Lists the homes on this machine and their projects.                                    |
+| `msg new <path>`                        | Starts a new project.                                                                  |
+| `msg link <path>`                       | Makes a project for a repository that exists.                                          |
+| `msg status [--all]`                    | Lists what is open.                                                                    |
+| `msg next [NN]`                         | Says which step is due, and what to run.                                               |
+| `msg item new "<title>"`                | Opens a roadmap item.                                                                  |
+| `msg task new <NN> "<title>"`           | Adds a task to an item.                                                                |
+| `msg done <NN> <step>`                  | Checks a step, records it and commits it.                                              |
+| `msg build <NN>`                        | Says what the build needs next. `--retry` gives a failed task three more attempts.     |
+| `msg fix new`, `msg fix ready`          | Open a fix on an item that was built, and start its build.                             |
+| `msg hotfix new`, `msg hotfix ready`    | Open a hotfix, and start its build.                                                    |
+| `msg ship <NN>`                         | Records that an item reached the branch your work lands on. `--merge` merges a hotfix. |
+| `msg check`                             | Checks `project.yml`, and the rules and their numbers.                                 |
+| `msg improve start`, `msg improve done` | Open and close a run of `/msg:improve`.                                                |
+| `msg sync [--check]`                    | Writes the tables that list your items and tasks again. `--check` only looks.          |
+| `msg where`, `msg context`              | Print the project folder, and what a session is told.                                  |
+| `msg guard <file>...`                   | Says whether a file may be edited now. The plugin asks it.                             |
+
+You type the first five yourself, to set things up. After that you will mostly type
+`msg status`. The skills run most of the others.
+
+A command exits with `0` when it worked, `1` when it refused, and `2` when it was
+called in a wrong way. A refusal ends with one line that starts with `error:`. Lines
+marked `problem` above it say what to correct.
+
+### `project.yml`
+
+Every project folder has one. msg writes it, and you may change it.
+
+```yaml
+target: main # the branch your work lands on
+
+project:
+  parts: both # api, web, both or none
+  auth: yes # whether people sign in
+  database: neon # neon, dynamodb or none
+
+structure:
+  roadmap: docs/roadmap/
+  tasks: docs/tasks/
+
+standards:
+  naming: docs/naming.md
+  architecture: docs/architecture.md
+  stack: docs/stack.md
+  design: docs/design.md
+
+build:
+  checks: npm run lint, npm test # must pass before a task is accepted
+  test: npx vitest run # runs the test files it is given
+  light: haiku # the model for each size of task
+  standard: sonnet
+  heavy: opus
+```
+
+- Separate the checks with commas. A comma inside quotes is part of the command.
+  Without checks, msg refuses to build.
+- `test` gets the paths of the test files added at its end. Without it, msg cannot
+  prove that a new test fails first. It says so in the report, and it refuses every
+  hotfix.
+- Each task says how much model it needs: `light`, `standard` or `heavy`. The first
+  two attempts use that size, and the third uses the next one up. Leave a size out,
+  and msg uses the model shown here.
+
+### What a session gets
+
+The plugin works in every session. In a repository msg does not know, it stays
+silent.
+
+- **At the start**, a session is told the project, its folders, its open items and
+  the planning rules. An agent is told only the project and its folders.
+- **When Claude edits code**, msg looks at the branch first. It refuses the edit while
+  your repository is on the branch your work lands on. Code is every file in a folder
+  named `src`, `lib`, `app`, `test` or `tests`, and files such as `package.json`. Every
+  other file can always be edited.
+- **At the end**, it prints what is still open.
+
+### Agents
+
+| Agent                    | What it does                                                    |
+| ------------------------ | --------------------------------------------------------------- |
+| `msg:breakdown-reviewer` | Reads the tasks of an item against its plan, and corrects them. |
+| `msg:implementer`        | Builds one task, test first.                                    |
+| `msg:verifier`           | Judges one task. It changes nothing.                            |
+| `msg:cleaner`            | Takes out what an item did not need. It adds nothing.           |
+| `msg:review-agent`       | Does one step of a code review.                                 |
 
 ## Development
 
 ```sh
 npm install
 npm run typecheck
+npm run format:check
 npm test
 npm run build
 ```
 
-The skills, agents and hooks are the plugin in `plugin/`, stored as Claude Code
-loads them. `templates/` holds what `msg add-repo` writes, the engine and the
-planning rules `msg context` prints. The
-payload in `templates/` ships byte-identical — it is never bundled or formatted.
-`templates/scripts/roadmap-sync.mjs` is hand-written with zero
-non-builtin imports, enforced by a test.
+- `src/` is the command line, in TypeScript. `plugin/` is the plugin, as Claude Code
+  loads it. `templates/` holds what msg writes into a project, and the engine that
+  computes the tables.
+- `npm test` starts no agent and uses no network.
+- `proofs/` holds scripts that start real sessions, to prove what the tests cannot.
+  See [its README](proofs/README.md).
 
 ## License
 
