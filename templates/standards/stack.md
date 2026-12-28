@@ -279,9 +279,10 @@ This variant is researched from documentation and not yet proven by a project.
   - the Vite server, at `http://localhost:5173`, with sign-in off (S-43).
 <!-- end -->
 <!-- when: api web -->
-- **S-62** `pnpm dev` has no gateway, so Nest answers CORS itself. Give `enableCors` the
-  whole options object, with the origin from `WEB_ORIGIN` and the verbs of S-52: given
-  an origin alone, Fastify quietly allows only `GET`, `HEAD` and `POST`.
+- **S-62** `pnpm dev` has no gateway, so Nest answers CORS itself, and only when
+  `WEB_ORIGIN` is set: on AWS the gateway does. Give `enableCors` the whole options
+  object, with that origin and the verbs of S-52: given an origin alone, Fastify quietly
+  allows only `GET`, `HEAD` and `POST`.
 <!-- end -->
 <!-- when: api -->
 - **S-63** `pnpm stage:dev <stage>` builds the API and runs `sst dev` on that stage, for

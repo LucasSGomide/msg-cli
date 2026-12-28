@@ -262,7 +262,12 @@ Build the parts in the order below. A part is done when its tests pass and the f
 <!-- when: auth !web -->
 - The app that signs people in is not in this repository. `sst.config.ts` lists its callback and sign-out addresses for each stage (S-45), and a person fills them in before the first deploy.
 <!-- end -->
+<!-- when: api|auth -->
+- The root scripts `stage:deploy` and `stage:dev` exist. Nobody runs them in this item, and nothing is deployed.
+<!-- end -->
+<!-- when: !api !auth -->
 - The root script `stage:deploy` exists. Nobody runs it in this item, and nothing is deployed.
+<!-- end -->
 - No test can reach AWS. `pnpm typecheck` checks the file, and a person reads it against the stack doc.
 
 After the build:
