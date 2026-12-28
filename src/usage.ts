@@ -57,8 +57,9 @@ Usage
                                 that does it; with no number, for the one open item,
                                 or one line for each when several are open; an item
                                 in its build is at a task, and a stopped build gives
-                                its reason; an item that is built waits to ship, or
-                                has shipped, and with no number it is printed only
+                                its reason; a build waits until each item it depends
+                                on has shipped; an item that is built waits to ship,
+                                or has shipped, and with no number it is printed only
                                 when no item has a step due; --json prints it as
                                 JSON, with absolute paths, with where the build
                                 stands under build, and with waits or shipped under
