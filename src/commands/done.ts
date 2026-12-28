@@ -83,12 +83,22 @@ export function done(root: string, args: readonly string[], flags: DoneFlags): O
     return { code: 1, out: [], err: [`error: the build is closed by msg build ${number}`] };
   }
 
+  if (step === 'problem') {
+    const how = `error: the problem of a hotfix is recorded by msg hotfix ready ${number}`;
+    return { code: 1, out: [], err: [how] };
+  }
+
   return inProject(root, (project, cfg) => {
     const ref = findItem(cfg, number);
     const state = readState(ref.folder);
     if (state === undefined) {
       throw new Refusal(
         `error: item ${ref.number} has no ${STATE_FILE} — msg records the steps only of an item it opened with msg item new`,
+      );
+    }
+    if (state.kind === 'hotfix') {
+      throw new Refusal(
+        `error: item ${ref.number} is a hotfix, which has no step ${step} — msg hotfix ready ${ref.number} records its problem`,
       );
     }
     // Both before anything is written: a home that cannot commit, docs that cannot be read.

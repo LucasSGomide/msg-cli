@@ -17,10 +17,12 @@ import {
   BLOCKED,
   branchOf,
   commitType,
+  ended,
   implementerTier,
   isSpent,
   isUnderWay,
   lastOf,
+  openedAgain,
   standOf,
   stopLines,
   verifierTier,
@@ -44,9 +46,10 @@ import {
   type TaskDoc,
 } from './item';
 import { MANIFEST } from './manifest';
-import { checkReadable, syncAndCommit, type Outcome } from './planning';
+import { checkReadable, notReady, syncAndCommit, type Outcome } from './planning';
 import { mainRepository, readLocal, type Project } from './projects';
 import { recover, redCheck, stashNamed } from './red-check';
+import { cleanupSubject, hasBranch, missingTask, saidSince, taskTrailer } from './landing';
 import { currentBranch, hasCommit, targetBranch } from './registration';
 import { evidenceOf, runLogged, tellingLine } from './run';
 import { citedIds } from './standards';
@@ -62,9 +65,9 @@ import {
   type ItemState,
   type Red,
 } from './state';
-import { changesOf, fingerprint, headOf, lineCounts, runGit, writeDiff } from './tree';
+import { changesOf, checkout, fingerprint, headOf, lineCounts, runGit, writeDiff } from './tree';
 import { failingLines, readVerdict } from './verdict';
-import { nextStep, readFacts } from './workflow';
+import { nextStep, readFacts, waitsFor, waitText } from './workflow';
 
 /** What `msg build --json` prints: the one action that is due. */
 export interface Action {
@@ -142,7 +145,7 @@ export function openBuild(project: Project, cfg: Config, number: string, start: 
   const due = nextStep(state, readFacts(cfg, ref));
   if (due.step !== null && due.step !== 'build') {
     throw new Refusal(
-      `error: item ${ref.number} is at the step ${due.step} — its build starts once every step up to review is recorded: msg next ${ref.number} says what to run`,
+      `error: item ${ref.number} is at the step ${due.step} — its build starts once every step before it is recorded: msg next ${ref.number} says what to run`,
     );
   }
   const config = readBuildConfig(readFileSync(join(project.folder, MANIFEST), 'utf8'));
@@ -183,6 +186,7 @@ export function openBuild(project: Project, cfg: Config, number: string, start: 
     }
     startBuild(run);
   } else if (state.build.done === undefined || standOf(state.build, tasks).at !== 'done') {
+    refuseNextUnready(run);
     goToBranch(run, state.build.branch);
   }
   // Only for the person who builds: an agent does what a file in it says.
@@ -219,15 +223,24 @@ export function repositoryOf({ home, name }: Project): string {
   return repo;
 }
 
+/** What moves a branch, or commits all there is, starts from a tree with nothing in it that is not committed. */
+export function refuseChanges(repo: string, before: string): void {
+  if (changesOf(repo).length === 0) return;
+  throw new Refusal(
+    `error: ${repo} has uncommitted changes — commit or stash them before ${before}`,
+  );
+}
+
 function startBuild(run: BuildRun): void {
   const { repo, ref, state } = run;
-  if (changesOf(repo).length > 0) {
+  const waits = waitsFor(run.cfg, run.doc);
+  if (waits.length > 0) {
     throw new Refusal(
-      `error: ${repo} has uncommitted changes — commit or stash them before a build`,
+      `error: item ${ref.number} ${waitText(waits)} — msg next ${waits[0]} says what is due`,
     );
   }
-  const first = standOf(undefined, run.tasks);
-  if (first.at === 'task') refuseUnready(run, first.task);
+  refuseChanges(repo, 'a build');
+  refuseNextUnready(run);
   const branch = branchOf(state.kind, ref.slug);
   checkOut(run, branch);
   save(run, { branch, base: headOf(repo), started: now(), tasks: {} });
@@ -264,15 +277,16 @@ function refuseWithoutRedCheck({ config, tasks, ref, state }: BuildRun): void {
  * after the review has passed no gate yet, and a new file has nothing filled in.
  */
 function refuseUnready({ cfg, doc, ref, tasks }: BuildRun, task: TaskDoc): void {
-  const folder = { file: cfg.rel(ref.tasks), tasks, planning: false };
+  const folder = { file: cfg.rel(ref.tasks), tasks, planning: true };
   const problems = taskProblems(doc, folder, task);
   if (problems.length === 0) return;
-  const count = problems.length === 1 ? '1 problem' : `${problems.length} problems`;
-  throw new Refusal(
-    `error: task ${task.number} of item ${ref.number} is not ready to be built — ${count}`,
-    undefined,
-    problems.map((problem) => `  problem  ${problem}`),
-  );
+  throw notReady(`task ${task.number} of item ${ref.number} is not ready to be built`, problems);
+}
+
+/** The same for the task that is about to start, asked before the repository goes to its branch. */
+function refuseNextUnready(run: BuildRun): void {
+  const stand = standOf(run.state.build, run.tasks);
+  if (stand.at === 'task' && stand.record.status === 'pending') refuseUnready(run, stand.task);
 }
 
 /** Why no red check runs for a task. Undefined when one does. */
@@ -285,6 +299,9 @@ function redCheckSkipped(config: BuildConfig, task: TaskDoc): string | undefined
   return undefined;
 }
 
+/** Where a repository is, as `git checkout` takes it: its branch, or its commit when it is on none. */
+export const placeOf = (repo: string): string => currentBranch(repo) ?? headOf(repo);
+
 /**
  * Later runs: the repository is on the branch of the build, or goes there when
  * nothing is in the way. The branch must hold every task the state says is
@@ -292,7 +309,8 @@ function redCheckSkipped(config: BuildConfig, task: TaskDoc): string | undefined
  */
 function goToBranch(run: BuildRun, branch: string): void {
   const { repo } = run;
-  if (currentBranch(repo) !== branch) {
+  const from = placeOf(repo);
+  if (from !== branch) {
     if (changesOf(repo).length > 0) {
       throw new Refusal(
         `error: ${repo} is not on ${branch}, the branch of this build, and has uncommitted changes — commit or stash them, then run this again`,
@@ -302,6 +320,7 @@ function goToBranch(run: BuildRun, branch: string): void {
   }
   const missing = missingFrom(run, 'HEAD');
   if (missing !== undefined) {
+    if (from !== branch) checkout(repo, from);
     throw new Refusal(
       `error: the branch ${branch} of ${repo} does not hold the commit of ${missing}, which is accepted — bring the branch up to date, then run this again`,
     );
@@ -315,33 +334,27 @@ function goToBranch(run: BuildRun, branch: string): void {
  */
 function checkOut(run: BuildRun, branch: string): void {
   const { repo, target, ref } = run;
-  const places = [`refs/heads/${branch}`, `refs/remotes/*/${branch}`];
-  const exists = runGit(repo, ['for-each-ref', '--format=%(refname)', ...places]).out.length > 0;
+  const exists = hasBranch(repo, branch);
   const missing = exists ? undefined : missingFrom(run, target);
   if (missing !== undefined) {
     throw new Refusal(
-      `error: ${repo} has no branch ${branch}, and ${target} does not hold ${missing} of item ${ref.number}, which is accepted — get the branch with git fetch, or bring ${target} up to date when the item has shipped, then run this again`,
+      `error: ${repo} has no branch ${branch}, and ${target} does not hold ${missing} of item ${ref.number}, which is accepted — get the branch with git fetch, or bring ${target} up to date, then run this again. When the item has shipped, msg ship ${ref.number} --anyway records it`,
     );
   }
   const args = exists ? [branch] : ['-b', branch, target];
-  const { code, said } = runGit(repo, ['checkout', '--quiet', ...args]);
+  const { code, said } = checkout(repo, ...args);
   if (code === 0) return;
   const what = exists ? `go to the branch ${branch}` : `start the branch ${branch} from ${target}`;
   throw new Refusal(`error: ${repo} could not ${what} — git says: ${said}`);
 }
 
 /**
- * The first accepted task that `at` does not hold. It holds a task when a commit
- * made since the build started names it. That is not always the commit msg made:
- * a branch may be rebased, or merged as one commit.
+ * The first accepted task that `at` does not hold. That is not always the commit
+ * msg made: a branch may be rebased, or merged as one commit.
  */
-function missingFrom({ repo, ref, state }: BuildRun, at: string): string | undefined {
-  const { base, tasks = {} } = state.build ?? {};
-  const missing = Object.keys(tasks).find(
-    (task) =>
-      tasks[task]!.status === 'accepted' &&
-      commitNaming(repo, trailerOf(ref, task), `${base}..${at}`) === undefined,
-  );
+function missingFrom({ repo, ref, state: { build } }: BuildRun, at: string): string | undefined {
+  if (build === undefined) return undefined;
+  const missing = missingTask(saidSince(repo, build.base, [at]), ref.number, build);
   return missing === undefined ? undefined : `task ${missing}`;
 }
 
@@ -349,9 +362,7 @@ function missingFrom({ repo, ref, state }: BuildRun, at: string): string | undef
 function openAgain(run: BuildRun): void {
   const build = run.state.build!;
   if (build.done === undefined || standOf(build, run.tasks).at === 'done') return;
-  const { done: _done, ...open } = build;
-  const { build: _build, ...steps } = run.state.steps;
-  run.state = { ...run.state, steps, build: open };
+  run.state = openedAgain(run.state);
   writeState(run.ref.folder, run.state);
 }
 
@@ -673,8 +684,6 @@ function withBoxes(text: string, task: TaskDoc, ticked: boolean): string {
 const tick = (task: TaskDoc, ticked: boolean) =>
   writeFileSync(task.path, withBoxes(readFileSync(task.path, 'utf8'), task, ticked));
 
-const trailerOf = (item: ItemRef, task: string) => `Task: ${item.number}/${task}`;
-
 /** The last commit of `range` with that trailer. */
 function commitNaming(repo: string, trailer: string, range: string): string | undefined {
   const log = ['log', '--max-count=1', '--format=%H', `--grep=^${trailer}$`, range];
@@ -683,7 +692,7 @@ function commitNaming(repo: string, trailer: string, range: string): string | un
 
 /** The commit of a task, when the repository already holds it: the one made since the task started. */
 const committedTask = ({ repo, ref }: BuildRun, task: TaskDoc, { base }: BuildTask) =>
-  commitNaming(repo, trailerOf(ref, task.number), `${base}..HEAD`);
+  commitNaming(repo, taskTrailer(ref.number, task.number), `${base}..HEAD`);
 
 /**
  * Accepts a task, in an order that a stop at any point resumes from: tick its
@@ -699,7 +708,7 @@ function finishAcceptance(run: BuildRun, task: TaskDoc): string[] {
   if (commit === undefined) {
     const subject = `${commitType(run.state.kind, task.kind)}: ${task.title}`;
     runGit(repo, ['add', '--all']);
-    const message = ['--message', subject, '--message', trailerOf(run.ref, task.number)];
+    const message = ['--message', subject, '--message', taskTrailer(run.ref.number, task.number)];
     const made = runGit(repo, ['commit', '--quiet', ...message]);
     if (made.code !== 0) {
       // As if the commit was never tried: nothing staged, the boxes open, the verdict kept.
@@ -763,7 +772,8 @@ export function doneCleanup(run: BuildRun): string[] {
     throw notDue(run, 'a clean-up');
   }
   refuseCommits(run, cleanupBase, 'the clean-up');
-  save(run, { ...build, cleanup: { done: now(), ...cleaned(run) } });
+  const tasks = run.tasks.map((task) => task.number);
+  save(run, { ...build, cleanup: { done: now(), tasks, ...cleaned(run) } });
   return [`clean-up: ${cleanupLine(run)}`];
 }
 
@@ -780,7 +790,7 @@ function refused(run: BuildRun, why: string): string {
 }
 
 /** Judges what the cleaner left in the tree, and commits it or sets it aside. */
-function cleaned(run: BuildRun): Omit<Cleanup, 'done'> {
+function cleaned(run: BuildRun): Omit<Cleanup, 'done' | 'tasks'> {
   const { repo, ref } = run;
   if (changesOf(repo).length === 0) return { outcome: 'nothing to remove' };
   const { added, removed } = lineCounts(repo);
@@ -790,9 +800,8 @@ function cleaned(run: BuildRun): Omit<Cleanup, 'done'> {
   writeFileSync(log, `# item ${ref.number}, the clean-up: what msg ran, and what it printed\n`);
   if (failedCheck(run, log) !== undefined) return { outcome: refused(run, 'checks failed'), log };
 
-  const subject = `refactor: remove what item ${ref.number} does not need`;
   runGit(repo, ['add', '--all']);
-  const made = runGit(repo, ['commit', '--quiet', '--message', subject]);
+  const made = runGit(repo, ['commit', '--quiet', '--message', cleanupSubject(ref.number)]);
   if (made.code === 0) return { outcome: 'removed', commit: headOf(repo), log };
   appendFileSync(log, `\n$ git commit\n${made.all}\n`);
   return { outcome: refused(run, 'the commit failed'), log };
@@ -893,11 +902,7 @@ export function dueAction(run: BuildRun): Due {
 
   if (action === 'implement' && !isUnderWay(record)) {
     if (record.status === 'pending') {
-      if (changesOf(run.repo).length > 0) {
-        throw new Refusal(
-          `error: ${run.repo} has uncommitted changes — commit or stash them before task ${task.number} starts`,
-        );
-      }
+      refuseChanges(run.repo, `task ${task.number} starts`);
       refuseUnready(run, task);
       // The commit of this task comes before a clean-up, also before one that was due already.
       const { cleanupBase: _cleanupBase, ...build } = run.state.build!;
@@ -959,9 +964,8 @@ function spawnOf(
 function finish(run: BuildRun): string[] {
   const build = run.state.build!;
   if (build.done === undefined) {
-    const done = now();
-    run.state = { ...run.state, steps: { ...run.state.steps, build: { done } } };
-    save(run, { ...build, done });
+    run.state = ended(run.state, now());
+    writeState(run.ref.folder, run.state);
     bringHomeUpToDate(run);
   }
   return report(run);
@@ -971,6 +975,7 @@ function report(run: BuildRun): string[] {
   const build = run.state.build!;
   const lines: string[] = [];
   const extras: string[] = [];
+  const later: string[] = [];
   for (const task of run.tasks) {
     const record = build.tasks[task.number];
     if (record === undefined) continue;
@@ -988,7 +993,9 @@ function report(run: BuildRun): string[] {
         ? `       red    ${red.files.join(', ')}: ${red.evidence}`
         : `       red    none, ${red?.skipped ?? 'no red check ran'}`,
     );
-    extras.push(...(record.extras ?? []).map((extra) => `       ${task.number} · ${extra}`));
+    const cleaned = build.cleanup?.tasks?.includes(task.number) ?? true;
+    const named = (record.extras ?? []).map((extra) => `       ${task.number} · ${extra}`);
+    (cleaned ? extras : later).push(...named);
   }
 
   if (extras.length > 0) {
@@ -999,6 +1006,7 @@ function report(run: BuildRun): string[] {
       ...extras,
     );
   }
+  if (later.length > 0) lines.push('extras named after the clean-up, which are left', ...later);
   if (build.cleanup !== undefined) lines.push(`clean-up   ${cleanupLine(run)}`);
   const left = afterTheBuild(run.doc);
   if (left.length > 0) {

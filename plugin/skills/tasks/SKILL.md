@@ -49,12 +49,13 @@ an agent that saw none of your reasoning review them. These are the steps
 ## Find the item
 
 - The argument is a number: it is the item.
-- There is no argument: run `msg next --json`. One open item is printed as one
-  object, and that is the item. Several are printed as a list: the one whose
-  `step` is `tasks` or `review` is the item. Ask the person which one only
-  when two or more are, or none is, and recommend the lowest number. None is
-  printed as `null`: say that nothing is open and that `/msg:feature <idea>`
-  starts an item, and stop.
+- There is no argument: run `msg next --json`. Leave out an item whose `step`
+  is `null`: it is built and only waits to ship. One open item is printed as
+  one object, and that is the item. Several are printed as a list: the one
+  whose `step` is `tasks` or `review` is the item. Ask the person which one
+  only when two or more are, or none is, and recommend the lowest number. When
+  none is left, or `null` is printed, say that nothing is open and that
+  `/msg:feature <idea>` starts an item, and stop.
 
 ## Steps
 

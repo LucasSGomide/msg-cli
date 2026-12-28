@@ -9,16 +9,22 @@ import type { Tier } from './tiers';
 
 /** The steps of a feature, in the order it moves through them. */
 export const STEPS = ['idea', 'design', 'validate', 'item', 'tasks', 'review', 'build'] as const;
-export type Step = (typeof STEPS)[number];
+/** The steps of a hotfix: what is broken and why, then the build. Nothing of it is planned. */
+export const HOTFIX_STEPS = ['problem', 'build'] as const;
+export type Step = (typeof STEPS)[number] | (typeof HOTFIX_STEPS)[number];
+const EVERY_STEP: readonly Step[] = ['problem', ...STEPS];
 
 export function isStep(value: string): value is Step {
-  return (STEPS as readonly string[]).includes(value);
+  return (EVERY_STEP as readonly string[]).includes(value);
 }
 
 /** What a roadmap item is. An item whose header names none is a `feature`. */
 export const KINDS = ['feature', 'hotfix', 'setup'] as const;
 export type Kind = (typeof KINDS)[number];
 export const DEFAULT_KIND: Kind = 'feature';
+
+/** The steps an item of a kind moves through, in order. */
+export const stepsOf = (kind: Kind): readonly Step[] => (kind === 'hotfix' ? HOTFIX_STEPS : STEPS);
 
 export function isKind(value: string): value is Kind {
   return (KINDS as readonly string[]).includes(value);
@@ -59,6 +65,8 @@ export interface ReviewRecord extends Recorded {
 }
 
 export interface Steps {
+  /** Of a hotfix, written by `msg hotfix ready`. */
+  readonly problem?: Recorded;
   readonly idea?: Recorded;
   readonly design?: DesignRecord;
   readonly validate?: ValidateRecord;
@@ -163,6 +171,8 @@ export interface Cleanup {
   readonly done: string;
   /** `nothing to remove`, `removed`, or `refused: ` and why. */
   readonly outcome: string;
+  /** The tasks that were accepted before it. What a later one leaves was not its work. */
+  readonly tasks?: readonly string[];
   /** The commit of what was removed, in the code repository. */
   readonly commit?: string;
   /** The file that holds what the checks printed, when they ran. */
@@ -192,6 +202,11 @@ export interface ItemState {
   readonly steps: Steps;
   /** There once `msg build` was run for the item. */
   readonly build?: Build;
+  /**
+   * There once `msg ship` recorded that the item has shipped. An item with none may
+   * have shipped too: msg reads that from the target branch each time it is asked.
+   */
+  readonly shipped?: Recorded;
 }
 
 /** The state of an item that was just opened: no step is done. */
@@ -199,9 +214,9 @@ export function newState(item: string, kind: Kind, opened: string): ItemState {
   return { version: VERSION, item, kind, opened, steps: {} };
 }
 
-/** The steps a state records, in the order of `STEPS`. */
+/** The steps a state records, in order. */
 export function recordedSteps(state: ItemState): Step[] {
-  return STEPS.filter((step) => state.steps[step] !== undefined);
+  return EVERY_STEP.filter((step) => state.steps[step] !== undefined);
 }
 
 /**
@@ -242,11 +257,17 @@ function broken(path: string, why: string): Refusal {
 }
 
 /** One key order for every state, so that two writes of the same state are the same bytes. */
-function inOrder({ version, item, kind, opened, steps, build }: ItemState): ItemState {
-  const ordered = Object.fromEntries(
-    recordedSteps({ version, item, kind, opened, steps }).map((step) => [step, steps[step]]),
-  );
-  return { version, item, kind, opened, steps: ordered, ...(build === undefined ? {} : { build }) };
+function inOrder(state: ItemState): ItemState {
+  const { version, item, kind, opened, steps, build, shipped } = state;
+  return {
+    version,
+    item,
+    kind,
+    opened,
+    steps: Object.fromEntries(recordedSteps(state).map((step) => [step, steps[step]])),
+    ...(build === undefined ? {} : { build }),
+    ...(shipped === undefined ? {} : { shipped }),
+  };
 }
 
 type Fields = Record<string, unknown>;
@@ -277,6 +298,9 @@ function whatIsWrong(value: unknown): string | undefined {
     }
     const wrong = whatIsWrongWith(name, step);
     if (wrong !== undefined) return wrong;
+  }
+  if (value.shipped !== undefined && !(isObject(value.shipped) && isText(value.shipped.done))) {
+    return 'it does not say when the item shipped';
   }
   return value.build === undefined ? undefined : whatIsWrongWithBuild(value.build);
 }

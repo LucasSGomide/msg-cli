@@ -550,6 +550,14 @@ describe('the tasks gate', () => {
       [['- [ ] (FR1) Creating', '- [x] (FR1) Creating']],
       /line 11\b/,
     ],
+    [
+      'it is a fix and no test proves it',
+      [
+        ['Depends on:** —', 'Depends on:** — · **Kind:** fix'],
+        ['(FR1) Creating', '(FR1) (read) Creating'],
+      ],
+      'no criterion a test proves',
+    ],
     ['a criterion names no requirement', [['- [ ] (FR1) Creating', '- [ ] Creating']], /line 11\b/],
     [
       'a criterion names a requirement that is not there',

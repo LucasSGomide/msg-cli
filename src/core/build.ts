@@ -36,6 +36,8 @@ export function commitType(item: Kind, task: string): string {
 /** A task the state does not hold yet. */
 const PENDING: BuildTask = { status: 'pending', attempts: [] };
 
+const isAccepted = ({ status }: BuildTask) => status === 'accepted';
+
 export const lastOf = (record: BuildTask): Attempt | undefined => record.attempts.at(-1);
 
 /** Whether an agent is at work on the task, or due to be: its last attempt has not ended. */
@@ -84,8 +86,7 @@ export type Stand =
  */
 export function standOf(build: Build | undefined, tasks: readonly TaskDoc[]): Stand {
   const recordOf = (task: TaskDoc) => build?.tasks[task.number] ?? PENDING;
-  const isAccepted = (task: TaskDoc) => recordOf(task).status === 'accepted';
-  const left = tasks.filter((task) => !isAccepted(task));
+  const left = tasks.filter((task) => !isAccepted(recordOf(task)));
   if (left.length === 0) {
     if (tasks.length === 0) return { at: 'blocked' };
     const extras = tasks.some((task) => (recordOf(task).extras ?? []).length > 0);
@@ -93,7 +94,9 @@ export function standOf(build: Build | undefined, tasks: readonly TaskDoc[]): St
     return extras && build?.cleanup === undefined ? { at: 'cleanup' } : { at: 'done' };
   }
 
-  const accepted = new Set(tasks.filter(isAccepted).map((task) => task.number));
+  const accepted = new Set(
+    tasks.filter((task) => isAccepted(recordOf(task))).map((task) => task.number),
+  );
   const current =
     left.find((task) => recordOf(task).status !== 'pending') ??
     left.find((task) => task.deps.every((dep) => accepted.has(dep.padStart(2, '0'))));
@@ -143,6 +146,24 @@ export function stopLines(item: string, task: TaskDoc, record: BuildTask): strin
   ];
 }
 
+/** The fixes of an item that no build has started. */
+export function waitingFixes({ build }: ItemState, tasks: readonly TaskDoc[]): TaskDoc[] {
+  return tasks.filter((task) => task.kind === 'fix' && build?.tasks[task.number] === undefined);
+}
+
+/** The state with its build open again: no longer recorded as done, nor as shipped. */
+export function openedAgain({ steps, build, shipped: _shipped, ...state }: ItemState): ItemState {
+  const { build: _build, ...before } = steps;
+  if (build === undefined) return { ...state, steps: before };
+  const { done: _done, ...open } = build;
+  return { ...state, steps: before, build: open };
+}
+
+/** The state with the end of its build recorded. */
+export function ended({ steps, build, ...state }: ItemState, done: string): ItemState {
+  return { ...state, steps: { ...steps, build: { done } }, build: { ...build!, done } };
+}
+
 // ------------------------------------------------------------------------ what to show of a build
 
 /** Where the build of an item stands, as data. */
@@ -163,13 +184,24 @@ export interface BuildProgress {
   readonly reason: string | null;
   /** Where the build is, in a few words: `task 02 of 05`, `clean-up`, `stopped at task 02 of 05`, `done`. */
   readonly label: string;
+  /** Whether the task is a fix of what the item already built. */
+  readonly fix: boolean;
+  /** The branch of the build, once it has started. */
+  readonly branch: string | null;
 }
 
 /** Where a build stands, from a state and the tasks of its item. It reads nothing else. */
 export function buildProgress(state: ItemState, tasks: readonly TaskDoc[]): BuildProgress {
   const { build } = state;
   const stand = standOf(build, tasks);
-  const shared = { started: build !== undefined, count: tasks.length, task: null, attempt: null };
+  const shared = {
+    started: build !== undefined,
+    count: tasks.length,
+    task: null,
+    attempt: null,
+    fix: false,
+    branch: build?.branch ?? null,
+  };
   if (stand.at === 'done') {
     const open = build?.done === undefined;
     return { ...shared, open, action: 'done', reason: null, label: 'done' };
@@ -183,7 +215,9 @@ export function buildProgress(state: ItemState, tasks: readonly TaskDoc[]): Buil
 
   const { task, record } = stand;
   const action = actionOf(record);
-  const place = `task ${task.number} of ${pad(tasks.length)}`;
+  const fix = task.kind === 'fix' && Object.values(build?.tasks ?? {}).some(isAccepted);
+  // A fix is one task more, after the others: how many there are says nothing.
+  const place = fix ? `task ${task.number}` : `task ${task.number} of ${pad(tasks.length)}`;
   const opens = action === 'implement' && !isUnderWay(record);
   return {
     ...shared,
@@ -193,5 +227,6 @@ export function buildProgress(state: ItemState, tasks: readonly TaskDoc[]): Buil
     attempt: record.attempts.length + (opens ? 1 : 0),
     reason: action === 'stop' ? stopLines(state.item, task, record)[0]! : null,
     label: action === 'stop' ? `stopped at ${place}` : place,
+    fix,
   };
 }

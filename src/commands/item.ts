@@ -23,6 +23,8 @@ export interface ItemFlags {
 }
 
 const HOW = 'msg item new "<title>"';
+/** The kinds that go through the planning steps. A hotfix does not. */
+const PLANNED = KINDS.filter((kind) => kind !== 'hotfix');
 
 /** `msg item new "<title>"`: opens a roadmap item, with its document and its state. */
 export function item(root: string, args: readonly string[], flags: ItemFlags): Outcome {
@@ -33,7 +35,10 @@ export function item(root: string, args: readonly string[], flags: ItemFlags): O
     throw new UsageError('item new takes one title — put a title that holds a space in quotes');
   }
   const title = titleOf('an item', given);
-  const kind = oneOf('kind', flags.kind, KINDS) ?? DEFAULT_KIND;
+  if (flags.kind === 'hotfix') {
+    throw new UsageError('a hotfix is opened with msg hotfix new "<title>"');
+  }
+  const kind = oneOf('kind', flags.kind, PLANNED) ?? DEFAULT_KIND;
   const deps = numbersOf('depends-on', flags.dependsOn);
 
   return inProject(root, (project, cfg) => {

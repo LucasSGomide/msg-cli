@@ -39,7 +39,8 @@ Usage
                                 does it; an item in its build with the task it is at,
                                 and with the reason when the build is stopped; an item
                                 msg keeps no state for is listed by its task files
-                                with some boxes ticked and some not;
+                                with some boxes ticked and some not; the items that
+                                are built and wait to ship share the last line;
                                 --all covers every project of every home; --quiet
                                 prints nothing when nothing is open, and always exits
                                 0; --json prints the open items as an array of what
@@ -56,8 +57,12 @@ Usage
                                 that does it; with no number, for the one open item,
                                 or one line for each when several are open; an item
                                 in its build is at a task, and a stopped build gives
-                                its reason; --json prints it as JSON, with absolute
-                                paths, and with where the build stands under build
+                                its reason; an item that is built waits to ship, or
+                                has shipped, and with no number it is printed only
+                                when no item has a step due; --json prints it as
+                                JSON, with absolute paths, with where the build
+                                stands under build, and with waits or shipped under
+                                ship
   msg done <NN> <step> [--root <dir>]
                                 check a step of item NN and record it: idea, design,
                                 validate, item, tasks or review, in that order; it
@@ -79,6 +84,27 @@ Usage
                                 what is wrong with a verdict it refuses
   msg build <NN> --retry [--json] [--root <dir>]
                                 give a task that failed its three attempts three more
+  msg fix new <NN> "<title>" [--root <dir>]
+                                open a fix of item NN, which was built and has not
+                                shipped: one more task of the item, of the kind fix,
+                                for the session to fill in; commits nothing
+  msg fix ready <NN> [--root <dir>]
+                                check that fix, commit it in the home, and print what
+                                msg build NN prints: it is built on the item's branch
+  msg hotfix new "<title>" [--root <dir>]
+                                open a repair of what has shipped: an item of the
+                                kind hotfix with one task, for the session to fill
+                                in; it has no planning step; the project must name
+                                build.test and build.checks
+  msg hotfix ready <NN> [--root <dir>]
+                                check that hotfix, record its problem, start its
+                                branch from the target branch, and print what
+                                msg build NN prints
+  msg ship <NN> [--anyway | --merge] [--root <dir>]
+                                record that item NN has shipped, once the target
+                                branch holds what was built, here or on origin as
+                                last fetched; msg next and msg status see that by
+                                themselves, so it is needed only for the record
 
 Options for init
   --git-name <name>     the name the home commits with
@@ -120,8 +146,9 @@ Options for new
   -y, --yes             ask nothing and take the defaults
 
 Options for item new
-  --kind <feature|hotfix|setup>
-                        what the item is (defaults to feature)
+  --kind <feature|setup>
+                        what the item is (defaults to feature); msg hotfix new
+                        opens a hotfix
   --depends-on <NN,NN>  the items it waits for
 
 Options for task new
@@ -130,6 +157,16 @@ Options for task new
   --kind <code|docs|fix>
                         what the task is (defaults to code)
   --depends-on <MM,MM>  the tasks of the same item it waits for
+
+Options for fix new
+  --tier <light|standard|heavy>
+                        how much model the fix needs (defaults to standard)
+
+Options for ship
+  --anyway              record it though msg does not see it: a squash merge may
+                        leave no trace msg can see
+  --merge               a hotfix only: merge its branch into the target branch
+                        first, with a merge commit; pushes nothing
 
 Options for done
   --none "<reason>"     design: the item has no screen, and why; without it the

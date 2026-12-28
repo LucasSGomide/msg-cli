@@ -148,6 +148,39 @@ describe('msg status', () => {
     expect(await msg(repo, 'status')).toEqual({ code: 0, out: HALF, err: '' });
   });
 
+  it('lists the items that are built and wait to ship on one last line, after those that need work', async () => {
+    const done = { done: NOW };
+    for (const [number, title] of [
+      ['01', 'First'],
+      ['02', 'Second'],
+    ] as const) {
+      await openItem(title);
+      writeState(join(project, `docs/roadmap/${number}-${title.toLowerCase()}`), {
+        ...newState(number, 'feature', NOW),
+        steps: { build: done },
+        build: {
+          branch: `feat/${number}`,
+          base: git(repo, 'rev-parse', 'HEAD').trim(),
+          started: NOW,
+          tasks: { '01': { status: 'accepted', attempts: [] } },
+          ...done,
+        },
+      });
+    }
+    const waiting = 'built, waits to ship  ·  01 — First, 02 — Second  ·  msg ship <NN>\n';
+    expect((await msg(repo, 'next')).out).toBe(waiting);
+
+    await openItem();
+
+    const line = `03 — ${TITLE}  ·  idea  ·  /msg:idea 03\n`;
+    expect((await msg(repo, 'status')).out).toBe(`${line}${waiting}`);
+    expect((await msg(repo, 'context')).out).toContain(`Run /msg:idea 03.\n- ${waiting}`);
+    // What needs work is all that is asked for.
+    expect(JSON.parse((await msg(repo, 'next', '--json')).out)).toMatchObject({ item: '03' });
+    const all = JSON.parse((await msg(repo, 'status', '--json')).out) as { item: string }[];
+    expect(all.map(({ item }) => item)).toEqual(['03', '01', '02']);
+  });
+
   it('leaves out a task that is not started and one that is done', async () => {
     addHalfDoneTask();
     addTask('01-first/02-untouched.md', 0, 2);

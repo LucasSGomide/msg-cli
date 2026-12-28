@@ -10,13 +10,19 @@ which skill does it. `/msg:feature` runs the steps in order. `/msg:idea`,
 `/msg:design`, `/msg:item` and `/msg:tasks` each run one part.
 
 **Code records and commits.** `msg done` checks each step before the build,
-records it and commits the item and its tasks in the home. So never commit one
-of those steps by hand, and never edit `state.json` or a table: msg writes
-both.
+records it and commits the item and its tasks in the home. So never commit a
+step by hand, and never edit `state.json` or a table: msg writes both.
 
 **The build.** `/msg:build` builds the tasks of an item. msg creates the
 branch, runs the checks, ticks the boxes and makes the commits. During a build,
 never do one of those by hand.
+
+**After the build.** An item ships when its branch reaches the target branch.
+msg sees that by itself, and `msg status` lists the items that still wait.
+`/msg:fix` repairs an item that has not shipped, as one more task on its branch.
+`/msg:hotfix` repairs what has shipped, as an item of its own with no planning
+step. No `msg` command pushes or opens a pull request. `/msg:hotfix` does it only
+when the person chooses it.
 
 **Numbers are permanent.** The number of an item or a task is its id. It never
 changes, and it is never used again.
@@ -25,12 +31,11 @@ changes, and it is never used again.
 naming, architecture, stack and design. Cite a rule by its id, such as `A-12`.
 
 **Branch first.** A build has its branch: msg creates it. For any other code
-edit, create a branch in the code repository first, such as `fix/04-profiles`.
+edit, create a branch in the code repository first, such as `chore/new-linter`.
 The guard refuses a code edit while that repository is on its target branch.
 
 **Test first, and few tests.** Write the test before the code that makes it
 pass. A test proves a behaviour. Write none for wording, none that repeats
 another, and none for an error the application does not handle.
 
-**Tasks are history.** A task file stays after its item is built. Never delete
-one.
+**Tasks are history.** A task file that was built stays. Never delete one.

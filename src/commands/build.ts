@@ -11,6 +11,8 @@ import {
   repositoryOf,
   retry,
   takeVerdict,
+  type BuildRun,
+  type Due,
 } from '../core/build-machine';
 import { UsageError } from '../core/errors';
 import { Refusal } from '../core/git';
@@ -62,13 +64,23 @@ export function build(root: string, args: readonly string[], flags: BuildFlags):
 
       const said = done !== undefined ? DONE[done](run) : [];
       if (flags.retry) retry(run);
-      const due = dueAction(run);
+      const due = dueAfter(said, run);
       const out = flags.json
         ? JSON.stringify(due.action, null, 2).split('\n')
         : [...said, ...due.lines];
       return { code: 0, out, err: [] };
     }),
   );
+}
+
+/** The action that is due. When none can be, what `--done` did stands, and is said before the refusal. */
+function dueAfter(said: readonly string[], run: BuildRun): Due {
+  try {
+    return dueAction(run);
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    throw new Refusal(error.message, error.kind, [...said, ...error.details]);
+  }
 }
 
 /**

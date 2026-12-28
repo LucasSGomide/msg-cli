@@ -11,7 +11,7 @@ import { homesDir, listHomes } from '../core/homes';
 import { inProject, unreadableDocs } from '../core/planning';
 import { listProjects, withProject } from '../core/projects';
 import { STATE_FILE } from '../core/state';
-import { openItems, openLine } from '../core/workflow';
+import { isDue, openItems, openLine, waitingLines } from '../core/workflow';
 
 export interface StatusFlags {
   /** Print nothing when nothing is open, and never fail: a hook asks this way. */
@@ -67,25 +67,28 @@ export function statusAll(): StatusResult {
  * What is open in a project, one line each, by item number. An item msg keeps a
  * state for is one line while a step of it is due. Any other item, written by
  * hand or before msg kept a state, is listed by its tasks that are half ticked.
+ * The items that are built and wait to ship share the last line.
  */
 export function openWork(folder: string): string[] {
   const cfg = loadConfig(folder);
   try {
     const items = loadRoadmap(cfg, []);
     loadTasks(cfg, items, []);
-    const open = new Map(openItems(cfg).map((next) => [next.doc, next]));
+    const open = openItems(cfg);
+    const due = new Map(open.filter(isDue).map((next) => [next.doc, next]));
 
-    return [...items.values()]
+    const lines = [...items.values()]
       .sort((a, b) => a.number - b.number)
       .flatMap((item) => {
         if (existsSync(join(dirname(item.path), STATE_FILE))) {
-          const next = open.get(item.path);
+          const next = due.get(item.path);
           return next === undefined ? [] : [openLine(next)];
         }
         return item.tasks
           .filter((task) => taskStatus(task) === 'in-progress')
           .map((task) => `${cfg.rel(task.path)}  ${task.ticked}/${task.total}`);
       });
+    return [...lines, ...waitingLines(open)];
   } catch (error) {
     const why = unreadableDocs(error);
     if (why === undefined) throw error;

@@ -141,6 +141,18 @@ describe('a state', () => {
     );
   });
 
+  it('keeps the problem of a hotfix, and when it shipped, at its end', () => {
+    const state: ItemState = {
+      ...newState('03', 'hotfix', OPENED),
+      steps: { problem: { done: OPENED }, build: { done: LATER } },
+      shipped: { done: LATER },
+    };
+    writeState(folder, state);
+
+    expect(readState(folder)).toEqual(state);
+    expect(recordedSteps(state)).toEqual(['problem', 'build']);
+  });
+
   it('is written as pretty JSON with one line break at its end, and leaves no other file', () => {
     writeState(folder, FULL);
 
@@ -217,6 +229,7 @@ describe('a broken state file', () => {
       steps({ validate: { done: LATER, hash: 'a'.repeat(64) } }),
     ],
     ['has a review with no summary', steps({ review: { done: LATER } })],
+    ['has shipped with no time', state({ shipped: {} })],
     ['has a build with no branch', state({ build: { tasks: {} } })],
     [
       'has a task of its build with a status msg does not know',

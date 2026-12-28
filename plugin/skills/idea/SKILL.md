@@ -44,12 +44,13 @@ the item is built. It is the step `idea`, the first step of an item.
   such as "Share a list by link". msg prints `item <NN>`, then the path of the
   item's document. Write the person's words there, under `## Problem`, as they
   said them: a later session has only the files. Step 4 rewrites them.
-- There is no argument: run `msg next --json`. One open item is printed as one
-  object, and that is the item. Several are printed as a list: the one whose
-  `step` is `idea` is the item. Ask the person which one only when two or more
-  are, or none is, and recommend the lowest number. None is printed as `null`:
-  ask the person for the idea, then open the item as above. With nobody to
-  answer and no idea, stop.
+- There is no argument: run `msg next --json`. Leave out an item whose `step`
+  is `null`: it is built and only waits to ship. One open item is printed as
+  one object, and that is the item. Several are printed as a list: the one
+  whose `step` is `idea` is the item. Ask the person which one only when two or
+  more are, or none is, and recommend the lowest number. When none is left, or
+  `null` is printed, ask the person for the idea, then open the item as above.
+  With nobody to answer and no idea, stop.
 
 Then run `msg next <NN> --json`. When `step` is not `idea`, the idea is
 recorded: say which step is due and stop. Go on only when the person asked to

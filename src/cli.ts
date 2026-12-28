@@ -6,14 +6,17 @@ import { build } from './commands/build';
 import { check } from './commands/check';
 import { context, hookContext } from './commands/context';
 import { done } from './commands/done';
+import { fix } from './commands/fix';
 import { guard } from './commands/guard';
 import { homes } from './commands/homes';
+import { hotfix } from './commands/hotfix';
 import { init } from './commands/init';
 import { item } from './commands/item';
 import { link } from './commands/link';
 import { newProject } from './commands/new';
 import { next } from './commands/next';
 import { setRemote } from './commands/set-remote';
+import { ship } from './commands/ship';
 import { status, statusAll } from './commands/status';
 import { sync } from './commands/sync';
 import { task } from './commands/task';
@@ -60,6 +63,8 @@ const OPTIONS = {
   done: { type: 'string' },
   verdict: { type: 'string' },
   retry: { type: 'boolean' },
+  anyway: { type: 'boolean' },
+  merge: { type: 'boolean' },
 } as const;
 
 /** What `msg new` is told about a project. `msg link` reads it from the repository. */
@@ -112,10 +117,14 @@ export async function run(argv: string[]): Promise<ExitCode> {
             summary: values.summary,
           }),
         );
+      case 'fix':
+        return emit(fix(resolveRoot(values.root), positionals, { tier: values.tier }));
       case 'guard':
         return emit(guard(resolveRoot(values.root), positionals));
       case 'homes':
         return emit(homes());
+      case 'hotfix':
+        return emit(hotfix(resolveRoot(values.root), positionals));
       case 'init':
         return emit(
           await init(positionals[0], {
@@ -171,6 +180,13 @@ export async function run(argv: string[]): Promise<ExitCode> {
         return emit(next(resolveRoot(values.root), positionals, { json: values.json }));
       case 'set-remote':
         return emit(setRemote(positionals[0]));
+      case 'ship':
+        return emit(
+          ship(resolveRoot(values.root), positionals, {
+            anyway: values.anyway,
+            merge: values.merge,
+          }),
+        );
       case 'status': {
         // Each says how to print, so no two go together.
         const [one, other] = (['quiet', 'json', 'all'] as const).filter((flag) => values[flag]);

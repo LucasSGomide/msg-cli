@@ -9,7 +9,14 @@ import { MANIFEST, readTarget } from '../core/manifest';
 import { unreadableDocs } from '../core/planning';
 import { mainRepository, readLocal, withProject, type Project } from '../core/projects';
 import { readProjectTemplate } from '../core/templates';
-import { buildUnderWay, openItems, stepLabel, type Next } from '../core/workflow';
+import {
+  buildUnderWay,
+  isDue,
+  openItems,
+  stepLabel,
+  waitingLines,
+  type Next,
+} from '../core/workflow';
 
 export interface ContextOptions {
   readonly short?: boolean;
@@ -47,6 +54,9 @@ export function context(root: string, options: ContextOptions): ContextResult {
       '- `msg build <NN>`: print the one action that is due in the build of an item',
       '- `msg item new "<title>"`: open a roadmap item',
       '- `msg task new <NN> "<title>"`: add a task file to an item',
+      '- `msg fix new <NN> "<title>"`: open a fix of an item that is built and has not shipped',
+      '- `msg hotfix new "<title>"`: open a repair of what has shipped',
+      '- `msg ship <NN>`: record that an item has shipped, once its branch reached the target branch',
       '- `msg sync`: recompute the tables and statuses of the project',
       '- `msg sync --check`: report what is stale, writing nothing',
       '- `msg where`: print the project folder',
@@ -95,18 +105,21 @@ function targetBranch(folder: string): string[] {
 function openItem(next: Next): string {
   const build = buildUnderWay(next);
   const at = build === undefined ? `the step ${next.step} is due` : stepLabel(next);
+  if (next.do === null) return `- ${next.item} — ${next.title}: ${at}, but ${next.note}.`;
   const why = build?.reason ? ` Why it stopped: ${build.reason}` : '';
   return `- ${next.item} — ${next.title}: ${at}. Run ${next.do}.${why}`;
 }
 
 /**
  * The section that says where the work stands: one line for each open item. There
- * is none when nothing is open. Docs msg cannot read are one line, never a failure.
+ * is none when nothing is open. The items that are built and wait to ship share one
+ * line. Docs msg cannot read are one line, never a failure.
  */
 function openWork(folder: string): string[] {
   let lines: string[];
   try {
-    lines = openItems(loadConfig(folder)).map(openItem);
+    const open = openItems(loadConfig(folder));
+    lines = [...open.filter(isDue).map(openItem), ...waitingLines(open).map((line) => `- ${line}`)];
   } catch (error) {
     const why = unreadableDocs(error);
     if (why === undefined) throw error;

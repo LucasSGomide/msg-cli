@@ -20,6 +20,8 @@ export const EMAIL = 'ada@work.example';
 /** Who the home commits as. The machine commits as someone else. */
 export const ADA = `Ada|${EMAIL}|Ada|${EMAIL}`;
 export const NOW = '2026-12-27T12:00:00.000Z';
+/** The day after, for a test that lets time pass. */
+export const LATER = '2026-12-28T12:00:00.000Z';
 
 export interface Result {
   readonly code: number;

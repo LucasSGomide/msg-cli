@@ -1,7 +1,7 @@
 // What a roadmap item and a task are on disk: where each is, what its document
 // holds, and the numbers and names msg hands out for new ones.
 
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 
 // The engine's readers, not second ones: the CLI and the engine must never
@@ -18,7 +18,7 @@ import {
 import { dayOf } from './clock';
 import { Refusal } from './git';
 import { render } from './standards';
-import { DEFAULT_KIND, type DesignRecord, type ValidateRecord } from './state';
+import { DEFAULT_KIND, readState, type DesignRecord, type ValidateRecord } from './state';
 import { readProjectTemplate } from './templates';
 import { DEFAULT_TIER } from './tiers';
 
@@ -423,9 +423,12 @@ export function nextItemNumber(cfg: Config): string {
   return pad(Math.max(...folders.map(highest), ...titled) + 1);
 }
 
-/** The number a new task takes in its folder. */
-export function nextTaskNumber(folder: string): string {
-  return pad(highest(folder) + 1);
+/**
+ * The number a new task takes in its folder. `built` is the numbers the build of the
+ * item knows: one whose file is gone still has its record there, and is not used again.
+ */
+export function nextTaskNumber(folder: string, built: readonly string[] = []): string {
+  return pad(Math.max(highest(folder), ...built.map(Number)) + 1);
 }
 
 const SLUG_LENGTH = 50;
@@ -480,25 +483,46 @@ export function newItemDoc(item: {
   });
 }
 
-/** A task that was just added: its title, its header, and three empty sections. */
-export function newTaskDoc(task: {
-  readonly number: string;
-  readonly title: string;
-  readonly tier: string;
-  readonly kind: string;
-  readonly deps: readonly string[];
-}): string {
-  return render(readProjectTemplate('task.md'), NO_FLAGS, {
-    number: task.number,
+/** The document of a hotfix that was just opened: its title, its header, and four empty sections. */
+export function newHotfixDoc(number: string, title: string): string {
+  return render(readProjectTemplate('hotfix.md'), NO_FLAGS, { number, title });
+}
+
+/**
+ * Adds a task to an item: a file with the next number, its title, its header and
+ * three empty sections. The first one also makes the task folder and its table.
+ * Returns the path of the file. `itemTitle` is what the folder's README carries.
+ */
+export function addTask(
+  ref: ItemRef,
+  itemTitle: string,
+  task: {
+    readonly title: string;
+    readonly tier: string;
+    readonly kind: TaskKind;
+    readonly deps?: readonly string[];
+  },
+): string {
+  mkdirSync(ref.tasks, { recursive: true });
+  const readme = join(ref.tasks, ITEM_DOC);
+  if (!existsSync(readme)) writeFileSync(readme, newTaskFolderDoc(ref, itemTitle));
+
+  const built = Object.keys(readState(ref.folder)?.build?.tasks ?? {});
+  const number = nextTaskNumber(ref.tasks, built);
+  const path = join(ref.tasks, `${number}-${slugOf(task.title)}.md`);
+  const text = render(readProjectTemplate('task.md'), NO_FLAGS, {
+    number,
     title: task.title,
     tier: task.tier,
     kind: task.kind,
-    depends_on: list(task.deps),
+    depends_on: list(task.deps ?? []),
   });
+  writeFileSync(path, text);
+  return path;
 }
 
 /** The `README.md` of an item's task folder: the item it belongs to, and the table the engine fills. */
-export function newTaskFolderDoc(item: ItemRef, title: string): string {
+function newTaskFolderDoc(item: ItemRef, title: string): string {
   return render(readProjectTemplate('tasks-folder-README.md'), NO_FLAGS, {
     number: item.number,
     title,

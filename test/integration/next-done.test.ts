@@ -98,7 +98,7 @@ function refuseCommits(refuse: boolean): void {
 }
 
 /** Does every step up to and including `last`. */
-async function reach(last: keyof ItemState['steps']): Promise<void> {
+async function reach(last: (typeof STEPS)[number]): Promise<void> {
   for (const step of STEPS.slice(0, STEPS.indexOf(last) + 1)) {
     const result = await STEP[step]!();
     expect(result, `${step}: ${result.out.join('\n')}${result.err}`).toMatchObject({ code: 0 });
@@ -650,6 +650,8 @@ describe('msg next', () => {
       tasks: join(p.project, TASKS),
       done: ['idea', 'design'],
       build: null,
+      ship: null,
+      waitsFor: [],
     });
   });
 

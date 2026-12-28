@@ -72,6 +72,8 @@ describe('nextStep', () => {
     };
 
     expect(nextStep(state(steps), WEB)).toEqual({ step: null });
+    // The page may change later, for another item: what is built is not validated again.
+    expect(nextStep(state(steps), { web: true, designHash: 'b'.repeat(64) }).step).toBeNull();
   });
 
   it('never asks to validate a design that is none', () => {

@@ -14,12 +14,13 @@ export interface GitRun {
   readonly out: Buffer;
   /** Everything it printed, errors first. */
   readonly all: string;
-  /** The line git gave as its reason, without `error:` or `fatal:`. */
+  /** The line git gave as its reason, without `error:` or `fatal:`, and the first file it names below. */
   readonly said: string;
 }
 
 // A change may be megabytes of diff. Node stops a command at one megabyte unless told otherwise.
 const ROOM = 1024 ** 3;
+const REASON = /^(?:error|fatal): /;
 
 /** Runs git with room for whatever it prints. It never throws for a command that fails. */
 export function runGit(
@@ -36,13 +37,23 @@ export function runGit(
   if (error) throw error;
   const all = `${stderr}\n${stdout}`.trim();
   const lines = all.split('\n').map((line) => line.trim());
-  const reason = lines.find((line) => /^(?:error|fatal): /.test(line)) ?? lines.find(Boolean);
+  const at = lines.findIndex((line) => REASON.test(line));
+  const reason = at === -1 ? lines.find(Boolean) : lines[at];
+  const file = at !== -1 && reason?.endsWith(':') ? ` ${lines[at + 1]}` : '';
   return {
     code: status ?? 1,
     out: stdout,
     all,
-    said: reason?.replace(/^(?:error|fatal): /, '') ?? `git ${args[0]} failed`,
+    said: reason === undefined ? `git ${args[0]} failed` : reason.replace(REASON, '') + file,
   };
+}
+
+/**
+ * Checks out what `args` name. Git overwrites a file it ignores without a word, and
+ * that file is someone's: it is told to refuse instead.
+ */
+export function checkout(repo: string, ...args: string[]): GitRun {
+  return runGit(repo, ['checkout', '--quiet', '--no-overwrite-ignore', ...args]);
 }
 
 /** What git printed. A command that fails is a refusal that names the repository. */

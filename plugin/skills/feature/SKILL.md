@@ -34,10 +34,11 @@ or when a step waits for the person.
   item's document. Write the person's words there, under `## Problem`, as they
   said them: the step `idea` starts from them, and a later session has only
   the files.
-- There is no argument: run `msg next --json`. One open item is printed as one
-  object, and that is the item. Several are printed as a list: ask the person
-  which one, and recommend the lowest number. None is printed as `null`: ask
-  the person for the idea, then open the item as above.
+- There is no argument: run `msg next --json`. Leave out an item whose `do` is
+  `null`: it is built and waits to ship, or its build waits for another item. One open item is printed as
+  one object, and that is the item. Several are printed as a list: ask the
+  person which one, and recommend the lowest number. When none is left, or
+  `null` is printed, ask the person for the idea, then open the item as above.
 
 When nobody can answer, because the session has no tool to ask with or was
 told it runs unattended, take the lowest number. With no open item and no
@@ -47,8 +48,8 @@ idea, say that nothing is open and stop.
 
 1. **Run `msg next <NN> --json`.** Read `step`, `do` and `note`. When it prints
    an `error:` line, show it and stop.
-2. **`step` is `null`: nothing is due.** Say so, with `note`, which says why,
-   and stop.
+2. **`do` is `null`: there is nothing to run now.** Every step is recorded, or
+   the build waits for another item. Say which, with `note`, and stop.
 3. **Run the skill `do` names**, with the Skill tool: `/msg:design 03` is the
    skill `msg:design` with the argument `03`. When this session does not have
    that skill, say which step is due and what `do` names, and stop.

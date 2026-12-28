@@ -13,227 +13,59 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { slugOf } from '../../src/core/item';
-import { readState, writeState, type BuildTask, type ItemState } from '../../src/core/state';
+import { writeState, type ItemState } from '../../src/core/state';
 import {
-  ADA,
-  NOW,
-  planningProject,
-  type PlanningProject,
-  type Result,
-} from '../tools/planning-project';
+  accept,
+  addTask,
+  BRANCH,
+  breakHome,
+  build,
+  changed,
+  checks,
+  CHECKS,
+  code,
+  commit,
+  DOC,
+  due,
+  failCheck,
+  FIX,
+  fill,
+  head,
+  implement,
+  linesOf,
+  met,
+  MODULE,
+  must,
+  p,
+  promptFile,
+  promptOf,
+  ready,
+  refusal,
+  repairEmpty,
+  report,
+  runs,
+  SLUG,
+  STATE,
+  stashes,
+  state,
+  STORE,
+  task,
+  taskFile,
+  TASKS,
+  TEST,
+  TITLE,
+  tools,
+  useTemporary,
+  type Action,
+  type TaskSpec,
+} from '../tools/build-session';
+import { ADA, NOW, type Result } from '../tools/planning-project';
 
 const CLI = fileURLToPath(new URL('../../dist/cli.js', import.meta.url));
 
-const TITLE = 'Share a list by link';
-const SLUG = '01-share-a-list-by-link';
-const DOC = `docs/roadmap/${SLUG}/README.md`;
-const STATE = `shop/docs/roadmap/${SLUG}/state.json`;
-const TASKS = `docs/tasks/${SLUG}`;
-const BRANCH = `feat/${SLUG}`;
 const RED_STASH = 'msg red check 01/01';
 
-const IDEA = {
-  Problem: 'Nobody can read a list without an account.',
-  'User needs': '- **UN1** As a list owner, I need to share a list, so that others can read it.',
-  Requirements:
-    '- **FR1** (UN1) The owner can create a link to a list.\n- **FR2** (UN1) Anyone with the link can read the list.',
-  'Out of scope': '- Editing through a link.',
-};
-const ITEM = {
-  Rules: '- A-12: the link is created by a command handler.',
-  Work: 'A new module, `src/links.js`.\n\nAfter the build:\n\n- Open a link on a real phone.',
-};
-
-interface TaskSpec {
-  readonly title: string;
-  readonly criteria: string;
-  readonly flags?: readonly string[];
-}
-
-/** A task with one criterion a test proves and one that is read. */
-const STORE: TaskSpec = {
-  title: 'Store the link',
-  criteria:
-    '- [ ] (FR1) Creating a link stores a token that cannot be guessed.\n- [ ] (FR2) (read) The token never appears in a log line.',
-};
-
-/** A task that is added to an item once it is built. */
-const FIX: TaskSpec = {
-  title: 'Refuse an empty list',
-  criteria: '- [ ] An empty list gets no link.',
-  flags: ['--kind', 'fix'],
-};
-
-/** What `msg build --json` prints. */
-interface Action {
-  readonly item: string;
-  readonly action: string;
-  readonly task: string | null;
-  readonly attempt: number | null;
-  readonly agent: string | null;
-  readonly model: string | null;
-  readonly prompt: string | null;
-  readonly then: string | null;
-  readonly reason: string | null;
-  readonly report: string | null;
-}
-
-let p: PlanningProject;
-
 afterEach(() => p.remove());
-
-const refusal = { code: 1, out: [], err: expect.stringMatching(/^error: .*\n$/) };
-
-const must = (result: Result): Result => {
-  expect(result, `${result.out.join('\n')}${result.err}`).toMatchObject({ code: 0 });
-  return result;
-};
-
-function fill(path: string, sections: Record<string, string>): void {
-  for (const [title, text] of Object.entries(sections)) {
-    p.edit(path, `## ${title}\n`, `## ${title}\n\n${text}\n`);
-  }
-}
-
-const tools = (name: string) => join(p.root, 'tools', name);
-const linesOf = (name: string) =>
-  existsSync(tools(name)) ? readFileSync(tools(name), 'utf8').trim().split('\n') : [];
-/** The test files each run of the test command was given. */
-const runs = () => linesOf('runs').map((line) => JSON.parse(line) as string[]);
-/** The checks that ran, in order. */
-const checks = () => linesOf('checks');
-/** Makes a check fail, or pass again. */
-const failCheck = (name: string, fail = true) =>
-  fail ? writeFileSync(tools(`fail-${name}`), '') : rmSync(tools(`fail-${name}`));
-
-/**
- * The commands of the project, as scripts the test controls. The test command
- * loads each file it is given, so a test fails by throwing. A check fails while a
- * file named after it is there, and outside the root of the repository. Each
- * writes what it ran outside the repository.
- */
-function writeTools(): void {
-  mkdirSync(tools(''), { recursive: true });
-  writeFileSync(
-    tools('run.js'),
-    `const files = process.argv.slice(2);
-require('node:fs').appendFileSync(${JSON.stringify(tools('runs'))}, JSON.stringify(files) + '\\n');
-for (const file of files) require(require('node:path').resolve(file));
-`,
-  );
-  writeFileSync(
-    tools('check.js'),
-    `const fs = require('node:fs');
-const name = process.argv[2];
-fs.appendFileSync(${JSON.stringify(tools('checks'))}, name + '\\n');
-if (fs.existsSync(${JSON.stringify(tools('fail-'))} + name)) { console.log(name + ' found a problem'); process.exit(1); }
-if (process.cwd() !== ${JSON.stringify(p.repo)}) { console.log('it ran in ' + process.cwd()); process.exit(1); }
-`,
-  );
-}
-
-const CHECKS = ['types', 'lint', 'bundle'];
-
-interface Options {
-  readonly kind?: string;
-  /** The script the `test` of the build block runs. Null leaves `test` out. */
-  readonly test?: string | null;
-  /** Null leaves the checks out. */
-  readonly checks?: null;
-  /** Stop before the review is recorded. */
-  readonly review?: false;
-}
-
-/** The temporary folder of the session that calls msg. Another session may have another. */
-function useTemporary(name: string): void {
-  mkdirSync(join(p.root, name));
-  vi.stubEnv('TMPDIR', join(p.root, name));
-}
-
-/** A project with one item whose tasks are written and reviewed, and a build block of scripts. */
-async function ready(tasks: readonly TaskSpec[] = [STORE], options: Options = {}): Promise<void> {
-  p = await planningProject('api');
-  useTemporary('tmp');
-  p.write(
-    'docs/architecture.md',
-    '# Architecture\n\n- **A-12** A command handler changes state.\n- **A-13** A query changes nothing.\n',
-  );
-  writeTools();
-  const lines = [
-    ...(options.checks === null
-      ? []
-      : [`  checks: ${CHECKS.map((name) => `node ${tools('check.js')} ${name}`).join(', ')}`]),
-    ...(options.test === null ? [] : [`  test: node ${tools(options.test ?? 'run.js')}`]),
-  ];
-  // An empty start ends the manifest with a `build` block that has no key yet.
-  p.write('project.yml', `${p.read('project.yml')}${lines.map((line) => `${line}\n`).join('')}`);
-
-  const kind = options.kind === undefined ? [] : ['--kind', options.kind];
-  must(await p.msg(p.repo, 'item', 'new', TITLE, ...kind));
-  fill(DOC, IDEA);
-  must(await p.msg(p.repo, 'done', '01', 'idea'));
-  fill(DOC, ITEM);
-  must(await p.msg(p.repo, 'done', '01', 'item'));
-  for (const [index, task] of tasks.entries()) await addTask(index + 1, task);
-  must(await p.msg(p.repo, 'done', '01', 'tasks'));
-  if (options.review !== false) {
-    must(await p.msg(p.repo, 'done', '01', 'review', '--summary', 'no gap found'));
-  }
-}
-
-const taskFile = (number: number, { title }: TaskSpec) =>
-  `${TASKS}/${String(number).padStart(2, '0')}-${slugOf(title)}.md`;
-
-async function addTask(number: number, task: TaskSpec): Promise<void> {
-  must(await p.msg(p.repo, 'task', 'new', '01', task.title, ...(task.flags ?? [])));
-  fill(taskFile(number, task), {
-    Context: 'What the task is for.',
-    'Acceptance criteria': task.criteria,
-    References: '- The item, Rules and Work. A-12.',
-  });
-}
-
-const build = (...args: string[]) => p.msg(p.repo, 'build', '01', ...args);
-const state = () => readState(join(p.project, dirname(DOC)))!;
-const task = (number = '01'): BuildTask => state().build!.tasks[number]!;
-const head = () => p.git(p.repo, 'rev-parse', 'HEAD');
-const changed = () => p.git(p.repo, 'status', '--porcelain');
-const stashes = () => p.git(p.repo, 'stash', 'list', '--format=%gs').split('\n').filter(Boolean);
-
-/** The action that is due. Asking a second time gives the same answer. */
-async function due(): Promise<Action> {
-  const first = must(await build('--json'));
-  expect((await build('--json')).out).toEqual(first.out);
-  return JSON.parse(first.out.join('\n')) as Action;
-}
-
-/** The file a prompt sends its agent to. */
-const promptFile = (action: Action) =>
-  /^Read (.+) and do what it says\.$/.exec(action.prompt!)![1]!;
-const promptOf = (action: Action) => readFileSync(promptFile(action), 'utf8');
-
-function code(path: string, text: string): void {
-  mkdirSync(dirname(join(p.repo, path)), { recursive: true });
-  writeFileSync(join(p.repo, path), text);
-}
-
-const MODULE = "exports.token = () => 'x'.repeat(32);\n";
-const TEST =
-  "require('node:assert').equal(require('../src/links.js').token().length, 32, 'the token is short');\n";
-
-/** What an implementer does for the first task: the test, then the code it fails without. */
-function implement(): void {
-  code('test/links.test.js', TEST);
-  code('src/links.js', MODULE);
-}
-
-/** A commit of a person, on whatever branch is checked out. */
-function commit(path: string, text: string): void {
-  code(path, text);
-  p.git(p.repo, 'add', '--all');
-  p.git(p.repo, 'commit', '--quiet', '--message', `chore: ${path}`);
-}
 
 /** The files every prompt of the item sends its agent to, and those of its first task. */
 const ITEM_PATHS = () => [
@@ -243,28 +75,6 @@ const ITEM_PATHS = () => [
   ),
 ];
 const TASK_PATHS = () => [join(p.project, taskFile(1, STORE)), ...ITEM_PATHS()];
-
-const met = (n: number) => ({ n, verdict: 'met', evidence: `test/links.test.js:1, ran it: ${n}` });
-
-/** What a verifier does: reports its verdict to msg. */
-function report(verdict: object): Promise<Result> {
-  writeFileSync(join(p.root, 'verdict.json'), JSON.stringify(verdict));
-  return build('--verdict', join(p.root, 'verdict.json'));
-}
-
-/** Builds the task that is due through to its acceptance, with a verdict that rejects nothing. */
-async function accept(
-  change: () => void,
-  criteria: number,
-  extras: string[] = [],
-): Promise<Result> {
-  expect(await due()).toMatchObject({ action: 'implement' });
-  change();
-  must(await build('--done', 'implement'));
-  expect(await due()).toMatchObject({ action: 'verify' });
-  must(await report({ criteria: Array.from({ length: criteria }, (_, n) => met(n + 1)), extras }));
-  return must(await build('--done', 'verify'));
-}
 
 describe('the start of a build', () => {
   it('creates the branch of the item from the target branch, records it, and prints the first action', async () => {
@@ -364,26 +174,6 @@ describe('the start of a build', () => {
     expect(result.err).toContain('the step review');
   });
 
-  it('refuses a hotfix that could skip the red check, with what would lift it, and takes no change of tests alone', async () => {
-    await ready([STORE], { kind: 'hotfix', test: null });
-    expect(await build()).toEqual({ ...refusal, err: expect.stringContaining('build.test') });
-
-    p.edit('project.yml', 'build:\n', `build:\n  test: node ${tools('run.js')}\n`);
-    p.edit(taskFile(1, STORE), '(FR1) Creating', '(FR1) (read) Creating');
-    expect(await build()).toEqual({ ...refusal, err: expect.stringContaining('criterion') });
-
-    p.edit(taskFile(1, STORE), '(FR1) (read) Creating', '(FR1) Creating');
-    p.edit(taskFile(1, STORE), '**Kind:** code', '**Kind:** docs');
-    expect(await build()).toEqual({ ...refusal, err: expect.stringMatching(/ its kind to code/) });
-    expect(state().build).toBeUndefined();
-
-    p.edit(taskFile(1, STORE), '**Kind:** docs', '**Kind:** code');
-    await due();
-    code('test/links.test.js', '// passes\n');
-    must(await build('--done', 'implement'));
-    expect(task().attempts[0]).toMatchObject({ outcome: 'not red' });
-  });
-
   it('starts no task the tasks gate refuses, and lists its problems', async () => {
     await ready();
     // The first task was changed after the review: nothing is started for it.
@@ -466,7 +256,9 @@ describe('the start of a build', () => {
       expect(head()).toBe(accepted);
 
       p.git(p.repo, 'reset', '--quiet', '--hard', 'main');
+      p.git(p.repo, 'checkout', '--quiet', 'main');
       expect(await build()).toEqual({ ...refusal, err: expect.stringContaining('task 01') });
+      expect(p.git(p.repo, 'branch', '--show-current')).toBe('main');
     });
 
     it('starts it again from the target only when the target holds every accepted task', async () => {
@@ -710,15 +502,16 @@ describe('msg build --done implement', () => {
     expect(stashes()).toEqual([`On ${BRANCH}: mine`]);
   });
 
-  it('keeps in the state what is aside while the tests run, and lets no second msg build in', async () => {
-    // A test command that looks at the state, and asks msg what is due as a second session would.
+  it('keeps in the state what is aside while the tests run, and lets no other command of a build in', async () => {
+    // A test command that looks at the state, and runs what a second session could run.
     await ready([STORE], { test: 'peek.js' });
     writeFileSync(
       tools('peek.js'),
       `const fs = require('node:fs');
-const { status, stderr } = require('node:child_process').spawnSync('node', [${JSON.stringify(CLI)}, 'build', '01'], { encoding: 'utf8' });
+const said = [['build'], ['fix', 'ready'], ['hotfix', 'ready'], ['ship']].map((command) =>
+  require('node:child_process').spawnSync('node', [${JSON.stringify(CLI)}, ...command, '01'], { encoding: 'utf8' }).stderr);
 const { aside } = JSON.parse(fs.readFileSync(${JSON.stringify(join(p.home, STATE))}, 'utf8')).build.tasks['01'];
-fs.appendFileSync(${JSON.stringify(tools('peeks'))}, JSON.stringify({ aside, status, stderr }) + '\\n');
+fs.appendFileSync(${JSON.stringify(tools('peeks'))}, JSON.stringify({ aside, said }) + '\\n');
 for (const file of process.argv.slice(2)) require(require('node:path').resolve(file));
 `,
     );
@@ -731,8 +524,7 @@ for (const file of process.argv.slice(2)) require(require('node:path').resolve(f
 
     expect(JSON.parse(linesOf('peeks')[0]!)).toEqual({
       aside: { stash: RED_STASH },
-      status: 1,
-      stderr: expect.stringMatching(/^error: .*\n$/),
+      said: Array(4).fill(expect.stringContaining('msg-build.lock')),
     });
     expect(task()).toMatchObject({ status: 'verify' });
     expect(changed()).toBe('?? src/\n?? test/');
@@ -817,7 +609,7 @@ describe('msg build --done verify', () => {
     ]) {
       expect(done.report).toContain(part);
     }
-    expect((await p.msg(p.repo, 'next', '01')).out).toContain('step  none');
+    expect((await p.msg(p.repo, 'next', '01')).out).toContain('step  built, waits to ship');
   });
 
   it('rejects for a criterion that is not met or a finding, and tells each later agent every failure', async () => {
@@ -1007,9 +799,7 @@ describe('msg build --done verify', () => {
     implement();
     must(await build('--done', 'implement'));
     must(await report({ criteria: [met(1)] }));
-    // The home cannot commit: it signs its commits, and nothing can sign.
-    p.git(p.home, 'config', 'gpg.program', 'false');
-    p.git(p.home, 'config', 'commit.gpgsign', 'true');
+    breakHome();
 
     const stopped = await build('--done', 'verify');
 
@@ -1017,7 +807,7 @@ describe('msg build --done verify', () => {
     expect(p.git(p.repo, 'log', '-1', '--format=%s')).toBe('feat: Store the link');
     expect(p.commits()[0]).not.toContain('task 01 accepted');
 
-    p.git(p.home, 'config', 'commit.gpgsign', 'false');
+    breakHome(false);
     const next = await due();
 
     expect(p.commits()[0]).toBe(`${ADA}|docs: item 01, task 01 accepted`);
@@ -1074,6 +864,23 @@ describe('the end of a build', () => {
     );
   });
 
+  it('names apart the extras of a task that was built after the clean-up', async () => {
+    await toCleanup();
+    rmSync(join(p.repo, 'src/expiry.js'));
+    must(await build('--done', 'cleanup'));
+    await addTask(2, FIX);
+    const later = 'src/empty.js:2 a spare line';
+    await accept(repairEmpty, 1, [later]);
+
+    const said = (await due()).report!.split('\n');
+
+    const cleaned = said.findIndex((line) => line.includes('shows which were removed'));
+    const left = said.findIndex((line) => line.includes('after the clean-up'));
+    expect(said[cleaned + 1]).toContain(EXTRA);
+    expect(left).toBe(cleaned + 2);
+    expect(said[left + 1]).toContain(later);
+  });
+
   it('refuses a clean-up that adds more lines than it removes, sets it aside, and ends the build', async () => {
     await toCleanup();
     const accepted = head();
@@ -1128,8 +935,7 @@ describe('the end of a build', () => {
     await toCleanup();
     await addTask(2, FIX);
     must(await build());
-    code('test/empty.test.js', "require('node:assert').ok(require('../src/empty.js'));\n");
-    code('src/empty.js', 'module.exports = true;\n');
+    repairEmpty();
     must(await build('--done', 'implement'));
     must(await report({ criteria: [met(1)] }));
     must(await build('--done', 'verify'));
@@ -1157,8 +963,7 @@ describe('the end of a build', () => {
     expect(state().steps.build).toBeUndefined();
     expect(p.git(p.repo, 'branch', '--show-current')).toBe(BRANCH);
 
-    code('test/empty.test.js', "require('node:assert').ok(require('../src/empty.js'));\n");
-    code('src/empty.js', 'module.exports = true;\n');
+    repairEmpty();
     must(await build('--done', 'implement'));
     must(await report({ criteria: [met(1)] }));
     must(await build('--done', 'verify'));

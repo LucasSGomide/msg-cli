@@ -40,6 +40,13 @@ export function inProject(root: string, use: (project: Project, cfg: Config) => 
   });
 }
 
+/** The refusal of what a gate finds problems with: each on its own line, then how many there are. */
+export function notReady(what: string, problems: readonly string[]): Refusal {
+  const count = problems.length === 1 ? '1 problem' : `${problems.length} problems`;
+  const lines = problems.map((problem) => `  problem  ${problem}`);
+  return new Refusal(`error: ${what} — ${count}`, undefined, lines);
+}
+
 /**
  * Why the docs of a project cannot be read, when that is what an error says: the
  * engine's own, or a refusal. A command that lists never fails on one: it says so

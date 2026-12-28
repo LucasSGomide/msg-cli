@@ -39,7 +39,7 @@ export interface TaskFolder {
   /** What a problem calls the folder. */
   readonly file: string;
   readonly tasks: readonly TaskDoc[];
-  /** Whether the item is still being planned: no review is recorded, so nothing is built. */
+  /** Whether what is asked about is still to be built: then no criterion of it is ticked. */
   readonly planning: boolean;
 }
 
@@ -371,10 +371,16 @@ function criteriaProblems(
     return [`${file} has no criterion: write each as a checkbox under ## Acceptance criteria`];
   }
   const problems: string[] = [];
+  // What broke once is kept from breaking again by the test that would have caught it.
+  if (task.kind === 'fix' && task.criteria.every((criterion) => criterion.read)) {
+    problems.push(
+      `${file} is a fix and has no criterion a test proves: write one with no (read), for what was wrong`,
+    );
+  }
   for (const criterion of task.criteria) {
     const where = `${file} line ${criterion.line}`;
     if (planning && criterion.ticked) {
-      problems.push(`${where} is ticked, and nothing of the item is built yet`);
+      problems.push(`${where} is ticked, and what it says is not built yet`);
     }
     // A fix may have a criterion that proves no requirement: it repairs what was built.
     if (criterion.requirements.length === 0 && task.kind !== 'fix') {
@@ -419,6 +425,23 @@ function cycles(tasks: readonly TaskDoc[], numbers: ReadonlyMap<string, TaskDoc>
     problems.push(
       `${task.file} depends on itself through other tasks: ${[...circle, task.number].join(' → ')}`,
     );
+  }
+  return problems;
+}
+
+// ------------------------------------------------------------------------ problem
+
+/** The document of a hotfix says what is broken, why, and what repairs it, and its task may be built. */
+export function hotfixGate(item: ItemDoc, folder: TaskFolder): string[] {
+  const problems = ['Problem', 'Cause', 'Fix']
+    .filter((title) => !hasText(item, title))
+    .map((title) => `${item.file} has no text under ## ${title}`);
+  if (folder.tasks.length === 0) problems.push(`${folder.file} holds no task`);
+  for (const task of folder.tasks) {
+    if (task.kind !== 'fix') {
+      problems.push(`${task.file} has the kind ${task.kind}: the task of a hotfix is a fix`);
+    }
+    problems.push(...taskProblems(item, folder, task));
   }
   return problems;
 }

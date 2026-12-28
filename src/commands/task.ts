@@ -1,17 +1,10 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { UsageError } from '../core/errors';
 import { Refusal } from '../core/git';
 import {
+  addTask,
   DEFAULT_TASK_KIND,
   findItem,
-  ITEM_DOC,
-  newTaskDoc,
-  newTaskFolderDoc,
-  nextTaskNumber,
   readItemOf,
-  slugOf,
   TASK_KINDS,
   taskNumbers,
 } from '../core/item';
@@ -54,6 +47,11 @@ export function task(root: string, args: readonly string[], flags: TaskFlags): O
         `error: item ${ref.number} has no ${STATE_FILE} — msg adds a task only to an item it opened with msg item new`,
       );
     }
+    if (state.kind === 'hotfix') {
+      throw new Refusal(
+        `error: item ${ref.number} is a hotfix, which has one task — once that is built, add another repair with msg fix new ${ref.number} "<title>"`,
+      );
+    }
     if (state.steps.item === undefined) {
       throw new Refusal(
         `error: item ${ref.number} has no Rules and Work yet — finish the step item first`,
@@ -68,14 +66,6 @@ export function task(root: string, args: readonly string[], flags: TaskFlags): O
     }
     // Read before anything is written: the folder's README carries the item's title.
     const doc = readItemOf(cfg, ref);
-
-    mkdirSync(ref.tasks, { recursive: true });
-    const readme = join(ref.tasks, ITEM_DOC);
-    if (!existsSync(readme)) writeFileSync(readme, newTaskFolderDoc(ref, doc.title));
-
-    const taskNumber = nextTaskNumber(ref.tasks);
-    const path = join(ref.tasks, `${taskNumber}-${slugOf(title)}.md`);
-    writeFileSync(path, newTaskDoc({ number: taskNumber, title, tier, kind, deps }));
-    return { code: 0, out: [path], err: [] };
+    return { code: 0, out: [addTask(ref, doc.title, { title, tier, kind, deps })], err: [] };
   });
 }

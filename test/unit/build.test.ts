@@ -62,6 +62,8 @@ describe('buildProgress', () => {
       attempt: 1,
       reason: null,
       label: 'task 02 of 02',
+      fix: false,
+      branch: null,
     });
     expect(buildProgress(state({ tasks: { '02': ACCEPTED } }), TASKS)).toMatchObject({
       started: true,

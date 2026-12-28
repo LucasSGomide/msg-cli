@@ -35,12 +35,13 @@ step `build`.
 ## Find the item
 
 - The argument is a number: it is the item.
-- There is no argument: run `msg next --json`. One open item is printed as one
-  object, and that is the item. Several are printed as a list: the one whose
-  `step` is `build` is the item. Ask the person which one only when two or
-  more are, or none is, and recommend the lowest number. None is printed as
-  `null`: say that nothing is open and that `/msg:feature <idea>` starts an
-  item, and stop.
+- There is no argument: run `msg next --json`. Leave out an item whose `step`
+  is `null`: it is built and only waits to ship. One open item is printed as
+  one object, and that is the item. Several are printed as a list: the one
+  whose `step` is `build` is the item. Ask the person which one only when two
+  or more are, or none is, and recommend the lowest number. When none is left,
+  or `null` is printed, say that nothing is open and that `/msg:feature <idea>`
+  starts an item, and stop.
 
 When nobody can answer, because the session has no tool to ask with or was
 told it runs unattended, take the lowest number.
@@ -79,4 +80,5 @@ told it runs unattended, take the lowest number.
 
 Add nothing to `reason` and nothing to `report`: msg wrote them for the person.
 When you stopped for another cause, say in two or three lines which action was
-due, for which task, and why you stopped.
+due, for which task, and why you stopped. When another skill started this one,
+such as `/msg:hotfix`, go on with its next step then, however this one ended.

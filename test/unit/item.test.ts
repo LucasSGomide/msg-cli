@@ -392,5 +392,7 @@ describe('the items of a project', () => {
     write('docs/tasks/02-first/01-a.md', '');
     write('docs/tasks/02-first/04-b.md', '');
     expect(nextTaskNumber(folder)).toBe('05');
+    // A task the build knew keeps its number, also once its file is gone.
+    expect(nextTaskNumber(folder, ['01', '07'])).toBe('08');
   });
 });

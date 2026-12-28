@@ -118,14 +118,14 @@ describe('msg item new', () => {
 
     const result = await p.msg(
       p.repo,
-      ...['item', 'new', 'Fix the link', '--kind', 'hotfix', '--depends-on', '2, 01'],
+      ...['item', 'new', 'Set the project up', '--kind', 'setup', '--depends-on', '2, 01'],
     );
 
     expect(result.code).toBe(0);
-    expect(p.read('docs/roadmap/03-fix-the-link/README.md').split('\n')[2]).toBe(
-      '**Kind:** hotfix · **Depends on:** 02, 01 · **Status:** planning',
+    expect(p.read('docs/roadmap/03-set-the-project-up/README.md').split('\n')[2]).toBe(
+      '**Kind:** setup · **Depends on:** 02, 01 · **Status:** planning',
     );
-    expect(readState(join(p.project, 'docs/roadmap/03-fix-the-link'))?.kind).toBe('hotfix');
+    expect(readState(join(p.project, 'docs/roadmap/03-set-the-project-up'))?.kind).toBe('setup');
     expect((await p.msg(p.repo, 'sync', '--check')).code).toBe(0);
   });
 
@@ -167,6 +167,7 @@ describe('msg item new', () => {
     ['a title that would add a cell to the tables', ['item', 'new', 'Share | a list']],
     ['two titles', ['item', 'new', 'Share', 'a list']],
     ['an unknown kind', ['item', 'new', TITLE, '--kind', 'epic']],
+    ['a hotfix, which is never planned', ['item', 'new', TITLE, '--kind', 'hotfix']],
     ['a dependency that is no number', ['item', 'new', TITLE, '--depends-on', 'auth']],
     ['no action', ['item']],
     ['an unknown action', ['item', 'open', TITLE]],
