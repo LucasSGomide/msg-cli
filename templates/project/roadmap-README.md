@@ -18,7 +18,9 @@ permanent ID, never renumbered**. Ordering lives in this table only.
   moves an item out of `planning`. From there the status is derived from the
   checkboxes of the item's tasks. `parked` is written by hand and stays.
 - `done` means built. Whether an item has shipped is not in this table:
-  `msg status` lists the items that are built and wait to ship.
+  `msg status` lists the items that are built and wait to ship. An item under
+  **Ready** may still wait for one of them: `msg build` starts it once that one
+  has shipped.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by number; that order is not a priority.
 

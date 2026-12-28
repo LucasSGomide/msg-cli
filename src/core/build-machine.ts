@@ -235,8 +235,17 @@ function startBuild(run: BuildRun): void {
   const { repo, ref, state } = run;
   const waits = waitsFor(run.cfg, run.doc);
   if (waits.length > 0) {
+    throw new Refusal(`error: item ${ref.number} ${waitText(waits)}`);
+  }
+  // What it depends on may have shipped on the remote only. Its branch starts from here.
+  const { target } = run;
+  const refs = [`refs/remotes/origin/${target}`, `refs/heads/${target}`];
+  if (
+    run.doc.deps.length > 0 &&
+    runGit(repo, ['merge-base', '--is-ancestor', ...refs]).code === 1
+  ) {
     throw new Refusal(
-      `error: item ${ref.number} ${waitText(waits)} — msg next ${waits[0]} says what is due`,
+      `error: ${target} lacks commits that origin/${target} holds, and item ${ref.number} builds on them — go to ${target}, run git pull, then run this again`,
     );
   }
   refuseChanges(repo, 'a build');

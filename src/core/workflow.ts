@@ -194,11 +194,14 @@ function hasShipped(
   return state.build?.done !== undefined && landings(state)?.holds !== false;
 }
 
-/** What an item waits for, in words: `waits for item 01, which has not shipped`. */
+/** What an item waits for, in words, and the two ways on: ship that one, or do not wait for it. */
 export function waitText(numbers: readonly string[]): string {
-  return numbers.length === 1
-    ? `waits for item ${numbers[0]}, which has not shipped`
-    : `waits for items ${numbers.join(', ')}, which have not shipped`;
+  const [first] = numbers;
+  const which =
+    numbers.length === 1
+      ? `item ${first}, which has not shipped`
+      : `items ${numbers.join(', ')}, which have not shipped`;
+  return `waits for ${which} — msg next ${first} says what is due, or take ${first} out of Depends on when there is no need to wait`;
 }
 
 // ------------------------------------------------------------------------ an item and its step
@@ -273,7 +276,7 @@ export function nextOf(cfg: Config, item: ItemRef, landings = landingsIn(cfg)): 
   const waits = starts ? waitsFor(cfg, doc, landings) : [];
   if (waits.length > 0) {
     skill = null;
-    note = `it ${waitText(waits)}: msg next ${waits[0]} says what is due`;
+    note = `it ${waitText(waits)}`;
   }
   return {
     ...name,

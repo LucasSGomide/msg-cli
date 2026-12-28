@@ -107,7 +107,9 @@ describe('an item that is built', () => {
 
 describe('an item that depends on another', () => {
   const SECOND = '02-send-a-list-by-mail';
-  const NOTE = 'it waits for item 01, which has not shipped: msg next 01 says what is due';
+  const WAIT =
+    'waits for item 01, which has not shipped — msg next 01 says what is due, or take 01 out of Depends on when there is no need to wait';
+  const NOTE = `it ${WAIT}`;
   const LINE = '02 — Send a list by mail  ·  build  ·  waits for item 01';
 
   /** Item 02, planned like item 01, which it depends on. */
@@ -136,7 +138,7 @@ describe('an item that depends on another', () => {
     const before = [head(), branches(), p.snapshot()];
     expect(await buildSecond()).toEqual({
       ...refusal,
-      err: 'error: item 02 waits for item 01, which has not shipped — msg next 01 says what is due\n',
+      err: `error: item 02 ${WAIT}\n`,
     });
     expect([head(), branches(), p.snapshot()]).toEqual(before);
 
@@ -148,6 +150,29 @@ describe('an item that depends on another', () => {
     p.git(p.repo, 'merge', '--quiet', BRANCH);
     expect(await nextSecond()).toMatchObject({ do: '/msg:build 02', note: null });
     must(await buildSecond());
+
+    // A build that has started waits for nothing.
+    p.git(p.repo, 'update-ref', 'refs/heads/main', 'main~1');
+    expect(await nextSecond()).toMatchObject({ do: '/msg:build 02', note: null });
+  });
+
+  it('is not built from a target branch that lacks what the one of the remote holds', async () => {
+    await ready([STORE]);
+    second();
+    await accept(implement, 2);
+    p.git(p.repo, 'checkout', '--quiet', 'main');
+    must(await ship('--anyway'));
+    expect(await nextSecond()).toMatchObject({ do: '/msg:build 02' });
+    p.git(p.repo, 'update-ref', 'refs/remotes/origin/main', BRANCH);
+
+    expect(await buildSecond()).toEqual({
+      ...refusal,
+      err: 'error: main lacks commits that origin/main holds, and item 02 builds on them — go to main, run git pull, then run this again\n',
+    });
+    p.git(p.repo, 'merge', '--quiet', 'origin/main');
+    must(await buildSecond());
+
+    expect(existsSync(join(p.repo, 'src/links.js'))).toBe(true);
   });
 
   it('goes by the status of an item msg keeps no state for', async () => {
