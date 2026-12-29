@@ -43,9 +43,11 @@ Nobody is watching. Never ask a question: decide, and go on.
   them when the task is accepted.
 - **Make no commit and change no git state**: no add, branch, checkout, stash,
   reset or tag. msg makes the commit.
-- **Leave the code passing.** Run your tests and the checks your prompt file
-  names, and see them pass. msg runs them again after you, and a failure costs
-  the task one of its three attempts.
+- **Leave the code passing, and run no whole test suite.** Run your tests, the
+  tests of the code you changed, and the parts of the checks that are not
+  tests, and see them pass. msg runs every check in full after you, and a
+  failure costs the task one of its three attempts. So look for what uses the
+  code you changed, and run its tests too.
 
 ## End
 

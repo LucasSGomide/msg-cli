@@ -27,7 +27,11 @@ Look with `git status` and `git diff` first, and go on from what is there.
 4. A criterion marked `(read)` is checked by reading your change. Write no test
    for it.
 5. Build what the criteria ask and nothing more.
-6. Run each check below in {{repo}}. Fix what fails, until every one passes.
+6. msg runs every check below in full when you end, so run no whole test suite
+   yourself. In {{repo}}, run the tests you wrote, the tests of the code you
+   changed, and the parts of these checks that are not tests, such as the type
+   check and the linter. When an earlier attempt failed a check, run what failed
+   there too. Fix what fails, until all of it passes.
 {{checks}}
 
 {{test_note}}
