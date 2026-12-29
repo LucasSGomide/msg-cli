@@ -1,6 +1,6 @@
 # 16 — Run autopilot across the code repository and the home
 
-**Depends on:** 15 · **Status:** done · **Estimate:** 8
+**Depends on:** 15 · **Status:** done · **Estimate:** 8 · **Merged:** 2026-12-29
 
 ## Context
 
@@ -60,6 +60,11 @@ None. The item has no screen.
 ### Technical References
 
 - None. The brief asked for no research.
+
+## As built
+
+- The planning is committed in the home before the item's branch is created in the code repository. The plan had both in one step, which a run on items already planned would have skipped, branch included.
+- A resumed run knows that a record is missing in the home by two signs: no commit message there carries the code commit's short hash, and the task's ticked boxes are uncommitted.
 
 ## Blockers
 

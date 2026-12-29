@@ -1,6 +1,6 @@
 # 15 — Read the project's rules from the home in a code review
 
-**Depends on:** 14 · **Status:** done · **Estimate:** 5
+**Depends on:** 14 · **Status:** done · **Estimate:** 5 · **Merged:** 2026-12-29
 
 ## Context
 
@@ -47,6 +47,12 @@ None. The item has no screen.
 ### Technical References
 
 - None. The brief asked for no research.
+
+## As built
+
+- An empty reason means a project was found, so `prepare` always writes one when it was not, also when `msg` fails and prints nothing.
+- An area whose doc is empty or is a folder is skipped. Copying it would have crashed `prepare`.
+- The review tests run with a `PATH` of one temporary folder, through `test/tools/review-env.ts`, so they never reach the `msg` installed on the machine.
 
 ## Blockers
 

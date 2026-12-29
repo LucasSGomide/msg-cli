@@ -1,6 +1,6 @@
 # 14 — Make the planning skills work in a home
 
-**Depends on:** 13 · **Status:** done · **Estimate:** 8
+**Depends on:** 13 · **Status:** done · **Estimate:** 8 · **Merged:** 2026-12-29
 
 ## Context
 
@@ -45,6 +45,10 @@ None. The item has no screen.
 ### Technical References
 
 - None. The brief asks for no research on this item.
+
+## As built
+
+- The skills name the paths in both `git add` and `git commit`, so a file someone else had already staged in the home is not taken along.
 
 ## Blockers
 

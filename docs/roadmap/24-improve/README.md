@@ -1,6 +1,6 @@
 # 24 — Improve a project's documents
 
-**Depends on:** 23 · **Status:** done · **Estimate:** 3
+**Depends on:** 23 · **Status:** done · **Estimate:** 3 · **Merged:** 2026-12-29
 
 ## Context
 

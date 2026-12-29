@@ -1,6 +1,6 @@
 # 11 — Package the skills, agents and hooks as a plugin
 
-**Depends on:** 10 · **Status:** done · **Estimate:** 8
+**Depends on:** 10 · **Status:** done · **Estimate:** 8 · **Merged:** 2026-12-29
 
 ## Context
 
@@ -49,6 +49,10 @@ None. The item has no screen.
 ### Technical References
 
 - From the Claude Code documentation, as the brief records it on 2026-12-26: a plugin's manifest is `.claude-plugin/plugin.json` inside the plugin folder; a marketplace is `.claude-plugin/marketplace.json` at a repository's root; skill and agent names are prefixed with the plugin's name; `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_SKILL_DIR}` resolve in skill text and in hook commands and are not set in the Bash tool; a plugin agent may set `tools` and `model`.
+
+## As built
+
+- The hidden markers of posted review comments (`<!-- msg-code-review -->` and its two siblings) keep their old names. Renamed, the script would no longer recognise the comments already on a pull request and would post its findings twice.
 
 ## Blockers
 

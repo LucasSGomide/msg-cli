@@ -1,6 +1,6 @@
 # 13 — Keep the branch guard and replace the two gates
 
-**Depends on:** 12 · **Status:** done · **Estimate:** 8
+**Depends on:** 12 · **Status:** done · **Estimate:** 8 · **Merged:** 2026-12-29
 
 ## Context
 
@@ -49,6 +49,12 @@ None. The item has no screen.
 ### Technical References
 
 - From the Claude Code documentation, as the brief records it on 2026-12-26: a `SessionEnd` hook has 1.5 seconds by default and shows only stderr to the user, which is why the hook carries a `timeout` of 10 and writes to stderr; `${CLAUDE_PLUGIN_ROOT}` resolves in hook commands; `hooks.json` needs a top-level `hooks` key.
+
+## As built
+
+- A file counts as code when git, asked from the file's nearest existing folder, reports the remembered root. The plan compared paths as text, which would have refused a file in a nested repository or worktree with no way to lift the refusal from there.
+- The guard's answer comes from the `cwd` of its first run, not from the start of the session. If the first Bash command already moved into the home, the guard is off for that session.
+- `git -C "$VAR" checkout -b` names a folder the script cannot expand, so the edit stays refused.
 
 ## Blockers
 

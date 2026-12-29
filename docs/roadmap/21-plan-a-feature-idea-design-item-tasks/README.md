@@ -1,6 +1,6 @@
 # 21 — Plan a feature: idea, design, item, tasks
 
-**Depends on:** 20 · **Status:** done · **Estimate:** 5
+**Depends on:** 20 · **Status:** done · **Estimate:** 5 · **Merged:** 2026-12-29
 
 ## Context
 

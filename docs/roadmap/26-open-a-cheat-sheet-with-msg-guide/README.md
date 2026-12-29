@@ -1,6 +1,6 @@
 # 26 — Open a cheat sheet with msg guide
 
-**Depends on:** 25 · **Status:** done · **Estimate:** 2
+**Depends on:** 25 · **Status:** done · **Estimate:** 2 · **Merged:** 2026-12-29
 
 ## Context
 

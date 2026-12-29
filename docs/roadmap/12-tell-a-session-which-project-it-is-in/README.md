@@ -1,6 +1,6 @@
 # 12 — Tell a session which project it is in
 
-**Depends on:** 11 · **Status:** done · **Estimate:** 8
+**Depends on:** 11 · **Status:** done · **Estimate:** 8 · **Merged:** 2026-12-29
 
 ## Context
 
@@ -45,6 +45,11 @@ None. The item has no screen.
 ### Technical References
 
 - From the Claude Code documentation, as the brief records it on 2026-12-26: a plugin's `hooks.json` needs a top-level `hooks` key; `${CLAUDE_PLUGIN_ROOT}` resolves in hook commands; `SessionStart` runs again after a compaction; a hook's added context is capped at 10,000 characters; `SubagentStart` can add context to a sub-agent.
+
+## As built
+
+- `msg context --hook` hands on every error, not only a refusal, as an `error:` line with exit code `0`, so a hook never breaks the start of a session.
+- With `msg` missing from the `PATH`, the line about `make install-local` appears in every repository on the machine, registered or not: the script cannot ask which one it is in without `msg`.
 
 ## Blockers
 

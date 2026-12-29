@@ -1,6 +1,6 @@
 # 23 — Fix and hotfix
 
-**Depends on:** 22 · **Status:** done · **Estimate:** 5
+**Depends on:** 22 · **Status:** done · **Estimate:** 5 · **Merged:** 2026-12-29
 
 ## Context
 

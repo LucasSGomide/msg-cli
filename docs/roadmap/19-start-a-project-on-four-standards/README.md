@@ -1,6 +1,6 @@
 # 19 — Start a project on four standards docs
 
-**Depends on:** 18 · **Status:** done · **Estimate:** 5
+**Depends on:** 18 · **Status:** done · **Estimate:** 5 · **Merged:** 2026-12-29
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 25 — Describe the flow and prove it on a sample project
 
-**Depends on:** 24 · **Status:** done · **Estimate:** 5
+**Depends on:** 24 · **Status:** done · **Estimate:** 5 · **Merged:** 2026-12-29
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 18 — Prove the plugin in real sessions
 
-**Depends on:** 17 · **Status:** done · **Estimate:** 2
+**Depends on:** 17 · **Status:** done · **Estimate:** 2 · **Merged:** 2026-12-29
 
 ## Context
 

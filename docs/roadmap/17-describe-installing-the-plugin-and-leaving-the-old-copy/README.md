@@ -1,6 +1,6 @@
 # 17 — Describe installing the plugin and leaving the old copy
 
-**Depends on:** 16 · **Status:** done · **Estimate:** 3
+**Depends on:** 16 · **Status:** done · **Estimate:** 3 · **Merged:** 2026-12-29
 
 ## Context
 
@@ -68,6 +68,12 @@ None. The item has no screen.
 ### Technical References
 
 - From the Claude Code documentation, as the brief records it on 2026-12-26: a plugin from a local-folder marketplace loads in place; files under `permissions.additionalDirectories` follow the rules of the working folder; names of a plugin's skills and agents are prefixed with the plugin's name.
+
+## As built
+
+- The `areas` block copied from an old manifest replaces the one msg writes. With both in the file, `msg check` still passes and only the last block is used, so the mistake is silent.
+- The removal list names the documents that were moved, not `docs/` as a whole, and no restore command, because `git restore` would also drop the reader's own uncommitted edits.
+- The steps do not cover what an old copy set up for Codex (`.codex/` and a block in `AGENTS.md`), nor a CI step that calls `make roadmap-check`.
 
 ## Blockers
 

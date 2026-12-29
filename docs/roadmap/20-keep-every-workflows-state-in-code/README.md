@@ -1,6 +1,6 @@
 # 20 — Keep every workflow's state in code
 
-**Depends on:** 19 · **Status:** done · **Estimate:** 8
+**Depends on:** 19 · **Status:** done · **Estimate:** 8 · **Merged:** 2026-12-29
 
 ## Context
 

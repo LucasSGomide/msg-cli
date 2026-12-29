@@ -1,6 +1,6 @@
 # 22 — Build tasks through a state machine
 
-**Depends on:** 21 · **Status:** done · **Estimate:** 8
+**Depends on:** 21 · **Status:** done · **Estimate:** 8 · **Merged:** 2026-12-29
 
 ## Context
 

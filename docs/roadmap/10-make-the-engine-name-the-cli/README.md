@@ -1,6 +1,6 @@
 # 10 — Make the engine name the CLI
 
-**Depends on:** — · **Status:** done · **Estimate:** 2
+**Depends on:** — · **Status:** done · **Estimate:** 2 · **Merged:** 2026-12-29
 
 ## Context
 
@@ -41,6 +41,11 @@ None. The item has no screen.
 ### Technical References
 
 - None. The brief asked for no research.
+
+## As built
+
+- The engine now rewrites an existing no-breakdown line. Before, it returned the text unchanged when there was no table, so a line in older words would have stayed for good.
+- The engine exports a function, `checkboxState(line)`, and not the pattern, so `msg status` no longer keeps a copy of how a checkbox is read.
 
 ## Blockers
 
