@@ -1,6 +1,7 @@
 {
   "name": "@lucas-gomide/msg-cli",
   "version": "0.5.0",
+  "private": true,
   "description": "The msg planning workflow as a command line and a Claude Code plugin.",
   "keywords": [
     "claude",
@@ -34,17 +35,13 @@
     "plugin",
     "LICENSE"
   ],
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.js.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "prepublishOnly": "npm run typecheck && npm run test && npm run build"
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@clack/prompts": "^0.11.0",
