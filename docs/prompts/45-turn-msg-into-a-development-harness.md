@@ -43,8 +43,7 @@ written.
   `## Nice to haves` before you plan.
 - **Two explorations are your own earlier thinking on this.** Read both in
   full:
-  - `docs/explorations/02-msg-as-a-harness.md` compares msg with another harness
-    and proposes a code engine: `msg run`, steps with declared reads and
+  - Exploration 02, msg as a harness (since removed), proposes a code engine: `msg run`, steps with declared reads and
     writes stamped by hash, run state in files, a runner per agent program,
     and standards learned from the repository.
   - `docs/explorations/01-where-an-autopilot-run-spends-its-time.md` measured
@@ -181,9 +180,6 @@ is the source of the opinionated standards.
   system's brand, its domain glossary, its locale, its budget and its AWS
   profile names. Turn into choices what differs by project: the app name, the
   region, the stages.
-
-**A private harness.** Take ideas, never text, names or code. Exploration 02
-already lists the ideas that carry over.
 
 **Outside this machine.** Research before you design, and record what you took
 and from where. Check that each source still exists and is current:
@@ -367,7 +363,8 @@ the vision, and log the decision with its reason.
    their scripts, deploy nothing, and open no `.env` file. Read no other
    repository on this machine.
 9. **msg is public.** Nothing that identifies a private project goes into msg:
-   no names, ticket formats, internal services or copied text. From the reference project, nothing personal goes
+   no names, ticket formats, internal services or copied text. From the
+   reference project, nothing personal goes
    in either: no account or profile names, no secrets, no domain data.
 10. **The network is for reading public documentation, and for a dependency
     you can justify.** No push, fetch or clone to a git remote. Never call
@@ -438,7 +435,7 @@ what to do and why, and stops.
 - every decision taken in the user's place, the 28 gaps first, each with its
   reason;
 - for each choice of code against skill text, why;
-- what you took from the reference project, from the private harness and from each
+- what you took from the reference project and from each
   outside source;
 - every real-session proof: what ran, what it showed, what failed;
 - what the sample project run showed, step by step;
@@ -542,7 +539,7 @@ Started 2026-12-27 on `docs/17-install-and-move-off-the-old-copy`.
 - person · 18 · the notice at the end of a session cannot be seen in a headless run; end a session in a terminal, in a project with a half-ticked task, and read it
 - person · 18 · whether the session context arrives again after a compaction was not forced; check it in one long session
 - decision · plan · stages 19 and 21 of the first plan became one: the renderer has no caller without `msg new`, so the four docs and the two start commands ship together; eight stages, 18 to 25
-- source · research ran as 11 readers in parallel; their reports are in the session's temporary folder and are not kept: the CLI and engine, the plugin, the reference project (API and web), the other engine's ideas, Claude Code plugins, hooks and headless docs, Anthropic's engineering posts, six outside frameworks (Spec Kit, BMAD, OpenSpec, Superpowers, Agent OS, Kiro), and SST with Neon and DynamoDB
+- source · research ran as 11 readers in parallel; their reports are in the session's temporary folder and are not kept: the CLI and engine, the plugin, the reference project (API and web), Claude Code plugins, hooks and headless docs, Anthropic's engineering posts, six outside frameworks (Spec Kit, BMAD, OpenSpec, Superpowers, Agent OS, Kiro), and SST with Neon and DynamoDB
 - source · the reference project · taken: the layers, CQRS and error rules, the closed list of file suffixes, the SST resources and their gotchas, the design doc's structure; not taken: its testing volume, its single-owner sign-in, its name, domain, brand and accounts
 - source · the other engine · taken as ideas only: the red check by setting the change aside, a closed list of reasons a review may block, requirement ids checked by code, due steps computed from files, retries that carry every earlier failure, a session that changed nothing is a failure; nothing copied, no name kept
 - source · Anthropic's engineering posts and Claude Code docs · taken: the plan lives in code where the path is known; a fresh judge with a closed list of grounds; state in files, JSON for status; a sub-agent reports through a file or a command, not through the session; skills under the size that survives a compaction; plain wording
