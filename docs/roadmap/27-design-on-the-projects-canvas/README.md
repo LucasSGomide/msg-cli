@@ -1,6 +1,6 @@
 # 27 — Design on the project's one canvas
 
-**Depends on:** 26 · **Status:** in-progress · **Estimate:** 2
+**Depends on:** 26 · **Status:** done · **Estimate:** 2 · **Merged:** 2026-12-29
 
 ## Context
 
@@ -32,8 +32,8 @@ None.
 - [x] The skill never publishes `design.html` on its own, and makes a canvas only when the design doc names none.
 - [x] The README, the help of `msg done` and its error describe the link as the place where the design is seen.
 - [x] `npm run typecheck`, `npm run format:check`, `npm run build` and `npm test` pass.
-- [ ] In a real session, an item whose feature has a sheet is recorded with the link of that sheet, and no artifact is created.
-- [ ] In a real session, an item with no sheet gets one on the canvas the design doc names.
+- [x] In a real session, an item whose feature has a sheet is recorded with the link of that sheet, and no artifact is created.
+- [x] In a real session, an item with no sheet gets one on the canvas the design doc names.
 
 ## Blockers
 

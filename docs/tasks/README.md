@@ -8,6 +8,6 @@ this task's `test-script.md` section written and run.
 
 A folder lives from breakdown until the item's branch lands — through review and
 merge, not just until the boxes are ticked. It is retired only once the roadmap
-item's header carries `Landed:` or `Merged:`. Items 01–26 are `done`.
+item's header carries `Landed:` or `Merged:`. Items 01–27 are `done`.
 
 _No breakdown is open. Create one with `/msg-roadmap-task-breakdown NN`._

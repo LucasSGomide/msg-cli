@@ -19,13 +19,11 @@ permanent ID, never renumbered**. Ordering lives in this table only.
 - The prose above the table is hand-written and says **why** the next item is
   next. The table sorts by estimate; that sort is not a priority.
 
-**Next up: 27, design on the project's one canvas.** Its code is on `main`. Two acceptance checks are left, and both need a real session: an item whose feature already has a sheet, and an item that gets a new one. Items 05 to 26 moved the planning state into homes and turned msg into a Claude Code plugin with its own workflows.
+**Next up: nothing is planned.** Items 01 to 27 are done. Items 05 to 27 moved the planning state into homes and turned msg into a Claude Code plugin with its own workflows.
 
 ## Ready
 
-| # | Item | Est | Depends on | Status |
-|---|---|---|---|---|
-| [27](27-design-on-the-projects-canvas/README.md) | Design on the project's one canvas | 2 | 26 | in-progress |
+_(none)_
 
 ## Blocked
 
@@ -65,3 +63,4 @@ _(none)_
 | [24](24-improve/README.md) | Improve a project's documents | 3 | 23 | done |
 | [25](25-readme-and-sample-run/README.md) | Describe the flow and prove it on a sample project | 5 | 24 | done |
 | [26](26-open-a-cheat-sheet-with-msg-guide/README.md) | Open a cheat sheet with msg guide | 2 | 25 | done |
+| [27](27-design-on-the-projects-canvas/README.md) | Design on the project's one canvas | 2 | 26 | done |
