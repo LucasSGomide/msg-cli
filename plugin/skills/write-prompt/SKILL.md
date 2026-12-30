@@ -21,8 +21,7 @@ that `msg link <path>` registers the repository.
 ```markdown
 # Goal: <short descriptive text — the prompt's main goal>
 
-**Status:** not executed
-**Rating:** —
+**Status:** not-started
 
 ## Context
 <descriptive text, more detail on what the user wants to achieve>
@@ -90,8 +89,8 @@ Omit an inapplicable optional section entirely — no empty headings.
    repository first, and never ask what it answers.
 6. **Assemble the prompt(s)** from the original request plus the user's
    answers, following the template and section rules above. Every prompt
-   gets the `Status`/`Rating` block from the template, set to `not executed`
-   / `—`.
+   gets the `Status` line from the template, set to exactly `not-started`: msg
+   reads it.
 7. **Name and number each file.** Prompt files live under `docs/prompts/`
    of the project folder
    (create the directory if it doesn't exist) and are named
@@ -100,7 +99,7 @@ Omit an inapplicable optional section entirely — no empty headings.
    `NN` prefix (ignore unnumbered legacy files) and increment by one per new
    prompt. Numbers are permanent: never reuse or renumber an existing file.
 8. **Tag multi-prompt runs.** If step 2 produced more than one prompt, add a
-   `**Run:**` line to each file's Status block stating whether it can run in
+   `**Run:**` line below each file's `Status` stating whether it can run in
    parallel with its siblings or must run sequentially, e.g.:
    ```markdown
    **Run:** parallel with 02, 03 — no shared files
@@ -119,28 +118,37 @@ Omit an inapplicable optional section entirely — no empty headings.
 
 ## Executing a written prompt
 
-Whatever invokes/runs a prompt file (an agent, a skill, or the user pasting
-it in) checks its Status block first:
+A prompt is `not-started`, `in-progress`, `parked` or `done`. msg moves it from one
+to the next, refuses a move that makes no sense and commits the file. So never write
+the `Status`, `Executed` or `Note` line of an existing prompt by hand.
 
-- If `Status` already says `executed on <date>`, say so before proceeding —
-  don't silently re-run without mention.
-- **Before writing any code, create a new branch dedicated to this prompt's
-  session.** Check first whether the repo already states its own
-  branching/VCS convention (a project CLAUDE.md, a VCS skill like
-  GitButler's, or similar) and follow it — naming, tool, everything. Only
-  when nothing says otherwise, default to: GitButler (`but`) if it's set up
-  in the repo, else a plain `git checkout -b`. Do not skip creating a branch
-  regardless of which path applies.
-- Once the work the prompt describes is actually done — this is the last
-  step of execution, not an afterthought the surrounding conversation can
-  crowd out — update `Status` to `executed on <today's date>` and **always**
-  ask the user one quick question — how well the prompt performed, `0`–`10`
-  — before considering the prompt's execution finished. Do not end the turn
-  without having asked. Write the answer into `Rating`. If the user
-  volunteers a reason (unprompted or in answer to a follow-up), append it
-  after an em dash: `**Rating:** 3 — missed the edge case around X`. Don't
-  press for a reason if the user gives a bare number; the field stays `N`
-  with no dash.
+Whatever invokes/runs a prompt file (an agent, a skill, or the user pasting
+it in) reads its `Status` first:
+
+- `not-started`: run it.
+- `in-progress`: an earlier run stopped part way. Say so, and go on from there.
+- `done`: say on which day it ran, and ask before you run it again.
+- `parked`: say so, with its `Note`, and ask before you run it. On a yes, run
+  `msg prompt <NN> not-started` first.
+
+Then:
+
+1. **Run `msg prompt <NN> in-progress`**, unless it is there already.
+2. **Before writing any code, create a new branch dedicated to this prompt's
+   session.** Check first whether the repo already states its own
+   branching/VCS convention (a project CLAUDE.md, a VCS skill like
+   GitButler's, or similar) and follow it — naming, tool, everything. Only
+   when nothing says otherwise, default to: GitButler (`but`) if it's set up
+   in the repo, else a plain `git checkout -b`. Do not skip creating a branch
+   regardless of which path applies.
+3. Do the work the prompt describes.
+4. **Run `msg prompt <NN> done`** once that work is actually done. This is the last
+   step of execution, not an afterthought the surrounding conversation can crowd
+   out. msg writes the day. Add `--note "<text>"` for what a reader must know,
+   such as a part that was left out.
+
+When the run is given up, run `msg prompt <NN> parked --note "<why>"`. Do the same
+for a prompt that another one replaces.
 
 ## How to talk
 

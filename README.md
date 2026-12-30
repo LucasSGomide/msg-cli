@@ -313,12 +313,31 @@ request they need `gh`, the GitHub command line, signed in.
 One more writes a prompt: `/msg:write-prompt` turns what you want into a clear one and
 keeps it in your project folder.
 
+A prompt is `not-started`, `in-progress`, `parked` or `done`, and msg keeps that. The
+session that runs a prompt moves it along. You only need two commands yourself:
+
+- `msg prompt` lists the prompts that are still to run.
+- `msg prompt 07 parked --note "superseded by 09"` sets one aside. `not-started`
+  instead of `parked` takes it up again.
+
+An exploration, which is research that changes no code, has the same four states:
+`msg exploration` does for it what `msg prompt` does for a prompt.
+
 ## 10. Move to this version
 
 ### You have a home
 
-A home needs no change. Run `msg init <name>` with its name once more. That
-installs the current checks.
+Run `msg init <name>` with its name once more. That installs the current checks.
+
+`msg check` now reports each prompt and exploration whose status is not one of the four
+states. Give each one its state by hand, once:
+
+- **A prompt** that says `not executed` becomes `**Status:** not-started`. One that says
+  `executed on <date>` becomes `**Status:** done`, with `**Executed:** <date>` on the
+  line below. Put a remark on a line of its own, `**Note:** <remark>`, and delete the
+  `**Rating:**` line.
+- **An exploration** gets `· **Status:** done` at the end of the line that holds its
+  verdict, or `not-started` when nobody did the research yet.
 
 ### You have a project in a home
 
@@ -391,7 +410,9 @@ such a repository to a home:
 | `msg fix new`, `msg fix ready`          | Open a fix on an item that was built, and start its build.                             |
 | `msg hotfix new`, `msg hotfix ready`    | Open a hotfix, and start its build.                                                    |
 | `msg ship <NN>`                         | Records that an item reached the branch your work lands on. `--merge` merges a hotfix. |
-| `msg check`                             | Checks `project.yml`, and the rules and their numbers.                                 |
+| `msg check`                             | Checks `project.yml`, the rules and their numbers, and the states of your prompts.     |
+| `msg prompt [<NN> <state>]`             | Lists the prompts that are still to run, or moves one to another state.                |
+| `msg exploration [<NN> <state>]`        | Does the same for an exploration.                                                      |
 | `msg improve start`, `msg improve done` | Open and close a run of `/msg:improve`.                                                |
 | `msg sync [--check]`                    | Writes the tables that list your items and tasks again. `--check` only looks.          |
 | `msg where`, `msg context`              | Print the project folder, and what a session is told.                                  |

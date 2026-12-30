@@ -9,6 +9,7 @@ import { IMPROVE_SKILL, openRun, runProgress } from '../core/improve';
 import { MANIFEST, readTarget } from '../core/manifest';
 import { unreadableDocs } from '../core/planning';
 import { mainRepository, readLocal, withProject, type Project } from '../core/projects';
+import { PROMPTS } from '../core/run-state';
 import { readProjectTemplate } from '../core/templates';
 import {
   buildUnderWay,
@@ -58,6 +59,9 @@ export function context(root: string, options: ContextOptions): ContextResult {
       '- `msg fix new <NN> "<title>"`: open a fix of an item that is built and has not shipped',
       '- `msg hotfix new "<title>"`: open a repair of what has shipped',
       '- `msg ship <NN>`: record that an item has shipped, once its branch reached the target branch',
+      '- `msg prompt`: list the prompts that are still to run',
+      '- `msg prompt <NN> <state>`: move a prompt to in-progress, done, parked or not-started',
+      '- `msg exploration`: the same two, for the explorations',
       '- `msg sync`: recompute the tables and statuses of the project',
       '- `msg sync --check`: report what is stale, writing nothing',
       '- `msg where`: print the project folder',
@@ -156,7 +160,7 @@ function locations(folder: string): string[] {
     ...inManifest('requirementsFile').map(
       ({ value }) => `- Requirements: ${resolve(folder, value)}`,
     ),
-    `- Prompts: ${join(folder, 'docs/prompts')}`,
+    `- Prompts: ${join(folder, PROMPTS)}`,
     ...inManifest('standards').map(
       ({ key, value }) => `- Standard, ${key}: ${resolve(folder, value)}`,
     ),

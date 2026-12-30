@@ -7,6 +7,7 @@ import { loadConfig, parseSimpleYaml } from '../../templates/scripts/roadmap-syn
 import { BUILD_KEY, BUILD_KEYS, OLD_KEY, readBuildConfig } from '../core/build-config';
 import { isFile } from '../core/gates';
 import { MANIFEST, readRecordedVersion, readTarget } from '../core/manifest';
+import { stateProblems } from '../core/run-state';
 import { checkStandards } from '../core/standards-check';
 import { TIERS } from '../core/tiers';
 import { readVersion } from '../version';
@@ -92,10 +93,11 @@ export function inspect(root: string): Inspection {
   for (const [key, value] of blockOf('project')) report.push(`  project.${key} -> ${value}`);
 
   const build = inspectBuild(text);
-  const standards = checkStandards(loadConfig(root));
+  const cfg = loadConfig(root);
+  const standards = checkStandards(cfg);
   return {
     report: [...report, ...build.report],
-    problems: [...problems, ...build.problems, ...standards.problems],
+    problems: [...problems, ...build.problems, ...stateProblems(cfg), ...standards.problems],
     notes: [...notes, ...build.notes, ...standards.notes],
   };
 }

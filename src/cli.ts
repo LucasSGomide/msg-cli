@@ -17,6 +17,7 @@ import { item } from './commands/item';
 import { link } from './commands/link';
 import { newProject } from './commands/new';
 import { next } from './commands/next';
+import { runDoc } from './commands/run-doc';
 import { setRemote } from './commands/set-remote';
 import { ship } from './commands/ship';
 import { status, statusAll } from './commands/status';
@@ -67,6 +68,7 @@ const OPTIONS = {
   retry: { type: 'boolean' },
   anyway: { type: 'boolean' },
   merge: { type: 'boolean' },
+  note: { type: 'string' },
 } as const;
 
 /** What `msg new` is told about a project. `msg link` reads it from the repository. */
@@ -123,6 +125,9 @@ export async function run(argv: string[]): Promise<ExitCode> {
             summary: values.summary,
           }),
         );
+      case 'exploration':
+      case 'prompt':
+        return emit(runDoc(command, resolveRoot(values.root), positionals, { note: values.note }));
       case 'fix':
         return emit(fix(resolveRoot(values.root), positionals, { tier: values.tier }));
       case 'guard':

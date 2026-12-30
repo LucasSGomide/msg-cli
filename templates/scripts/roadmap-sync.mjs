@@ -44,7 +44,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 export const DASH = '—';
-export const STATUSES = ['planning', 'not-started', 'in-progress', 'parked', 'done'];
+
+/**
+ * The states of every document that gets executed: a roadmap item, a prompt, an
+ * exploration. `src/core/run-state.ts` holds the moves between them for the last two.
+ */
+export const RUN_STATES = /** @type {const} */ (['not-started', 'in-progress', 'parked', 'done']);
+
+/** The statuses of a roadmap item, which is planned before it can start. @type {string[]} */
+export const STATUSES = ['planning', ...RUN_STATES];
 
 const TITLE_RE = /^#\s+(\d+)\s+[—-]\s+(.*)$/;
 const FIELD_RE = /\*\*(?<key>[A-Za-z ]+):\*\*\s*(?<value>[^·\n]*)/g;

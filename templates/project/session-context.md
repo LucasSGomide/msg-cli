@@ -24,6 +24,12 @@ msg sees that by itself, and `msg status` lists the items that still wait.
 step. No `msg` command pushes or opens a pull request. `/msg:hotfix` does it only
 when the person chooses it.
 
+**Prompts and explorations.** Each is `not-started`, `in-progress`, `parked` or
+`done`. When you run one, move it with `msg prompt <NN> <state>` or `msg exploration
+<NN> <state>`: to `in-progress` at the start and to `done` at the end. msg writes the
+line and commits it, so never write it by hand. An exploration changes no code: what
+it finds feeds an idea.
+
 **Numbers are permanent.** The number of an item or a task is its id. It never
 changes, and it is never used again.
 

@@ -7,7 +7,8 @@ Usage
                                 build runs with; it lists a rule id that two rules of
                                 the standards docs have, and one that a standards doc,
                                 an open item or an open task cites and no rule has; it
-                                exits 1 on a problem, and 0 on a note; --json prints
+                                lists a prompt and an exploration whose status is not
+                                one of the states msg prompt takes; it exits 1 on a problem, and 0 on a note; --json prints
                                 only { "problems": [...], "notes": [...] }; --root
                                 stands in for that folder
   msg init <name>               create a home, a git repository for planning docs, or
@@ -117,6 +118,18 @@ Usage
                                 branch holds what was built, here or on origin as
                                 last fetched; msg next and msg status see that by
                                 themselves, so it is needed only for the record
+  msg prompt [--root <dir>]
+                                list the prompts of that project that are still to
+                                run, and the numbers of the parked ones
+  msg prompt <NN> <state> [--note "<text>"] [--root <dir>]
+                                move prompt NN to a state and commit it in the home:
+                                in-progress when its run starts, done when it ended,
+                                parked to set it aside, and not-started to take it up
+                                again; done adds the day to its Executed line, and it
+                                can go back to in-progress, to run once more; it
+                                refuses every other move
+  msg exploration [<NN> <state> [--note "<text>"]] [--root <dir>]
+                                the same for the explorations
   msg improve start [--root <dir>]
                                 open a run that improves the documents of that
                                 project: writes docs/improve.md, where each finding is
@@ -190,6 +203,9 @@ Options for ship
                         leave no trace msg can see
   --merge               a hotfix only: merge its branch into the target branch
                         first, with a merge commit; pushes nothing
+
+Options for prompt and exploration
+  --note "<text>"       a remark, added to the Note line of the document
 
 Options for done
   --none "<reason>"     design: the item has no screen, and why; without it the
