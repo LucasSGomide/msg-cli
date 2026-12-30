@@ -310,9 +310,8 @@ request they need `gh`, the GitHub command line, signed in.
 - `/msg:address-review` goes through the comments on your own pull request with you,
   fixes what you accept, pushes the fixes, and answers each one.
 
-Two more write a prompt: `/msg:write-prompt` turns what you want into a clear one and
-keeps it in your project folder, and `/msg:write-prompt-slides` does so for a slide
-deck.
+One more writes a prompt: `/msg:write-prompt` turns what you want into a clear one and
+keeps it in your project folder.
 
 ## 10. Move to this version
 
