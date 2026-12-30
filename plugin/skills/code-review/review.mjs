@@ -250,12 +250,26 @@ function gitOk(cwd, args, env = {}) {
 }
 
 /**
+ * Through `msg gh`, which runs gh as the GitHub account of the home. Where there is no
+ * msg, or one from before that command, it is gh alone.
+ *
  * @param {string} cwd
  * @param {string[]} args
  * @param {string} [input]
  */
 function gh(cwd, args, input) {
-  const result = run('gh', args, { cwd, ...(input === undefined ? {} : { input }) });
+  const options = { cwd, ...(input === undefined ? {} : { input }) };
+  let result;
+  try {
+    result = run('msg', ['gh', ...args], options);
+  } catch (error) {
+    if (/** @type {Error} */ (error).message !== '`msg` is not installed') throw error;
+  }
+  // An older msg may stop at a flag of gh before it says that it has no such command. Either
+  // way it ran nothing, and prints its usage, which `msg gh` never does for these calls.
+  if (!result || (result.status === 2 && /^msg — /m.test(result.stderr))) {
+    result = run('gh', args, options);
+  }
   if (result.status !== 0) {
     throw new ReviewError(
       `gh ${args.slice(0, 2).join(' ')} failed: ${result.stderr || `exit ${result.status}`}`,

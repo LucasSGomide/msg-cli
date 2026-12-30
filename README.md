@@ -91,6 +91,18 @@ if you have one, and for an SSH alias. You need the alias only when you push wit
 more than one account: it is the `Host` name of that account in `~/.ssh/config`. The
 home is created at `~/msg/personal`.
 
+When you are signed in to `gh` with more than one GitHub account, name the one the
+projects of the home belong to:
+
+```sh
+msg init personal --gh-account <login>
+```
+
+This works for a home you already have, too. The skills then run `gh` as that account
+through `msg gh`, whichever account `gh` has active. For `git` the account comes from
+the address of `origin`, so `msg link` and `msg check` tell you when that address may
+use another one, and print the command that corrects it.
+
 Before each push from a home, msg checks that every commit has the home's email
 and that the push goes through its alias. It refuses the push when one does not.
 
@@ -327,7 +339,8 @@ An exploration, which is research that changes no code, has the same four states
 
 ### You have a home
 
-Run `msg init <name>` with its name once more. That installs the current checks.
+Run `msg init <name>` with its name once more. That installs the current checks. Add
+`--gh-account <login>` when you use more than one GitHub account.
 
 `msg check` now reports each prompt and exploration whose status is not one of the four
 states. Give each one its state by hand, once:
@@ -415,6 +428,7 @@ such a repository to a home:
 | `msg exploration [<NN> <state>]`        | Does the same for an exploration.                                                      |
 | `msg improve start`, `msg improve done` | Open and close a run of `/msg:improve`.                                                |
 | `msg sync [--check]`                    | Writes the tables that list your items and tasks again. `--check` only looks.          |
+| `msg gh pr`, `msg gh api`               | Run `gh` as the GitHub account of the home.                                            |
 | `msg where`, `msg context`              | Print the project folder, and what a session is told.                                  |
 | `msg guard <file>...`                   | Says whether a file may be edited now. The plugin asks it.                             |
 

@@ -111,10 +111,10 @@ asks the person, writes the hotfix, has it built, and asks how it should ship.
      `msg ship <NN>` records it.
    - **Open a pull request.** Offer it only when there is an `origin`. Run
      `git push --set-upstream origin "<branch>"`, then open one into the target
-     branch with the tool the session has, such as `gh pr create`. Write it
-     from the document, and name no file of the home. With no such tool, say
-     that opening it is theirs to do. Once it is merged, `git fetch` and
-     `msg ship <NN>` record it.
+     branch with the tool the session has, such as `msg gh pr create`, which
+     runs `gh` as the GitHub account of the home. Write it from the document,
+     and name no file of the home. With no such tool, say that opening it is
+     theirs to do. Once it is merged, `git fetch` and `msg ship <NN>` record it.
    - **Leave the branch as it is.** Do this too when nobody can answer, and
      write no ruling. Say that nothing was merged or pushed, name the branch,
      and say that `/msg:hotfix <NN>` asks again.

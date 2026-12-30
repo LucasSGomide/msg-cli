@@ -335,3 +335,21 @@ describe('msg check', () => {
     });
   });
 });
+
+describe('msg check, the account behind origin', () => {
+  it('notes an address of another account, whatever this session alone tells git', async () => {
+    await msg(root, 'init', 'work', '--gh-account', 'ada-work');
+    const homeYml = join(home, 'home.yml');
+    const text = readFileSync(homeYml, 'utf8');
+    writeFileSync(homeYml, text.replace(/^( {2}email: .*)$/m, '$1\n  sshHost: github-work'));
+    git(repo, 'remote', 'add', 'origin', 'git@github.com:acme/shop.git');
+    vi.stubEnv('GIT_CONFIG_COUNT', '1');
+    vi.stubEnv('GIT_CONFIG_KEY_0', 'url.git@github-work:.insteadOf');
+    vi.stubEnv('GIT_CONFIG_VALUE_0', 'git@github.com:');
+
+    const { code, out } = await msg(repo, 'check');
+
+    expect(code).toBe(0);
+    expect(out).toContain(`  note: origin of ${repo} goes through github.com, not the SSH alias`);
+  });
+});

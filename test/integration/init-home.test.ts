@@ -203,6 +203,42 @@ describe('msg init, a folder that holds home.yml', () => {
   });
 });
 
+describe('msg init, the GitHub account', () => {
+  const ACCOUNT = '\ngithub:\n  account: ada-work\n';
+
+  it('is written in the home.yml of a new home', async () => {
+    expect((await init('work', ...IDENTITY, '--gh-account', 'ada-work')).code).toBe(0);
+
+    expect(readFileSync(join(work, 'home.yml'), 'utf8')).toMatch(new RegExp(`${ACCOUNT}$`));
+    expect(readHome(work).ghAccount).toBe('ada-work');
+  });
+
+  it.each([
+    ['has none', HOME_YML, HOME_YML + ACCOUNT],
+    [
+      'names another',
+      `github:\n  account: old # mine\n${HOME_YML}`,
+      `github:\n  account: ada-work\n${HOME_YML}`,
+    ],
+  ])('is set and committed in a home that %s', async (_, before, after) => {
+    write(work, 'home.yml', before);
+    await init('work');
+
+    const { code, out } = await init('work', '--gh-account', 'ada-work');
+
+    expect(code).toBe(0);
+    expect(out).toContain('set the GitHub account to ada-work');
+    expect(readFileSync(join(work, 'home.yml'), 'utf8')).toBe(after);
+    expect(git(work, 'log', '--format=%s|%ae')).toBe(
+      'chore: set the GitHub account to ada-work|ada@work.example',
+    );
+    expect(git(work, 'status', '--porcelain')).toBe('');
+    // Asked again, it has nothing to commit.
+    expect((await init('work', '--gh-account', 'ada-work')).code).toBe(0);
+    expect(git(work, 'rev-list', '--count', 'HEAD')).toBe('1');
+  });
+});
+
 describe('msg init, refused', () => {
   const badName = 'a home name is lowercase letters, digits and dashes, starting with a letter';
   const badValue = (flag: string) => `${flag} may not hold a line break or \` #\``;
@@ -217,6 +253,10 @@ describe('msg init, refused', () => {
     [['work', '--git-name', 'A', '--git-email', 'a@b\n'], badValue('--git-email')],
     [['work', '--git-name', 'A', '--git-email', '#a@b'], badValue('--git-email')],
     [['work', '--git-email', 'a@b.example'], 'no git name — pass --git-name <name>'],
+    [
+      ['work', ...IDENTITY, '--gh-account', 'ada work'],
+      '--gh-account takes a GitHub login: letters, digits, dashes and underscores',
+    ],
     [['work', '--git-name', 'A'], 'no git email — pass --git-email <email>'],
   ])('returns 2 for %j', async (args, message) => {
     expect(await init(...args)).toEqual({ code: 2, out: [], err: `error: ${message}\n` });

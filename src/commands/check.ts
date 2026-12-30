@@ -1,12 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 // The engine's parser, not a second one: the CLI and the vendored engine must
 // never disagree about what a manifest says.
 import { loadConfig, parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
 import { BUILD_KEY, BUILD_KEYS, OLD_KEY, readBuildConfig } from '../core/build-config';
 import { isFile } from '../core/gates';
+import { originWarning } from '../core/github';
+import { isHome } from '../core/homes';
 import { MANIFEST, readRecordedVersion, readTarget } from '../core/manifest';
+import { readLocal } from '../core/projects';
 import { stateProblems } from '../core/run-state';
 import { checkStandards } from '../core/standards-check';
 import { TIERS } from '../core/tiers';
@@ -98,8 +101,17 @@ export function inspect(root: string): Inspection {
   return {
     report: [...report, ...build.report],
     problems: [...problems, ...build.problems, ...stateProblems(cfg), ...standards.problems],
-    notes: [...notes, ...build.notes, ...standards.notes],
+    notes: [...notes, ...build.notes, ...standards.notes, ...originNotes(root)],
   };
+}
+
+/** A note and not a problem: a session can sign in as the right account all the same. */
+function originNotes(folder: string): string[] {
+  const home = dirname(folder);
+  const repository = isHome(home) && readLocal(home)?.projects?.[basename(folder)]?.path;
+  if (typeof repository !== 'string' || !existsSync(repository)) return [];
+  const warning = originWarning(home, repository);
+  return warning === undefined ? [] : [warning];
 }
 
 /**

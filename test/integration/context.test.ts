@@ -86,6 +86,17 @@ describe('msg context', () => {
     ]);
   });
 
+  it('names the GitHub account of the home, and how to run gh as it', async () => {
+    await msg(root, 'init', 'work', '--gh-account', 'ada-work');
+
+    for (const args of [[], ['--short']]) {
+      const { out } = await msg(repo, 'context', ...args);
+      expect(out).toContain(
+        '- GitHub account: ada-work — run `msg gh pr` and `msg gh api`, which use it, not `gh`\n',
+      );
+    }
+  });
+
   it('names no target branch for a manifest without one', async () => {
     editManifest(/^target: .*\n/m, '');
 

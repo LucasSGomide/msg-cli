@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { UsageError } from '../core/errors';
 import { git, Refusal } from '../core/git';
+import { originWarning } from '../core/github';
 import { isHome } from '../core/homes';
 import { inferProject } from '../core/infer';
 import { MANIFEST, renderManifest } from '../core/manifest';
@@ -53,12 +54,14 @@ export async function link(path: string | undefined, flags: LinkFlags): Promise<
 
     if (existsSync(join(home, name))) {
       attach(home, name, repository, flags);
+      const warning = originWarning(home, repository);
       return {
         code: 0,
         out: [
           `repository ${repository}`,
           `recorded ${repository} in ${LOCAL_FILE}`,
           `attached ${repository} to the project ${name}`,
+          ...(warning === undefined ? [] : [`warning: ${warning}`]),
         ],
         err: [],
       };

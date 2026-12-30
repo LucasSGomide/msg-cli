@@ -15,10 +15,12 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { SKILLS_DIR } from '../../src/core/templates';
+import { reviewEnv } from '../tools/review-env';
 
 let root: string;
 let repo: string;
 let calls: string;
+let isolated: ReturnType<typeof reviewEnv>;
 
 const script = join(SKILLS_DIR, 'code-review', 'review.mjs');
 const SHOP = 'https://github.com/acme/shop';
@@ -38,6 +40,7 @@ beforeEach(() => {
   repo = join(root, 'work');
   calls = join(root, 'calls.log');
   for (const name of ['work', 'bin', 'out']) mkdirSync(join(root, name));
+  isolated = reviewEnv(root, join(root, 'bin'));
   const remote = join(root, 'acme/shop.git');
   mkdirSync(remote, { recursive: true });
   git('init', '-q', '--bare', remote);
@@ -122,10 +125,8 @@ function review(args: string[], input = '') {
     input,
     env: {
       ...process.env,
-      GIT_CONFIG_GLOBAL: '/dev/null',
-      GIT_CONFIG_SYSTEM: '/dev/null',
+      ...isolated,
       GIT_EDITOR: 'true',
-      PATH: `${join(root, 'bin')}:${process.env.PATH}`,
     },
   });
   return { code: result.status, out: result.stdout, err: result.stderr };

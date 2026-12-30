@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -11,6 +12,7 @@ import { join, resolve } from 'node:path';
 
 import { UsageError } from '../core/errors';
 import { git, mustGit, Refusal } from '../core/git';
+import { commitInHome } from '../core/home-commit';
 import {
   committerEnv,
   HOME_FILE,
@@ -19,6 +21,7 @@ import {
   readCommittingHome,
   renderHome,
   type Committer,
+  withGhAccount,
 } from '../core/homes';
 import { PRE_PUSH_HOOK } from '../core/prePushHook';
 import { readSshHosts, resolveSshHost, type SshHost } from '../core/sshConfig';
@@ -36,6 +39,7 @@ export interface InitFlags {
   readonly gitName?: string;
   readonly gitEmail?: string;
   readonly sshHost?: string;
+  readonly ghAccount?: string;
   readonly remote?: string;
   readonly yes?: boolean;
 }
@@ -67,9 +71,16 @@ export async function init(givenName: string | undefined, flags: InitFlags): Pro
     );
   }
 
+  const { ghAccount } = flags;
+  if (ghAccount !== undefined && !/^[A-Za-z0-9][\w-]*$/.test(ghAccount)) {
+    throw new UsageError(
+      '--gh-account takes a GitHub login: letters, digits, dashes and underscores',
+    );
+  }
+
   const home = resolve(homesDir(), name);
   try {
-    const out = isHome(home) ? adopt(home, flags.remote) : await create(home, name, flags, ask);
+    const out = isHome(home) ? adopt(home, flags) : await create(home, name, flags, ask);
     return { code: 0, out: [...out, ...hooksPathWarning(home), nextStep(home), HELP], err: [] };
   } catch (error) {
     if (error instanceof Refusal) return { code: 1, out: [], err: [error.message] };
@@ -77,7 +88,7 @@ export async function init(givenName: string | undefined, flags: InitFlags): Pro
   }
 }
 
-function adopt(home: string, address: string | undefined): string[] {
+function adopt(home: string, { remote: address, ghAccount }: InitFlags): string[] {
   const { gitName, gitEmail, sshHost } = readCommittingHome(home);
   const ssh = sshHost === undefined ? undefined : resolveSshHost(sshHost, OR_NO_ALIAS);
   const remote = address === undefined ? undefined : checkRemote(address, ssh);
@@ -85,7 +96,25 @@ function adopt(home: string, address: string | undefined): string[] {
     `adopted ${home}`,
     ...setUpRepository(home, { gitName, gitEmail, ssh }),
     ...(remote ? attachRemote(home, remote, ssh) : []),
+    ...(ghAccount === undefined ? [] : setGhAccount(home, ghAccount)),
   ];
+}
+
+function setGhAccount(home: string, account: string): string[] {
+  const path = join(home, HOME_FILE);
+  const before = readFileSync(path, 'utf8');
+  const after = withGhAccount(before, account);
+  const message = `chore: set the GitHub account to ${account}`;
+  if (after !== before) {
+    writeFileSync(path, after);
+    try {
+      commitInHome(home, [HOME_FILE], message);
+    } catch (error) {
+      writeFileSync(path, before);
+      throw error;
+    }
+  }
+  return [`set the GitHub account to ${account}`];
 }
 
 async function create(
@@ -111,7 +140,7 @@ async function create(
   const setUp = setUpRepository(home, identity);
   writeFileSync(
     join(home, HOME_FILE),
-    renderHome({ name, ...identity, sshHost: identity.ssh?.alias }),
+    renderHome({ name, ...identity, sshHost: identity.ssh?.alias, ghAccount: flags.ghAccount }),
   );
   writeFileSync(join(home, '.gitignore'), `${IGNORED.join('\n')}\n`);
   const message = `chore: create home ${name}`;

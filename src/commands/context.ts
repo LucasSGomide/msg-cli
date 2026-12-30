@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { loadConfig } from '../../templates/scripts/roadmap-sync.mjs';
 import { UsageError } from '../core/errors';
 import type { Refusal } from '../core/git';
-import { findCurrentHome } from '../core/homes';
+import { findCurrentHome, readHome } from '../core/homes';
 import { IMPROVE_SKILL, openRun, runProgress } from '../core/improve';
 import { MANIFEST, readTarget } from '../core/manifest';
 import { unreadableDocs } from '../core/planning';
@@ -41,6 +41,7 @@ export function context(root: string, options: ContextOptions): ContextResult {
       `- Home: ${resolve(project.home)}`,
       `- Code repository: ${codeRepository(project, resolve(root))}`,
       ...targetBranch(project.folder),
+      ...githubAccount(project.home),
       '',
       '## Where things are',
       '',
@@ -101,6 +102,14 @@ function codeRepository({ home, name }: Project, start: string): string {
 function targetBranch(folder: string): string[] {
   const target = readTarget(readFileSync(join(folder, MANIFEST), 'utf8'));
   return target === undefined ? [] : [`- Target branch: ${target}`];
+}
+
+function githubAccount(home: string): string[] {
+  const { ghAccount } = readHome(home);
+  if (ghAccount === undefined) return [];
+  return [
+    `- GitHub account: ${ghAccount} — run \`msg gh pr\` and \`msg gh api\`, which use it, not \`gh\``,
+  ];
 }
 
 /**

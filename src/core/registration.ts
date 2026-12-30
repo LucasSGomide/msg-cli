@@ -6,6 +6,7 @@ import { basename, join, resolve } from 'node:path';
 import { NO_CHECKS_YET, readBuildConfig } from './build-config';
 import { UsageError } from './errors';
 import { git, mustGit, Refusal } from './git';
+import { originWarning } from './github';
 import {
   committerEnv,
   findCurrentHome,
@@ -15,6 +16,7 @@ import {
 } from './homes';
 import { MANIFEST, readTarget } from './manifest';
 import { isLocalUnreadable, LOCAL_FILE, projectsOf, readLocal, recordProject } from './projects';
+import { quoted } from './run';
 import { scaffold, type ProjectContent } from './scaffold';
 
 export interface CommittingHome {
@@ -151,15 +153,13 @@ export function addProject(
   const env = { GIT_DIR: join(home, '.git'), ...committerEnv(identity) };
   mustGit(home, ['add', '--', name], env);
   mustGit(home, ['commit', '--quiet', '--message', message, '--', name], env);
-  // Quoted only when it has to be, so the line can be pasted as it is.
-  const place = /^[\w@%+=:,./-]+$/.test(repository)
-    ? repository
-    : `'${repository.replaceAll("'", "'\\''")}'`;
+  const warning = originWarning(home, repository);
   out.push(
     `committed ${message}`,
     ...(seeded?.lines ?? []),
     // msg build refuses a project that names no check: better said now than at the first build.
     ...(readBuildConfig(content.manifest).checks.length === 0 ? [NO_CHECKS_YET] : []),
-    `next: cd ${place} && msg status`,
+    ...(warning === undefined ? [] : [`warning: ${warning}`]),
+    `next: cd ${quoted(repository)} && msg status`,
   );
 }

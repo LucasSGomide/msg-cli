@@ -13,6 +13,8 @@ export interface HomeSettings {
   readonly gitName?: string;
   readonly gitEmail?: string;
   readonly sshHost?: string;
+  /** The login of the GitHub account the projects of the home are reached with. */
+  readonly ghAccount?: string;
 }
 
 export interface Committer {
@@ -43,12 +45,14 @@ export function findCurrentHome(start: string): string | undefined {
 export function readHome(dir: string): HomeSettings {
   const raw = parseSimpleYaml(readFileSync(join(dir, HOME_FILE), 'utf8'));
   const git = raw.get('git');
+  const github = raw.get('github');
   const inGit = (key: string) => (git instanceof Map ? text(git.get(key)) : undefined);
   return {
     name: text(raw.get('name')),
     gitName: inGit('name'),
     gitEmail: inGit('email'),
     sshHost: inGit('sshHost'),
+    ghAccount: github instanceof Map ? text(github.get('account')) : undefined,
   };
 }
 
@@ -79,6 +83,7 @@ export function renderHome(home: {
   gitName: string;
   gitEmail: string;
   sshHost?: string;
+  ghAccount?: string;
 }): string {
   const lines = [
     `msg_version: ${readVersion()}`,
@@ -89,7 +94,17 @@ export function renderHome(home: {
     `  email: ${home.gitEmail}`,
   ];
   if (home.sshHost) lines.push(`  sshHost: ${home.sshHost}`);
-  return `${lines.join('\n')}\n`;
+  const text = `${lines.join('\n')}\n`;
+  return home.ghAccount === undefined ? text : withGhAccount(text, home.ghAccount);
+}
+
+/** A `home.yml` with its GitHub account set, and every other line as it was. */
+export function withGhAccount(homeYml: string, account: string): string {
+  const line = `  account: ${account}`;
+  const named = /^(github:.*\n(?:[ \t]+.*\n)*?)[ \t]+account:.*$/m;
+  if (named.test(homeYml)) return homeYml.replace(named, `$1${line}`);
+  if (/^github:/m.test(homeYml)) return homeYml.replace(/^github:.*$/m, `$&\n${line}`);
+  return `${homeYml.trimEnd()}\n\ngithub:\n${line}\n`;
 }
 
 export function isHome(dir: string): boolean {

@@ -11,8 +11,11 @@ Usage
                                 one of the states msg prompt takes; it exits 1 on a problem, and 0 on a note; --json prints
                                 only { "problems": [...], "notes": [...] }; --root
                                 stands in for that folder
-  msg init <name>               create a home, a git repository for planning docs, or
-                                set up one that was cloned
+  msg init <name> [--gh-account <login>]
+                                create a home, a git repository for planning docs, or
+                                set up one that was cloned; --gh-account names the
+                                GitHub account of its projects, also in a home that
+                                exists, and commits it there
   msg set-remote <address>      set the remote of the home you are in, an SSH address
   msg link <path>               register a git repository that exists as a project of
                                 the home you are in, and write nothing into the
@@ -25,6 +28,10 @@ Usage
                                 when, the steps of a feature, where things are kept,
                                 and what to do when something stops
   msg homes                     list the homes on this machine and their projects
+  msg gh <pr|api> [...]         run gh pr or gh api as the GitHub account of the home
+                                the working folder belongs to, whichever account gh
+                                has active; it passes every argument on, and exits as
+                                gh did; with no account in the home it is plain gh
   msg where [--root <dir>]      print the folder of the project you are in, from its
                                 repository or from its home
   msg context [--short] [--root <dir>]

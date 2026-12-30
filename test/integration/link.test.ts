@@ -499,3 +499,76 @@ describe('msg link refuses', () => {
     );
   });
 });
+
+describe('msg link, the account behind origin', () => {
+  const fix = () => `run git -C ${shop} remote set-url origin git@github-work:acme/shop.git`;
+
+  beforeEach(() => {
+    write(
+      join(root, 'user/.ssh/config'),
+      'Host github-work\n  HostName github.com\n\nHost github-own\n  HostName github.com\n\nHost lab\n  HostName gitlab.com\n',
+    );
+    write(
+      join(work, 'home.yml'),
+      `${HOME_YML}  sshHost: github-work\n\ngithub:\n  account: ada-work\n`,
+    );
+  });
+
+  const warnings = (out: string[]) => out.filter((line) => line.startsWith('warning: '));
+
+  it.each([
+    ['git@github-work:acme/shop.git'],
+    ['git@gitlab.com:acme/shop.git'],
+    ['git@lab:acme/shop.git'],
+    ['https://gitlab.com/acme/shop.git'],
+    ['/srv/git/shop.git'],
+  ])('says nothing of %s', async (address) => {
+    git(shop, 'remote', 'add', 'origin', address);
+
+    const { code, out } = await link(shop);
+
+    expect(code).toBe(0);
+    expect(warnings(out)).toEqual([]);
+  });
+
+  it('warns of an HTTPS address, and never prints what signs in with it', async () => {
+    git(shop, 'remote', 'add', 'origin', 'https://ada:s3cret@github.com/acme/shop.git');
+    const config = read(join(shop, '.git/config'));
+
+    const { code, out } = await link(shop);
+
+    expect(code).toBe(0);
+    expect(warnings(out)).toEqual([
+      `warning: origin of ${shop} is an HTTPS address, so git may sign in as another account than ada-work — ${fix()}`,
+    ]);
+    expect(out.join('\n')).not.toContain('s3cret');
+    expect(read(join(shop, '.git/config'))).toBe(config);
+  });
+
+  it.each([
+    ['github.com', 'git@github.com:acme/shop.git'],
+    ['github-own', 'ssh://git@github-own/acme/shop.git'],
+  ])('warns of an SSH address through %s', async (host, address) => {
+    git(shop, 'remote', 'add', 'origin', address);
+
+    expect(warnings((await link(shop)).out)).toEqual([
+      `warning: origin of ${shop} goes through ${host}, not the SSH alias github-work of the home, so git may sign in as another account than ada-work — ${fix()}`,
+    ]);
+  });
+
+  it('names no command for a home without an alias', async () => {
+    write(join(work, 'home.yml'), `${HOME_YML}\ngithub:\n  account: ada-work\n`);
+    git(shop, 'remote', 'add', 'origin', 'https://github.com/acme/shop.git');
+
+    expect(warnings((await link(shop)).out)).toEqual([
+      `warning: origin of ${shop} is an HTTPS address, so git may sign in as another account than ada-work`,
+    ]);
+  });
+
+  it('says nothing for a home without an account', async () => {
+    write(join(work, 'home.yml'), HOME_YML);
+    git(shop, 'remote', 'add', 'origin', 'https://github.com/acme/shop.git');
+
+    expect(warnings((await link(shop)).out)).toEqual([]);
+  });
+});

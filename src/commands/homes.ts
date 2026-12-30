@@ -28,6 +28,7 @@ function describeHome(dir: string): string[] {
     `  folder    ${dir}`,
     `  email     ${home.gitEmail ?? 'not set'}`,
     `  alias     ${home.sshHost ?? 'none'}`,
+    `  account   ${home.ghAccount ?? 'none'}`,
     `  remote    ${remote || 'local only'}`,
     ...describeProjects(dir),
   ];

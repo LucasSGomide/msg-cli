@@ -7,6 +7,7 @@ import { check } from './commands/check';
 import { context, hookContext } from './commands/context';
 import { done } from './commands/done';
 import { fix } from './commands/fix';
+import { gh } from './commands/gh';
 import { guard } from './commands/guard';
 import { guide } from './commands/guide';
 import { homes } from './commands/homes';
@@ -30,8 +31,8 @@ import { isCancellation } from './prompts';
 import { USAGE } from './usage';
 import { readVersion } from './version';
 
-/** 0 ok · 1 check failed · 2 usage error. */
-export type ExitCode = 0 | 1 | 2;
+/** 0 ok · 1 check failed · 2 usage error. `msg gh` gives the exit code of gh. */
+export type ExitCode = number;
 
 const OPTIONS = {
   root: { type: 'string' },
@@ -40,6 +41,7 @@ const OPTIONS = {
   'git-name': { type: 'string' },
   'git-email': { type: 'string' },
   'ssh-host': { type: 'string' },
+  'gh-account': { type: 'string' },
   remote: { type: 'string' },
   name: { type: 'string' },
   target: { type: 'string' },
@@ -87,6 +89,9 @@ export async function run(argv: string[]): Promise<ExitCode> {
   }
 
   try {
+    // Every argument is for gh, so none is read here.
+    if (command === 'gh') return emit(gh(rest));
+
     const { values, positionals } = parseArgs({
       args: command === 'build' ? withStandardInput(rest) : rest,
       options: OPTIONS,
@@ -146,6 +151,7 @@ export async function run(argv: string[]): Promise<ExitCode> {
             gitName: values['git-name'],
             gitEmail: values['git-email'],
             sshHost: values['ssh-host'],
+            ghAccount: values['gh-account'],
             remote: values.remote,
             yes: values.yes,
           }),
@@ -269,7 +275,7 @@ function resolveRoot(root: string | undefined): string {
 function emit(result: { code: number; out: string[]; err: string[] }): ExitCode {
   for (const line of result.out) process.stdout.write(`${line}\n`);
   for (const line of result.err) process.stderr.write(`${line}\n`);
-  return result.code as ExitCode;
+  return result.code;
 }
 
 // Run only as a bin, never on import — otherwise a test that imports `run` also

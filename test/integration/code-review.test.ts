@@ -90,6 +90,8 @@ interface Stub {
   conversation?: unknown[];
   reviews?: unknown[];
   failPost?: boolean;
+  /** The one account `gh` holds a token of. With it, a call that lacks that token fails. */
+  account?: string;
 }
 
 /** A `gh` that answers from a file and logs each call that would write. */
@@ -104,7 +106,9 @@ const args = process.argv.slice(2);
 const lines = (items) => (items ?? []).map((item) => JSON.stringify(item) + '\\n').join('');
 const fail = (why) => { process.stderr.write(why); process.exit(1); };
 const method = args.includes('-X') ? args[args.indexOf('-X') + 1] : 'GET';
-if (args[0] === 'pr' && stub.pr) process.stdout.write(JSON.stringify(stub.pr));
+if (args[0] === 'auth' && args.at(-1) === stub.account) process.stdout.write('of-' + stub.account);
+else if (stub.account && process.env.GH_TOKEN !== 'of-' + stub.account) fail('another account');
+else if (args[0] === 'pr' && stub.pr) process.stdout.write(JSON.stringify(stub.pr));
 else if (args[0] !== 'api' || !stub.pr) fail('unexpected gh ' + args.join(' '));
 else if (method !== 'GET') {
   const input = args[args.indexOf('--input') + 1];
@@ -544,6 +548,31 @@ describe('prepare', () => {
     expect(said).toContain('Is fifty right?');
     expect(said).not.toContain('EARLIER');
   });
+
+  it('reads a pull request as the GitHub account of the home', () => {
+    register();
+    const home = join(isolated.MSG_HOMES, 'home', 'home.yml');
+    writeFileSync(home, `${readFileSync(home, 'utf8')}\ngithub:\n  account: ada-work\n`);
+    pullRequest({ account: 'ada-work' });
+
+    const run = prepare(['7', '--goal', '-'], { env: { GH_TOKEN: 'another' }, input: 'it' });
+
+    expect(readFileSync(join(run.folder, 'pr-7.md'), 'utf8')).toContain('Retry more');
+  });
+
+  it.each(['unknown command `gh`', "Unknown option '--json'"])(
+    'reads a pull request with gh alone when an older msg says %s',
+    (message) => {
+      const said = JSON.stringify(`error: ${message}\n\nmsg — check a project's planning docs\n`);
+      const old = `#!${process.execPath}\nprocess.stderr.write(${said});\nprocess.exitCode = 2;\n`;
+      writeFileSync(join(bin, 'msg'), old, { mode: 0o755 });
+      pullRequest();
+
+      const run = prepare(['7', '--goal', '-'], { input: 'it' });
+
+      expect(readFileSync(join(run.folder, 'pr-7.md'), 'utf8')).toContain('Retry more');
+    },
+  );
 
   it('refuses a pull request of another repository', () => {
     pullRequest();

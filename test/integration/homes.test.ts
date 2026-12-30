@@ -55,7 +55,7 @@ describe('msg homes', () => {
   it('prints the identity and the stored remote of each home', async () => {
     const work = home(
       'work',
-      'name: work\n\ngit:\n  name: Ada\n  email: ada@work.example\n  sshHost: github-work\n',
+      'name: work\n\ngit:\n  name: Ada\n  email: ada@work.example\n  sshHost: github-work\n\ngithub:\n  account: ada-work\n',
     );
     git(work, 'remote', 'add', 'origin', 'git@github.com:acme/plans.git');
     git(work, 'config', 'url.git@github-work:.insteadOf', 'git@github.com:');
@@ -68,12 +68,14 @@ describe('msg homes', () => {
         `  folder    ${personal}`,
         '  email     ada@me.example',
         '  alias     none',
+        '  account   none',
         '  remote    local only',
         '  projects  none',
         'work',
         `  folder    ${work}`,
         '  email     ada@work.example',
         '  alias     github-work',
+        '  account   ada-work',
         '  remote    git@github.com:acme/plans.git',
         '  projects  none',
       ],
