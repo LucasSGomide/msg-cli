@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -30,6 +31,18 @@ describe('the page msg guide opens', () => {
       .flatMap((text) => text.match(/--[a-z-]+/g) ?? []);
     expect(options).toContain('--retry');
     for (const option of options) expect(USAGE).toContain(option);
+  });
+
+  it('names only make targets and development commands this repository has', () => {
+    const makefile = readFileSync(join(import.meta.dirname, '../../Makefile'), 'utf8');
+
+    const targets = named(/^make ([a-z-]+)/g);
+    expect(targets).toContain('release');
+    for (const target of targets) expect(makefile).toMatch(new RegExp(`^${target}:`, 'm'));
+
+    const commands = named(/^(msg-dev[a-z-]*)/g);
+    expect(commands).toContain('msg-dev-session');
+    for (const command of commands) expect(makefile).toContain(`/bin/${command}"`);
   });
 
   it('shows every step of an item, in order', () => {

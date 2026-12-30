@@ -93,7 +93,7 @@ footer p{max-width:1240px;margin-inline:auto}
 </header>
 
 <nav aria-label="On this page"><div>
-<a href="#path">A feature</a><a href="#pick">Which command</a><a href="#stop">When it stops</a><a href="#places">Where things are</a><a href="#setup">Set up</a>
+<a href="#path">A feature</a><a href="#pick">Which command</a><a href="#stop">When it stops</a><a href="#places">Where things are</a><a href="#setup">Set up</a><a href="#develop">Change msg</a>
 </div></nav>
 
 <section id="path">
@@ -183,6 +183,21 @@ footer p{max-width:1240px;margin-inline:auto}
 <li><div><h3>Add a repository you have</h3><p>Then write its four documents, and set <code>checks</code> and <code>test</code> in <code>project.yml</code>.</p></div><button class="key t"><code>msg link ~/dev/shop</code></button></li>
 <li><div><h3>Or start a new project</h3><p>It can come with standards that are ready to use.</p></div><button class="key t"><code>msg new ~/dev/shop</code></button></li>
 <li><div><h3>See your homes and projects</h3></div><button class="key t"><code>msg homes</code></button></li>
+</ol>
+</section>
+
+<section id="develop">
+<h2>Change msg itself</h2>
+<p>Only for people who edit msg. Your projects use <code>msg</code>, the last release. <code>msg-dev</code> is your checkout, with your edits, on practice homes.</p>
+<ol class="set">
+<li><div><h3>Put msg-dev on your PATH</h3><p>Once, in your checkout of msg.</p></div><button class="key t"><code>make install-dev</code></button></li>
+<li><div><h3>Build your edits</h3><p>Only after a change in <code>src/</code>. Edits in <code>plugin/</code> and <code>templates/</code> work without it.</p></div><button class="key t"><code>npm run build</code></button></li>
+<li><div><h3>Make a practice home</h3><p>Once. The planning skills need a project in a home, and msg-dev refuses your real ones.</p></div><button class="key t"><code>msg-dev init trial</code></button></li>
+<li><div><h3>Put a test repository in it</h3><p>Go into the practice home first: <code>cd ~/.cache/msg-dev/homes/trial</code></p></div><button class="key t"><code>msg-dev link ~/dev/test-shop</code></button></li>
+<li><div><h3>Try a skill, an agent or a hook</h3><p>Run it in the test repository. It opens Claude Code with your edits, and msg in it is msg-dev.</p></div><button class="key t"><code>msg-dev-session</code></button></li>
+<li><div><h3>Try a command</h3><p>Type msg-dev where you would type msg.</p></div><button class="key t"><code>msg-dev status</code></button></li>
+<li><div><h3>Give the change to every project</h3><p>Raise the version in <code>package.json</code> and commit it on main first.</p></div><button class="key t"><code>make release</code></button></li>
+<li><div><h3>Go back to an earlier release</h3><p>It works from any branch.</p></div><button class="key t"><code>make stable VERSION=0.5.0</code></button></li>
 </ol>
 </section>
 
