@@ -2,7 +2,3 @@ node_modules/
 dist/
 *.tgz
 .DS_Store
-
-# --- msg-roadmap:start
-.agents/skills/msg-*
-# --- msg-roadmap:end

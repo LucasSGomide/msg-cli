@@ -6,30 +6,11 @@ templates/
 # instructions a model reads.
 plugin/
 
-# This repo's installed copy of the skills. It is not edited by hand.
-.claude/
-
-# The engine this repo vendored into itself by running its own init. Not edited
-# by hand either.
-scripts/roadmap-sync.mjs
-
-# The engine writes these tables and then checks them for drift. A formatter
-# rewrapping one is indistinguishable from a stale table, so roadmap-check
-# fails. Any project using both prettier and msg-roadmap needs these four lines.
-docs/roadmap/
-docs/tasks/
-docs/explorations/
-docs/ditched/
-
 # Golden output trees are compared byte-for-byte against engine output.
 test/fixtures/
 
-# Skills and `msg init` write these. Prettier would rewrite the msg section of
-# CLAUDE.md, which has to stay recognisable as unedited.
-docs/prompts/
-docs/requirements.md
-project.yml
-CLAUDE.md
+# Claude Code writes this file. Git ignores it.
+.claude/settings.local.json
 
 dist/
 node_modules/
