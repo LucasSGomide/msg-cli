@@ -9,5 +9,10 @@
     // noise. src/ keeps the flag.
     "noUncheckedIndexedAccess": false
   },
-  "include": ["templates/scripts/**/*.mjs", "plugin/skills/**/*.mjs", "test/tools/**/*.mjs"]
+  "include": [
+    "templates/scripts/**/*.mjs",
+    "plugin/skills/**/*.mjs",
+    "scripts/msg-dev.mjs",
+    "test/tools/**/*.mjs"
+  ]
 }

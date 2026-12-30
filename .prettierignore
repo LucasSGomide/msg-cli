@@ -11,7 +11,7 @@ plugin/
 
 # The engine this repo vendored into itself by running its own init. Not edited
 # by hand either.
-scripts/
+scripts/roadmap-sync.mjs
 
 # The engine writes these tables and then checks them for drift. A formatter
 # rewrapping one is indistinguishable from a stale table, so roadmap-check

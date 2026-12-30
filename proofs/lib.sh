@@ -16,6 +16,15 @@ CHECKOUT=$(dirname -- "$PROOFS_DIR")
 PASSED=0
 FAILED=0
 
+# use_checkout <bin> <homes>: makes the msg in the folder <bin> the one on the PATH, and
+# sets the options that give a session the plugin of this checkout and none of the
+# user's settings, which load the installed one. scripts/msg-dev-session.sh uses it too.
+use_checkout() {
+  export PATH="$1:$PATH"
+  export MSG_HOMES="$2"
+  FROM_CHECKOUT=(--plugin-dir "$CHECKOUT/plugin" --add-dir "$MSG_HOMES" --setting-sources project,local)
+}
+
 # Creates the sandbox and points msg and git at it. PROOF_SANDBOX names one that is
 # there already, for a proof that goes on in it.
 proof_sandbox() {
@@ -31,8 +40,7 @@ proof_sandbox() {
   printf '[user]\n\tname = Proof Runner\n\temail = proof@example.test\n[init]\n\tdefaultBranch = main\n' \
     > "$SANDBOX/gitconfig"
 
-  export PATH="$SANDBOX/bin:$PATH"
-  export MSG_HOMES="$SANDBOX/homes"
+  use_checkout "$SANDBOX/bin" "$SANDBOX/homes"
   export GIT_CONFIG_GLOBAL="$SANDBOX/gitconfig"
   export GIT_CONFIG_NOSYSTEM=1
   echo "sandbox $SANDBOX"
@@ -67,8 +75,7 @@ proof_session() {
   (
     cd "$cwd"
     timeout "${PROOF_TIMEOUT:-570}" claude -p "$prompt" \
-      --plugin-dir "$CHECKOUT/plugin" --add-dir "$MSG_HOMES" \
-      --setting-sources project,local --strict-mcp-config \
+      "${FROM_CHECKOUT[@]}" --strict-mcp-config \
       --permission-mode dontAsk --permission-prompts none \
       --allowedTools "$@" \
       "${deny[@]}" \

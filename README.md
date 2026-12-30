@@ -471,10 +471,7 @@ silent.
 
 ```sh
 npm install
-npm run typecheck
-npm run format:check
-npm test
-npm run build
+npm run check   # types, format, build and tests: what a release has to pass
 ```
 
 - `src/` is the command line, in TypeScript. `plugin/` is the plugin, as Claude Code
@@ -483,6 +480,76 @@ npm run build
 - `npm test` starts no agent and uses no network.
 - `proofs/` holds scripts that start real sessions, to prove what the tests cannot.
   See [its README](proofs/README.md).
+
+You only need the rest of this section when you change msg and also use it. The
+install at the top runs `msg` and the plugin from your checkout, so each edit and each
+build would reach every project at once. With a release, your projects run a **stable
+copy** instead, and the checkout is only for development.
+
+### Make a release
+
+The stable copy is a second clone of this repository, at the tag of a release. It is
+kept in `~/.local/share/msg-cli`, unless you set `MSG_STABLE` to another folder. The
+`msg` command and the plugin both come from it, so they are always the same version.
+
+Install msg as [described above](#1-install) first. The version is the one in
+`package.json`. When it is released already, raise it and commit that on `main`. Then
+run:
+
+```sh
+make release
+```
+
+It runs the checks, builds the version beside the stable copy, tags it, and puts it in
+place. The first release also creates the stable copy, and moves `msg` and the plugin
+from your checkout to it. When a step fails, everything stays on the version you had.
+Nothing is pushed: the last line is the command that pushes the tag.
+
+- It refuses when the checkout is not on `main`, has changes that are not committed,
+  or has a version that is released already.
+- It updates the plugin in every configuration folder of Claude Code that has it:
+  `~/.claude`, each `~/.claude-<name>`, and the one in `CLAUDE_CONFIG_DIR`.
+- There is one stable copy, whatever Node version you use. With a version manager such
+  as `nvm`, each Node version that has `msg` runs that same copy.
+- Start a new session after a release. One that is open gets the new `msg` at once, and
+  can still have the skills it started with.
+- `make install-local` refuses from then on. To go back to one checkout for everything,
+  delete the stable copy, run `make install-local`, and add the marketplace again.
+
+### Go back to an earlier release
+
+```sh
+make stable VERSION=0.5.0
+```
+
+It works from any branch and any Node version, and goes forward in the same way. Without
+a version, it names the ones there are. After you install a new Node version, run it with
+the version you already have: that puts `msg` in the new one.
+
+### Try a change
+
+`msg-dev` is `msg` as your checkout built it. It works on homes of its own, in
+`~/.cache/msg-dev`, which you can delete at any time.
+
+```sh
+make install-dev   # once: puts msg-dev and msg-dev-session on your PATH
+npm run build      # after each change of src/
+msg-dev init trial
+```
+
+To try the plugin too, start a development session in any repository:
+
+```sh
+msg-dev-session
+```
+
+It is Claude Code with the plugin of your checkout, and `msg` in it is `msg-dev`. The
+stable plugin is not loaded, and neither are your own settings. It takes the same
+options as `claude`.
+
+Both refuse to work in a real home, and say so. In a development session, Claude cannot
+edit a file there either. A program that Claude runs could still write there, so read
+what it asks you to allow.
 
 ## License
 
