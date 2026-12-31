@@ -221,6 +221,27 @@ three sections: its context, its acceptance criteria, and its references. An
 acceptance criterion is a box to tick: one thing that must be true at the end. Tasks
 stay after they are built. They are the history of how the work was done.
 
+### The header of an item
+
+The plan of an item starts with one line under its title:
+
+```
+**Kind:** feature · **Depends on:** — · **Status:** planning
+```
+
+- **Kind** is `feature`, `setup`, which builds what the project needs before its
+  features, or `hotfix`, which repairs what has shipped.
+- **Depends on** holds the numbers of the items it waits for, or `—` for none.
+- **Status** is `planning`, `not-started`, `in-progress`, `parked` or `done`.
+
+msg writes `planning`, `not-started`, `in-progress` and `done`. An item is `planning`
+until its planning steps are done, and a hotfix never is. From then on the status
+follows the boxes of its tasks. `done` means built, not shipped.
+
+Only you write `parked`, to set an item aside, and msg leaves it there. To take the
+item up again, write `not-started`, or `planning` when its planning steps are not all
+done, and run `msg sync`. Commit what you change by hand in the home.
+
 ### The build
 
 `/msg:build 03` builds the tasks of item 03. For each task:
@@ -354,7 +375,9 @@ Run `msg init <name>` with its name once more. That installs the current checks.
 `--gh-account <login>` when you use more than one GitHub account.
 
 `msg check` now reports each prompt and exploration whose status is not one of the four
-states. Give each one its state by hand, once:
+states. It reports problems of items and tasks too, such as a dependency that does not
+exist, or a status that the tasks do not give. Give each prompt and exploration its
+state by hand, once:
 
 - **A prompt** that says `not executed` becomes `**Status:** not-started`. One that says
   `executed on <date>` becomes `**Status:** done`, with `**Executed:** <date>` on the
@@ -363,11 +386,35 @@ states. Give each one its state by hand, once:
 - **An exploration** gets `· **Status:** done` at the end of the line that holds its
   verdict, or `not-started` when nobody did the research yet.
 
+### Your project has table files
+
+Earlier versions wrote a `README.md` with tables in the folders of the roadmap, the
+tasks, the explorations and the ditched ideas, and in each task folder. msg ignores
+these files now, so you can remove them:
+
+- `docs/roadmap/README.md`
+- `docs/tasks/README.md`, and `docs/tasks/NN-name/README.md`
+- `docs/explorations/README.md`
+- `docs/ditched/README.md`
+
+First save what you wrote in them by hand, such as the text above the tables. Then,
+in the project folder, remove them and commit that in the home:
+
+```sh
+git rm -qf --ignore-unmatch -- docs/roadmap/README.md docs/tasks/README.md \
+  ':(glob)docs/tasks/[0-9]*-*/README.md' docs/explorations/README.md docs/ditched/README.md
+git commit -m "chore: remove the old table files"
+```
+
+The `README.md` in `docs/roadmap/NN-name/` is the plan of an item: it stays. So does
+one in `docs/prompts/`, which msg did not write.
+
 ### You have a project in a home
 
 A project made with `msg add-repo` opens as it is. To bring it up to date:
 
-1. In the project folder, run `msg sync`. It writes the tables in their new form.
+1. In the project folder, run `msg sync`. It writes the status of each item again, as
+   the boxes of its tasks give it.
 2. In `project.yml`, add the line `target: main`, with the branch your work lands
    on. When the file has an `autopilot` block, replace it with a
    [`build` block](#projectyml).
@@ -434,12 +481,12 @@ such a repository to a home:
 | `msg fix new`, `msg fix ready`          | Open a fix on an item that was built, and start its build.                             |
 | `msg hotfix new`, `msg hotfix ready`    | Open a hotfix, and start its build.                                                    |
 | `msg ship <NN>`                         | Records that an item reached the branch your work lands on. `--merge` merges a hotfix. |
-| `msg check`                             | Checks `project.yml`, the rules and their numbers, and the states of your prompts.     |
+| `msg check`                             | Checks the whole project: `project.yml`, the rules, items, tasks and prompts.          |
 | `msg prompt [<NN> <state>]`             | Lists prompts to run, each with its next step, or moves one. `--json` lists all.       |
 | `msg exploration [<NN> <state>]`        | Does the same for explorations, also with `--json`.                                    |
 | `msg exploration new "<title>"`         | Opens an exploration.                                                                  |
 | `msg improve start`, `msg improve done` | Open and close a run of `/msg:improve`.                                                |
-| `msg sync [--check]`                    | Writes the tables that list your items and tasks again. `--check` only looks.          |
+| `msg sync`                              | Writes the statuses of your items again, as the boxes of their tasks give them.        |
 | `msg gh pr`, `msg gh api`               | Run `gh` as the GitHub account of the home.                                            |
 | `msg where`, `msg context`              | Print the project folder, and what a session is told.                                  |
 | `msg guard <file>...`                   | Says whether a file may be edited now. The plugin asks it.                             |
@@ -522,7 +569,7 @@ npm run check   # types, format, build and tests: what a release has to pass
 
 - `src/` is the command line, in TypeScript. `plugin/` is the plugin, as Claude Code
   loads it. `templates/` holds what msg writes into a project, and the engine that
-  computes the tables.
+  computes the statuses.
 - `npm test` starts no agent and uses no network.
 - `proofs/` holds scripts that start real sessions, to prove what the tests cannot.
   See [its README](proofs/README.md).

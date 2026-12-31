@@ -2,19 +2,19 @@ export const USAGE = `msg — check a project's planning docs
 
 Usage
   msg check [--json] [--root <dir>]
-                                report on the project.yml of the project the working
-                                folder belongs to: each path it names, and what msg
-                                build runs with; it lists a rule id that two rules of
-                                the standards docs have, and one that a standards doc,
-                                an open item or an open task cites and no rule has; it
-                                lists a prompt and an exploration whose status is not
-                                one of the states msg prompt takes; it checks the items
-                                and the tasks too, such as a dependency that does not
-                                exist, a number used twice, a task folder with no item
-                                and a status that the tasks do not give; it exits 1 on
-                                a problem, and 0 on a note; --json prints only
-                                { "problems": [...], "notes": [...] }; --root stands in
-                                for that folder
+                                check the whole project the working folder belongs to;
+                                it reports on its project.yml, each path it names, and
+                                what msg build runs with; it lists a rule id that two
+                                rules of the standards docs have, and one that a
+                                standards doc, an open item or an open task cites and
+                                no rule has; it lists a prompt and an exploration whose
+                                status is not one of the states msg prompt takes; it
+                                checks the items and the tasks too, such as a
+                                dependency that does not exist, a number used twice, a
+                                task folder with no item and a status that the tasks do
+                                not give; it exits 1 on a problem, and 0 on a note;
+                                --json prints only { "problems": [...], "notes": [...]
+                                }; --root stands in for that folder
   msg init <name> [--gh-account <login>]
                                 create a home, a git repository for planning docs, or
                                 set up one that was cloned; --gh-account names the
