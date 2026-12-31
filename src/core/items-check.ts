@@ -2,8 +2,10 @@
 // it cannot read, where every other command stops.
 
 import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 import {
+  DEFAULT_STRUCTURE,
   deriveStatuses,
   loadRoadmap,
   loadTasks,
@@ -42,10 +44,10 @@ export function checkItems(cfg: Config): { readonly problems: string[]; readonly
   return { problems, items };
 }
 
-/** Whether `project.yml` names a roadmap that is not there, a problem that `inspect` reports. */
+/**
+ * Whether the roadmap goes by another name than the default one and is not there: a
+ * likely typing mistake, which `inspect` notes. Each task folder would look orphaned.
+ */
 function isRoadmapLost(cfg: Config): boolean {
-  const isNamed = cfg.manifestPaths.some(
-    ({ block, key }) => block === 'structure' && key === 'roadmap',
-  );
-  return isNamed && !existsSync(cfg.roadmap);
+  return cfg.roadmap !== join(cfg.root, DEFAULT_STRUCTURE.roadmap, '.') && !existsSync(cfg.roadmap);
 }

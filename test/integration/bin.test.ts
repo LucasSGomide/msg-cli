@@ -94,8 +94,6 @@ describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () =
       'docs/architecture.md',
       'docs/stack.md',
       'docs/design.md',
-      'docs/roadmap/README.md',
-      'docs/tasks/README.md',
     ];
     const contents = () =>
       readdirSync(root, { recursive: true, withFileTypes: true })

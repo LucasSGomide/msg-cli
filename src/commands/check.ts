@@ -3,7 +3,11 @@ import { basename, dirname, join } from 'node:path';
 
 // The engine's parser, not a second one: the CLI and the vendored engine must
 // never disagree about what a manifest says.
-import { loadConfig, parseSimpleYaml } from '../../templates/scripts/roadmap-sync.mjs';
+import {
+  DEFAULT_STRUCTURE,
+  loadConfig,
+  parseSimpleYaml,
+} from '../../templates/scripts/roadmap-sync.mjs';
 import { BUILD_KEY, BUILD_KEYS, OLD_KEY, readBuildConfig } from '../core/build-config';
 import { isFile } from '../core/gates';
 import { originWarning } from '../core/github';
@@ -77,8 +81,19 @@ export function inspect(root: string): Inspection {
     const there = file ? 'no file' : 'nothing';
     problems.push(`${MANIFEST} names ${value || 'nothing'} as ${name}, and ${there} is there`);
   };
+  // A folder that is not there holds nothing yet. Under another name than the default
+  // one it may be a typing mistake, and msg would then give the same numbers out again.
+  const defaults = new Map<string, string>(Object.entries(DEFAULT_STRUCTURE));
+  const trimmed = (value?: string) => value?.replace(/\/+$/, '');
+  for (const [key, value] of blockOf('structure')) {
+    const ok = existsSync(join(root, value));
+    report.push(`  structure.${key} -> ${value}  ${ok ? 'ok' : 'none yet'}`);
+    if (!ok && trimmed(value) !== trimmed(defaults.get(key))) {
+      notes.push(`${MANIFEST} names ${value} as structure.${key}, and it is not there`);
+    }
+  }
   // `areas` is what a manifest held before the four standards docs. It is still read.
-  for (const block of ['structure', 'standards', 'areas']) {
+  for (const block of ['standards', 'areas']) {
     for (const [key, value] of blockOf(block)) {
       path(`${block}.${key}`, value, block === 'standards');
     }

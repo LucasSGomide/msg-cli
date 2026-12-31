@@ -31,8 +31,6 @@ const CREATED = [
   'docs/architecture.md',
   'docs/stack.md',
   'docs/design.md',
-  'docs/roadmap/README.md',
-  'docs/tasks/README.md',
 ];
 const NOW = '2026-12-27T12:00:00.000Z';
 /** The item an opinionated start opens, in the project folder. */
@@ -404,7 +402,6 @@ describe('msg new, the first item', () => {
     expect(out.filter((line) => line.startsWith('item '))).toEqual([]);
     // Only an opinionated start knows the checks of the project.
     expect(out.at(-2)).toBe('build.checks is empty — set it before the first build');
-    expect(readdirSync(join(work, 'fresh', 'docs', 'roadmap'))).toEqual(['README.md']);
     expect(git(work, 'show', '--format=', '--name-only', 'HEAD').split('\n').sort()).toEqual(
       CREATED.map((file) => `fresh/${file}`).sort(),
     );

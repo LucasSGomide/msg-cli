@@ -80,7 +80,7 @@ describe('msg check', () => {
       'standards.stack',
       'standards.design',
     ]);
-    for (const line of paths) expect(line).toMatch(/ {2}ok$/);
+    for (const line of paths.slice(2)) expect(line).toMatch(/ {2}ok$/);
     expect(lines.filter((line) => line.startsWith('  project.'))).toEqual([
       '  project.start -> linked',
       '  project.parts -> none',
@@ -123,6 +123,26 @@ describe('msg check', () => {
 
     expect(result.code).toBe(1);
     expect(result.out).toContain('  standards.naming -> docs/naming.md  MISSING\n');
+  });
+
+  it('says none yet of a folder of structure that is not there, and passes', async () => {
+    const manifest = join(project, 'project.yml');
+    const text = readFileSync(manifest, 'utf8');
+    writeFileSync(
+      manifest,
+      text.replace(
+        /^structure:$/m,
+        'structure:\n  explorations: docs/explorations/\n  ditched: docs/ditched/',
+      ),
+    );
+
+    const result = await msg(repo, 'check');
+
+    expect(result).toMatchObject({ code: 0, err: '' });
+    for (const name of ['roadmap', 'tasks', 'explorations', 'ditched']) {
+      expect(result.out).toContain(`  structure.${name} -> docs/${name}/  none yet\n`);
+    }
+    expect(result.out).not.toContain('note:');
   });
 
   it.each([
@@ -393,13 +413,14 @@ describe('msg check', () => {
       ]);
     });
 
-    it('says once that the roadmap folder is not there, and nothing of each task folder', async () => {
+    it('notes a roadmap folder of another name that is not there, and passes', async () => {
       const manifest = join(project, 'project.yml');
       const text = readFileSync(manifest, 'utf8');
       writeFileSync(manifest, text.replace('roadmap: docs/roadmap/', 'roadmap: docs/raodmap/'));
       task('01-open/01-task.md', ' ');
 
-      expect(await problems()).toEqual([expect.stringContaining('structure.roadmap')]);
+      expect(await problems()).toEqual([]);
+      expect((await msg(repo, 'check')).out).toMatch(/^ {2}note: .*docs\/raodmap\//m);
     });
 
     it('finds what is wrong with an item, and nothing in the old table files', async () => {

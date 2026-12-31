@@ -28,8 +28,6 @@ const CREATED = [
   'docs/architecture.md',
   'docs/stack.md',
   'docs/design.md',
-  'docs/roadmap/README.md',
-  'docs/tasks/README.md',
 ];
 
 let root: string;
@@ -123,7 +121,7 @@ const manifest = (project = 'shop') => {
 };
 
 describe('msg link', () => {
-  it('creates the project with a manifest, four empty standards docs and the two indexes', async () => {
+  it('creates the project with a manifest, four empty standards docs', async () => {
     expect((await link('../../code/shop')).code).toBe(0);
 
     const project = join(work, 'shop');
@@ -162,6 +160,16 @@ describe('msg link', () => {
       );
     }
     expect((await msg(shop, 'check')).code).toBe(0);
+  });
+
+  it('leaves every command working with no item and no folder for the roadmap or the tasks', async () => {
+    expect((await link(shop)).code).toBe(0);
+    expect(existsSync(join(work, 'shop', 'docs/roadmap'))).toBe(false);
+    expect(existsSync(join(work, 'shop', 'docs/tasks'))).toBe(false);
+
+    for (const command of ['check', 'status', 'next', 'context', 'sync', 'prompt', 'exploration']) {
+      expect(await msg(shop, command), command).toMatchObject({ code: 0, err: '' });
+    }
   });
 
   it.each([
@@ -328,6 +336,21 @@ describe('msg link, a project that is in the home already', () => {
     expect(git(work, 'rev-parse', 'HEAD')).toBe(head);
     expect(git(work, 'status', '--porcelain')).toBe('');
     expect((await msg(copy, 'where')).out).toEqual([join(work, 'shop')]);
+  });
+
+  it('opens item 01 in a fresh clone of the home', async () => {
+    expect((await link(shop)).code).toBe(0);
+    const clone = join(root, 'homes', 'clone');
+    git(root, 'clone', '--quiet', work, clone);
+    rmSync(work, { recursive: true, force: true });
+    expect((await msg(clone, 'link', shop, '--name', 'shop', '-y')).code).toBe(0);
+
+    const opened = await msg(shop, 'item', 'new', 'Send the invoice');
+
+    expect(opened).toMatchObject({ code: 0, err: '' });
+    expect(existsSync(join(clone, 'shop', 'docs/roadmap/01-send-the-invoice/README.md'))).toBe(
+      true,
+    );
   });
 
   it('refuses a name that is linked to a repository on this machine', async () => {

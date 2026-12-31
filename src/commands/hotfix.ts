@@ -86,7 +86,10 @@ function open(project: Project, cfg: Config, title: string): Outcome {
   checkReadable(cfg);
 
   const ref = newItemRef(cfg, title);
-  mkdirSync(ref.folder, { recursive: true });
+  // What was not there before, so that a refusal can take back exactly that.
+  const made = [ref.folder, ref.tasks].map(
+    (folder) => mkdirSync(folder, { recursive: true }) ?? folder,
+  );
   try {
     writeFileSync(ref.doc, newHotfixDoc(ref.number, title));
     writeState(ref.folder, newState(ref.number, 'hotfix', now()));
@@ -96,7 +99,7 @@ function open(project: Project, cfg: Config, title: string): Outcome {
     return { code: 0, out: [ref.doc, task, then], err: [] };
   } catch (error) {
     // A refusal leaves no item: a second try would open a second one.
-    for (const folder of [ref.folder, ref.tasks]) rmSync(folder, { recursive: true, force: true });
+    for (const folder of made) rmSync(folder, { recursive: true, force: true });
     throw error;
   }
 }

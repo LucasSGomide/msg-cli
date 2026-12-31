@@ -188,11 +188,6 @@ describe('msg sync', () => {
 
   it.each([
     [
-      'the roadmap folder is missing',
-      () => rmSync(join(project, 'docs/roadmap'), { recursive: true }),
-      /^error: docs\/roadmap\/ .+\n$/,
-    ],
-    [
       'an item has a status it does not know',
       () => {
         addItem();

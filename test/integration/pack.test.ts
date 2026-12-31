@@ -61,7 +61,7 @@ describe('the published tarball', () => {
   });
 
   it('ships the project templates the scaffolder reads', () => {
-    for (const name of ['roadmap-README.md', 'tasks-README.md', 'session-context.md']) {
+    for (const name of ['session-context.md']) {
       expect(entries).toContain(`templates/project/${name}`);
     }
     expect(entries).not.toContain('templates/project/claude-block.md');

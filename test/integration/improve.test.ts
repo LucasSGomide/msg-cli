@@ -131,6 +131,9 @@ describe('msg improve done', () => {
 
   it('leaves out a changed table file that a ticked finding names, and says why', async () => {
     const table = 'docs/roadmap/README.md';
+    p.write(table, '# Roadmap\n');
+    p.git(p.home, 'add', '--all');
+    p.git(p.home, 'commit', '--quiet', '--message', 'an old table file');
     await startWith(`- [x] stale: a dead link, at ${table}:1. Proposed: remove it.`);
     p.write(table, `${p.read(table)}\nChanged by hand.\n`);
 

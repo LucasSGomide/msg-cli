@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 describe('scaffold', () => {
-  it('writes the manifest, the four standards docs and the two indexes, and nothing else', () => {
+  it('writes the manifest, the four standards docs, and nothing else', () => {
     const root = project();
     write(root);
 
@@ -82,9 +82,7 @@ describe('scaffold', () => {
       'docs/architecture.md',
       'docs/design.md',
       'docs/naming.md',
-      'docs/roadmap/README.md',
       'docs/stack.md',
-      'docs/tasks/README.md',
       'project.yml',
     ]);
   });

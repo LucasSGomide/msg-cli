@@ -51,7 +51,7 @@ const TITLE_RE = /^#\s+(\d+)\s+[—-]\s+(.*)$/;
 const FIELD_RE = /\*\*(?<key>[A-Za-z ]+):\*\*\s*(?<value>[^·\n]*)/g;
 const CHECKBOX_RE = /^\s*-\s+\[( |x)\]/i;
 
-const DEFAULT_STRUCTURE = {
+export const DEFAULT_STRUCTURE = {
   roadmap: 'docs/roadmap/',
   tasks: 'docs/tasks/',
   explorations: 'docs/explorations/',
@@ -611,11 +611,6 @@ export function validate(items, problems, nameOf) {
  * @returns {{ items: RoadmapItem[], changes: string[] }}
  */
 export function staleItems(cfg) {
-  if (!existsSync(cfg.roadmap) || !statSync(cfg.roadmap).isDirectory()) {
-    throw new DocError(
-      `${cfg.rel(cfg.roadmap)}/ does not exist — create the folder or correct structure.roadmap in project.yml`,
-    );
-  }
   const items = loadRoadmap(cfg, []);
   loadTasks(cfg, items, []);
   const changes = deriveStatuses(items);

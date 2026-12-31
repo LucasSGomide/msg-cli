@@ -54,14 +54,14 @@ export function item(root: string, args: readonly string[], flags: ItemFlags): O
     }
 
     const ref = newItemRef(cfg, title);
-    mkdirSync(ref.folder, { recursive: true });
+    const made = mkdirSync(ref.folder, { recursive: true });
     try {
       writeFileSync(ref.doc, newItemDoc({ number: ref.number, title, kind, deps }));
       writeState(ref.folder, newState(ref.number, kind, now()));
       syncAndCommit(project, cfg, ref, `docs: open item ${ref.number}, ${title}`, identity);
     } catch (error) {
       // A refusal leaves no item: a second try would open a second one.
-      rmSync(ref.folder, { recursive: true, force: true });
+      rmSync(made ?? ref.folder, { recursive: true, force: true });
       throw error;
     }
 

@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { Recorder } from './fs';
 import { MANIFEST } from './manifest';
 import { STANDARD_DOCS, STANDARDS, type Standard } from './standards';
-import { readProjectTemplate } from './templates';
 
 /** What differs from one project folder to the next. */
 export interface ProjectContent {
@@ -23,8 +22,6 @@ export function projectFiles({
   return [
     [MANIFEST, manifest],
     ...STANDARDS.map((name) => [STANDARD_DOCS[name], standards[name]] as const),
-    ['docs/roadmap/README.md', readProjectTemplate('roadmap-README.md')],
-    ['docs/tasks/README.md', readProjectTemplate('tasks-README.md')],
   ];
 }
 
