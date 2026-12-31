@@ -3,17 +3,10 @@
 
 import { join } from 'node:path';
 
-import {
-  deriveStatuses,
-  loadRoadmap,
-  loadTasks,
-  readText,
-  splitLines,
-  taskStatus,
-} from '../../templates/scripts/roadmap-sync.mjs';
+import { readText, splitLines, taskStatus } from '../../templates/scripts/roadmap-sync.mjs';
 import { isFile, knownTo, undefinedRules } from './gates';
 import type { Config } from './item';
-import { unreadableDocs } from './planning';
+import type { Items } from './items-check';
 import {
   brokenRules,
   RULE_LETTERS,
@@ -40,10 +33,10 @@ interface StandardDoc extends Doc {
 const read = (cfg: Config, path: string): Doc => ({ file: cfg.rel(path), text: readText(path) });
 
 /** What `msg check` says of the standards docs. A manifest that names none has nothing to check. */
-export function checkStandards(cfg: Config): {
-  readonly problems: string[];
-  readonly notes: string[];
-} {
+export function checkStandards(
+  cfg: Config,
+  items: Items,
+): { readonly problems: string[]; readonly notes: string[] } {
   // Two standards may share one doc, and then its rules have the letters of both.
   const letters = new Map<string, string>();
   for (const { block, key, value } of cfg.manifestPaths) {
@@ -58,7 +51,9 @@ export function checkStandards(cfg: Config): {
   });
   const problems = [...brokenLines(docs), ...definedTwice(docs)];
   // A doc that is missing is a problem of its own, and it may define what is cited.
-  if (docs.length > 0 && docs.length === letters.size) problems.push(...undefinedIn(cfg, docs));
+  if (docs.length > 0 && docs.length === letters.size) {
+    problems.push(...undefinedIn(cfg, docs, items));
+  }
 
   const notes = docs.flatMap(({ file, text }) => {
     const { length } = splitLines(text.trimEnd());
@@ -90,21 +85,17 @@ function definedTwice(docs: readonly Doc[]): string[] {
     .map(([id, at]) => `${at.join(' and ')} each define ${id}: an id names one rule`);
 }
 
-function undefinedIn(cfg: Config, docs: readonly StandardDoc[]): string[] {
-  const { rules, items } = knownTo(cfg);
+function undefinedIn(cfg: Config, docs: readonly StandardDoc[], items: Items): string[] {
+  const project = knownTo(cfg);
   // A rule msg cannot read is a problem already, and not one more for each place that cites it.
   const broken = docs.flatMap((doc) => doc.broken.flatMap(({ id }) => [id, meant(id)]));
-  const known = { items, rules: new Set([...rules, ...broken]) };
+  const known = { ...project, rules: new Set([...project.rules, ...broken]) };
   const unknown = ({ file, text }: Doc) => undefinedRules(file, text, known);
 
-  const problems = docs.flatMap(({ file, text }) => unknown({ file, text: rulesPart(text) }));
-  try {
-    return [...problems, ...openDocs(cfg).flatMap(unknown)];
-  } catch (error) {
-    const why = unreadableDocs(error);
-    if (why === undefined) throw error;
-    return [...problems, `cannot read the docs — ${why}`];
-  }
+  return [
+    ...docs.flatMap(({ file, text }) => unknown({ file, text: rulesPart(text) })),
+    ...openDocs(cfg, items).flatMap(unknown),
+  ];
 }
 
 /** The id a broken one was meant to be: `S-12` for `S12`, `S 12` and `S-012`. */
@@ -115,10 +106,7 @@ const meant = (id: string) => `${id[0]}-${Number(/\d+/.exec(id)![0])}`;
  * task whose boxes are all ticked, are history: they may cite a rule that was
  * removed since.
  */
-function openDocs(cfg: Config): Doc[] {
-  const items = loadRoadmap(cfg, []);
-  loadTasks(cfg, items, []);
-  deriveStatuses(items);
+function openDocs(cfg: Config, items: Items): Doc[] {
   return [...items.values()]
     .filter((item) => item.status !== 'done')
     .flatMap((item) => [item, ...item.tasks.filter((task) => taskStatus(task) !== 'done')])

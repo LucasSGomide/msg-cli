@@ -192,12 +192,16 @@ describe('msg improve done', () => {
   it('refuses while msg check finds a problem, and lists it', async () => {
     await startWith(TICKED);
     p.write('docs/naming.md', `${RULES}\nN-1 goes with N-7.\n`);
+    p.write(ITEM, `# 01 — ${TITLE}\n\n**Depends on:** 09 · **Status:** not-started\n`);
     const before = p.snapshot();
 
     const { code, out, err } = await done();
 
     expect({ code, err }).toEqual({ code: 1, err: expect.stringMatching(/^error: .*\n$/) });
-    expect(out).toEqual([expect.stringMatching(/^ {2}problem {2}docs\/naming\.md .*N-7/)]);
+    expect(out).toEqual([
+      expect.stringMatching(/^ {2}problem {2}docs\/naming\.md .*N-7/),
+      expect.stringContaining(`  problem  ${ITEM}`),
+    ]);
     expect(p.snapshot()).toEqual(before);
   });
 

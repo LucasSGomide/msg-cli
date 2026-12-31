@@ -167,17 +167,18 @@ describe('msg check', () => {
     );
   };
 
+  const problems = async () => {
+    const { code, out, err } = await msg(repo, 'check');
+    const found = out.split('\n').filter((line) => line.startsWith('  problem  '));
+    expect(code).toBe(found.length > 0 ? 1 : 0);
+    expect(err).toMatch(found.length > 0 ? /^error: .*\n$/ : /^$/);
+    return found;
+  };
+
   describe('on the rules of the standards docs', () => {
     /** A standards doc whose first lines show how a rule is cited, as the docs of msg do. */
     const doc = (title: string, ...lines: string[]) =>
       `# ${title}\n\nCite a rule by its id, as \`A-99\`.\n\n## Rules\n\n${lines.join('\n')}\n`;
-    const problems = async () => {
-      const { code, out, err } = await msg(repo, 'check');
-      const found = out.split('\n').filter((line) => line.startsWith('  problem  '));
-      expect(code).toBe(found.length > 0 ? 1 : 0);
-      expect(err).toMatch(found.length > 0 ? /^error: .*\n$/ : /^$/);
-      return found;
-    };
 
     beforeEach(() => {
       write('docs/architecture.md', doc('Architecture', '- **A-1** One.', '- **A-2** Two.'));
@@ -235,13 +236,16 @@ describe('msg check', () => {
       expect(await problems()).toEqual([expect.stringContaining('standards.stack')]);
     });
 
-    it('says in one problem that it cannot read an item, and still judges the standards docs', async () => {
-      write('docs/roadmap/01-broken/README.md', 'No title here.\n');
-      write('docs/stack.md', doc('Stack', '- **S-1** One, which A-7 asks for.'));
+    it('says in one problem that it cannot read an item, and still judges the rest', async () => {
+      item('01-broken', 'someday', ' ', ['A-1', 'A-1']);
+      item('02-open', 'not-started', ' ', ['N-7', 'A-1']);
+      const other = 'docs/roadmap/02-open/README.md';
+      write(other, readFileSync(join(project, other), 'utf8').replace('on:** —', 'on:** 09'));
 
       expect(await problems()).toEqual([
-        expect.stringMatching(/docs\/stack\.md .*A-7/),
-        expect.stringContaining('01-broken'),
+        expect.stringMatching(/docs\/roadmap\/02-open\/README\.md .*N-7/),
+        expect.stringMatching(/docs\/roadmap\/01-broken\/README\.md.*someday/),
+        expect.stringMatching(/docs\/roadmap\/02-open\/README\.md.* 09/),
       ]);
     });
 
@@ -275,6 +279,139 @@ describe('msg check', () => {
         problems: [expect.stringContaining('A-7')],
         notes: [expect.stringContaining('autopilot')],
       });
+    });
+  });
+
+  describe('on the items and the tasks', () => {
+    const doc = (slug: string, deps = '—', status = 'not-started') =>
+      write(
+        `docs/roadmap/${slug}/README.md`,
+        `# ${slug.slice(0, 2)} — Item\n\n**Depends on:** ${deps} · **Status:** ${status}\n`,
+      );
+    const task = (path: string, box: ' ' | 'x', says = 'One.') =>
+      write(
+        `docs/tasks/${path}`,
+        `# 01 — Task\n\n**Tier:** standard\n\n## Acceptance criteria\n\n- [${box}] ${says}\n`,
+      );
+
+    it('names the document of each item with a dependency that is wrong', async () => {
+      doc('01-word', 'later');
+      doc('02-ghost', '09');
+      doc('03-self', '03');
+      doc('04-early', '01', 'done');
+
+      expect(await problems()).toEqual([
+        expect.stringMatching(/docs\/roadmap\/01-word\/README\.md.*later/),
+        expect.stringMatching(/docs\/roadmap\/02-ghost\/README\.md.* 09/),
+        expect.stringMatching(/docs\/roadmap\/03-self\/README\.md.*itself/),
+        expect.stringMatching(/docs\/roadmap\/04-early\/README\.md.* 01/),
+      ]);
+    });
+
+    it('names a folder with no document, an item in a single file, and a number used twice', async () => {
+      write('docs/roadmap/01-empty/notes.md', 'A note.\n');
+      doc('02-one');
+      doc('02-two');
+      write('docs/roadmap/03-old.md', '# 03 — Old\n\n**Status:** not-started\n');
+
+      expect(await problems()).toEqual([
+        expect.stringContaining('docs/roadmap/01-empty'),
+        expect.stringMatching(/docs\/roadmap\/02-two\/README\.md.*02-one/),
+        expect.stringContaining('docs/roadmap/03-old.md'),
+      ]);
+    });
+
+    it('names a task folder with no item or with another name, and a task with no criteria', async () => {
+      doc('01-renamed');
+      task('01-old-name/01-task.md', ' ');
+      doc('02-open');
+      write('docs/tasks/02-open/01-bare.md', '# 01 — Bare\n\n**Tier:** light\n');
+      task('09-gone/01-task.md', ' ');
+
+      expect(await problems()).toEqual([
+        expect.stringMatching(/docs\/tasks\/01-old-name.*01-renamed/),
+        expect.stringContaining('docs/tasks/02-open/01-bare.md'),
+        expect.stringContaining('docs/tasks/09-gone'),
+      ]);
+    });
+
+    it('names msg sync for a status that its tasks do not give, and does not write it', async () => {
+      doc('01-ticked');
+      doc('02-planning', '—', 'planning');
+      doc('03-parked', '—', 'parked');
+      for (const slug of ['01-ticked', '02-planning', '03-parked']) task(`${slug}/01-task.md`, 'x');
+      const path = join(project, 'docs/roadmap/01-ticked/README.md');
+      const before = readFileSync(path, 'utf8');
+
+      expect(await problems()).toEqual([
+        expect.stringMatching(/docs\/roadmap\/01-ticked\/README\.md.*msg sync/),
+      ]);
+      expect(readFileSync(path, 'utf8')).toBe(before);
+    });
+
+    it('holds what is wrong with an item in the JSON', async () => {
+      doc('01-ghost', '09');
+
+      expect(JSON.parse((await msg(repo, 'check', '--json')).out)).toEqual({
+        problems: [expect.stringContaining('docs/roadmap/01-ghost/README.md')],
+        notes: [],
+      });
+    });
+
+    it('says in one problem that it cannot read a task, and still judges the rest', async () => {
+      doc('01-open');
+      write('docs/tasks/01-open/01-broken.md', 'No title here.\n');
+      task('01-open/02-task.md', ' ', 'It follows A-7.');
+      doc('02-ghost', '09');
+
+      expect(await problems()).toEqual([
+        expect.stringMatching(/docs\/tasks\/01-open\/02-task\.md .*A-7/),
+        expect.stringContaining('docs/tasks/01-open/01-broken.md'),
+        expect.stringContaining('docs/roadmap/02-ghost/README.md'),
+      ]);
+    });
+
+    it('says nothing of what only follows from a document it left out', async () => {
+      doc('01-broken', '—', 'someday');
+      task('01-broken/01-task.md', ' ');
+      doc('02-after', '01');
+      doc('03-one');
+      doc('03-two');
+      task('03-two/01-task.md', 'x');
+      write('docs/roadmap/04-empty/notes.md', 'A note.\n');
+      task('04-empty/01-task.md', ' ');
+      doc('05-after', '04');
+      doc('06-half');
+      task('06-half/01-task.md', 'x');
+      write('docs/tasks/06-half/02-broken.md', 'No title here.\n');
+
+      expect(await problems()).toEqual([
+        expect.stringContaining('docs/roadmap/01-broken/README.md'),
+        expect.stringContaining('docs/roadmap/03-two/README.md'),
+        expect.stringContaining('docs/roadmap/04-empty'),
+        expect.stringContaining('docs/tasks/06-half/02-broken.md'),
+      ]);
+    });
+
+    it('says once that the roadmap folder is not there, and nothing of each task folder', async () => {
+      const manifest = join(project, 'project.yml');
+      const text = readFileSync(manifest, 'utf8');
+      writeFileSync(manifest, text.replace('roadmap: docs/roadmap/', 'roadmap: docs/raodmap/'));
+      task('01-open/01-task.md', ' ');
+
+      expect(await problems()).toEqual([expect.stringContaining('structure.roadmap')]);
+    });
+
+    it('finds what is wrong with an item, and nothing in the old table files', async () => {
+      doc('01-ghost', '09');
+      task('01-ghost/01-task.md', ' ');
+      write('docs/roadmap/README.md', '# Roadmap\n\n## Ready\n\n_(none)_\n');
+      write('docs/tasks/README.md', 'No table at all.\n');
+      write('docs/tasks/01-ghost/README.md', 'No table at all.\n');
+
+      expect(await problems()).toEqual([
+        expect.stringContaining('docs/roadmap/01-ghost/README.md'),
+      ]);
     });
   });
 

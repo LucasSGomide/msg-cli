@@ -399,6 +399,32 @@ export function taskStatus(task) {
 }
 
 /**
+ * What a load left out, for a caller that goes on past a document it cannot read.
+ * Without one, a load stops there.
+ *
+ * @typedef {object} LeftOut
+ * @property {Set<number>} items  the number of each item that is not in the list
+ * @property {Set<number>} tasks  the number of each item with a task that is not in the list
+ */
+
+/** The number a folder starts with. @param {string} name */
+const folderNumber = (name) => Number(name.slice(0, name.indexOf('-')));
+
+/**
+ * The problem of a document that cannot be read. Any other error goes on.
+ *
+ * @param {unknown} error
+ * @param {string} label
+ * @returns {string}
+ */
+function unreadable(error, label) {
+  if (error instanceof DocError) return error.message;
+  // The system would not let it be read, and its message may not say which one.
+  if (error instanceof Error && 'syscall' in error) return `${label}: ${error.message}`;
+  throw error;
+}
+
+/**
  * A roadmap item is the folder `docs/roadmap/NN-slug/`; its document is the
  * `README.md` inside it. We list the numbered folders, not files, and read each
  * folder's `README.md`. `item.slug` is the folder name; `item.path` is the path
@@ -412,9 +438,10 @@ export function taskStatus(task) {
  *
  * @param {Config} cfg
  * @param {string[]} problems
+ * @param {LeftOut} [leftOut]
  * @returns {Map<number, RoadmapItem>}
  */
-export function loadRoadmap(cfg, problems) {
+export function loadRoadmap(cfg, problems, leftOut) {
   /** @type {Map<number, RoadmapItem>} */
   const items = new Map();
   const roadmapRel = cfg.rel(cfg.roadmap);
@@ -430,29 +457,40 @@ export function loadRoadmap(cfg, problems) {
       problems.push(
         `${roadmapRel}/${name}: no README.md inside — that file is the item's document`,
       );
+      leftOut?.items.add(folderNumber(name));
       continue;
     }
 
-    const { number, title, fields, text } = parseHeader(path, name);
-    const status = (fields.get('Status') ?? '').trim();
-    if (!STATUSES.includes(status)) {
-      throw new DocError(`${name}: status '${status}' not one of ${STATUSES.join(', ')}`);
+    const label = leftOut ? cfg.rel(path) : name;
+    // A title may carry another number than its folder, and a dependency means the title's.
+    const numbers = [folderNumber(name)];
+    try {
+      const { number, title, fields, text } = parseHeader(path, label);
+      numbers.push(number);
+      const status = (fields.get('Status') ?? '').trim();
+      if (!STATUSES.includes(status)) {
+        throw new DocError(`${label}: status '${status}' not one of ${STATUSES.join(', ')}`);
+      }
+      const existing = items.get(number);
+      if (existing) {
+        throw new DocError(`${label}: number ${pad(number)} is already taken by ${existing.slug}/`);
+      }
+      items.set(number, {
+        number,
+        title,
+        slug: name,
+        path,
+        kind: fieldOr(fields, 'Kind', DEFAULT_ITEM_KIND),
+        status,
+        deps: parseDeps(fields.get('Depends on') ?? ''),
+        text,
+        tasks: [],
+      });
+    } catch (error) {
+      if (leftOut === undefined) throw error;
+      problems.push(unreadable(error, label));
+      for (const number of numbers) leftOut.items.add(number);
     }
-    const existing = items.get(number);
-    if (existing) {
-      throw new DocError(`${name}: number ${pad(number)} is already taken by ${existing.slug}/`);
-    }
-    items.set(number, {
-      number,
-      title,
-      slug: name,
-      path,
-      kind: fieldOr(fields, 'Kind', DEFAULT_ITEM_KIND),
-      status,
-      deps: parseDeps(fields.get('Depends on') ?? ''),
-      text,
-      tasks: [],
-    });
   }
 
   // A file `docs/roadmap/NN-slug.md` is the old layout. Do not try to parse it
@@ -462,6 +500,7 @@ export function loadRoadmap(cfg, problems) {
     problems.push(
       `${roadmapRel}/${name}: a roadmap item is a folder now — move it to ${slug}/README.md`,
     );
+    leftOut?.items.add(folderNumber(name));
   }
 
   return items;
@@ -480,15 +519,17 @@ export function checkboxState(line) {
  * @param {Config} cfg
  * @param {Map<number, RoadmapItem>} items
  * @param {string[]} problems
+ * @param {LeftOut} [leftOut]  what `loadRoadmap` left out: a task folder of one is passed over
  */
-export function loadTasks(cfg, items, problems) {
+export function loadTasks(cfg, items, problems, leftOut) {
   const tasksRel = cfg.rel(cfg.tasks);
   for (const folderName of listSorted(cfg.tasks, isNumberedFolder)) {
     const folder = join(cfg.tasks, folderName);
     if (!statSync(folder).isDirectory()) continue;
 
-    const number = Number(folderName.slice(0, folderName.indexOf('-')));
+    const number = folderNumber(folderName);
     const item = items.get(number);
+    if (leftOut?.items.has(number) && folderName !== item?.slug) continue;
     if (item === undefined) {
       problems.push(`${tasksRel}/${folderName}: no roadmap doc ${pad(number)}`);
       continue;
@@ -501,7 +542,16 @@ export function loadTasks(cfg, items, problems) {
 
     for (const name of listSorted(folder, isNumberedDoc)) {
       const path = join(folder, name);
-      const { number: taskNumber, title, fields, text } = parseHeader(path);
+      let header;
+      try {
+        header = parseHeader(path, leftOut && cfg.rel(path));
+      } catch (error) {
+        if (leftOut === undefined) throw error;
+        problems.push(unreadable(error, cfg.rel(path)));
+        leftOut.tasks.add(number);
+        continue;
+      }
+      const { number: taskNumber, title, fields, text } = header;
       const marker = '## Acceptance criteria';
       const at = text.indexOf(marker);
       if (at === -1) {
@@ -599,16 +649,17 @@ export function sectionOf(item, items) {
 /**
  * @param {Map<number, RoadmapItem>} items
  * @param {string[]} problems
+ * @param {(item: RoadmapItem) => string} [nameOf]  what a problem calls an item
  */
-export function validate(items, problems) {
+export function validate(items, problems, nameOf = (item) => `roadmap ${key(item)}`) {
   for (const item of items.values()) {
     for (const dep of item.deps) {
       if (!isDigits(dep)) {
-        problems.push(`roadmap ${key(item)}: dependency '${dep}' is not a number`);
+        problems.push(`${nameOf(item)}: dependency '${dep}' is not a number`);
       } else if (!items.has(Number(dep))) {
-        problems.push(`roadmap ${key(item)}: depends on ${dep}, which does not exist`);
+        problems.push(`${nameOf(item)}: depends on ${dep}, which does not exist`);
       } else if (Number(dep) === item.number) {
-        problems.push(`roadmap ${key(item)}: depends on itself`);
+        problems.push(`${nameOf(item)}: depends on itself`);
       }
     }
     if (item.status === 'done') {
@@ -618,7 +669,7 @@ export function validate(items, problems) {
       });
       if (openDeps.length) {
         problems.push(
-          `roadmap ${key(item)}: done, but ${openDeps.map(pad).join(', ')} is not`,
+          `${nameOf(item)}: done, but ${openDeps.map(pad).join(', ')} is not`,
         );
       }
     }

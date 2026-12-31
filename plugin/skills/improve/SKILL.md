@@ -45,7 +45,8 @@ those rules and settles them. The documents end the same size or smaller.
    - the four standards docs, whole;
    - what `msg check` prints: each `problem` line is a finding;
    - each item whose `**Status:**` is not `done`, and its tasks with an open
-     box. What is done is history: leave it alone;
+     box. What is done is history: leave it alone, unless a `problem` line names
+     it;
    - for each rule, the code it speaks about. Count how often the code follows
      the rule and how often it does not.
 
@@ -83,6 +84,10 @@ those rules and settles them. The documents end the same size or smaller.
      and ask which is right. When the code is, change the document. When the
      document is, leave the box open and end the finding with
      `(left: the code is wrong — <what to fix>)`.
+   - **A `problem` line names an item or a task**, also one that is done: correct
+     the document, and ask when you cannot tell what is right. For a status, run
+     `msg sync` once the other documents are right. Name the path of each file
+     that changed in the finding.
    - **Two rules have one id**: ask which one keeps it. The other takes a number
      above every one a document names. No other rule ever gets a new number.
    - **A rule goes, or gets a new number**: search the project folder for its old
@@ -138,9 +143,9 @@ A run that was cut off goes on with the first step here that is not done.
    highest one. With no old ids, each doc counts from 1. A doc may have no rule.
 5. **In `project.yml`, replace the block `areas`** with the block `standards`:
    the keys `naming`, `architecture`, `stack` and `design`, each with the path
-   of its doc. `msg check` must then print no `problem` line. When it names a
-   citation in an open item or task, correct that, and add the file's path to a
-   finding.
+   of its doc. `msg check` must then print no `problem` line. When one names an
+   item or a task, settle it as step 4 of the run says, and add the file's path
+   to a finding.
 6. **Show the person the result**: for each old doc, where its parts went and
    what was dropped. Ask whether the old docs can go. On a yes, run
    `git -C "<project folder>" rm "<path>"` for each one that is still there and

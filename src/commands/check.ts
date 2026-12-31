@@ -8,6 +8,7 @@ import { BUILD_KEY, BUILD_KEYS, OLD_KEY, readBuildConfig } from '../core/build-c
 import { isFile } from '../core/gates';
 import { originWarning } from '../core/github';
 import { isHome } from '../core/homes';
+import { checkItems } from '../core/items-check';
 import { MANIFEST, readRecordedVersion, readTarget } from '../core/manifest';
 import { readLocal } from '../core/projects';
 import { stateProblems } from '../core/run-state';
@@ -36,7 +37,7 @@ export interface Inspection {
 
 /**
  * `msg check`: every path named in project.yml exists, `msg build` can run what it
- * is told to, and the standards docs hold together.
+ * is told to, the standards docs hold together, and so do the items and their tasks.
  */
 export function check(root: string, { json = false }: CheckFlags = {}): CheckResult {
   const { report, problems, notes } = inspect(root);
@@ -97,10 +98,17 @@ export function inspect(root: string): Inspection {
 
   const build = inspectBuild(text);
   const cfg = loadConfig(root);
-  const standards = checkStandards(cfg);
+  const items = checkItems(cfg);
+  const standards = checkStandards(cfg, items.items);
   return {
     report: [...report, ...build.report],
-    problems: [...problems, ...build.problems, ...stateProblems(cfg), ...standards.problems],
+    problems: [
+      ...problems,
+      ...build.problems,
+      ...stateProblems(cfg),
+      ...standards.problems,
+      ...items.problems,
+    ],
     notes: [...notes, ...build.notes, ...standards.notes, ...originNotes(root)],
   };
 }
