@@ -26,10 +26,10 @@ when the person chooses it.
 
 **Prompts and explorations.** Each is `not-started`, `in-progress`, `parked` or
 `done`. msg writes the line and commits it, so never write it by hand. Run a prompt
-with the skill `/msg:run-prompt <NN>`, also when you are asked in plain words, such as
-"execute prompt 50": it moves the state. When you run an exploration, move it with
-`msg exploration <NN> <state>`: to `in-progress` at the start and to `done` at the
-end. An exploration changes no code: what it finds feeds an idea.
+with the skill `/msg:run-prompt <NN>`, and an exploration with
+`/msg:run-exploration <NN>`, also when you are asked in plain words, such as "execute
+prompt 50": the skill moves the state. An exploration changes no code: what it finds
+feeds an idea.
 
 **Numbers are permanent.** The number of an item or a task is its id. It never
 changes, and it is never used again.

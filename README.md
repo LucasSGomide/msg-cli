@@ -339,6 +339,10 @@ A prompt is `not-started`, `in-progress`, `parked` or `done`, and msg keeps that
 An exploration, which is research that changes no code, has the same four states:
 `msg exploration` does for it what `msg prompt` does for a prompt.
 
+- `/msg:run-exploration 02` does the research of exploration 02, and writes what it
+  found and its verdict in that document. It goes on with a run that stopped part way,
+  and asks before it runs an exploration that is parked or done.
+
 ## 10. Move to this version
 
 ### You have a home
