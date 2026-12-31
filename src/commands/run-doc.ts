@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { explorationsReadme, readText, RUN_STATES } from '../../templates/scripts/roadmap-sync.mjs';
+import { RUN_STATES } from '../../templates/scripts/roadmap-sync.mjs';
 import { dayOf, now } from '../core/clock';
 import { UsageError } from '../core/errors';
 import { commitInHome } from '../core/home-commit';
@@ -69,24 +69,19 @@ export function runDoc(
     const identity = readCommittingHome(project.home);
     const doc = findRunDoc(cfg, kind, number);
     const from = checkMove(kind, doc, to);
-    // The table of the explorations holds their verdicts, so it goes with the move. It
-    // alone is made again: a sync would write other files of the home too.
-    const table = join(cfg.explorations, 'README.md');
-    const paths = kind === 'exploration' && existsSync(table) ? [doc.path, table] : [doc.path];
-    const before = paths.map((path) => [path, readFileSync(path)] as const);
+    const before = readFileSync(doc.path);
     try {
       writeFileSync(doc.path, withState(doc, to, dayOf(now()), remark));
-      if (paths.includes(table)) writeFileSync(table, explorationsReadme(cfg, readText(table)));
-      commitInHome(project.home, paths, `docs: ${kind} ${number} is ${to}`, identity);
+      commitInHome(project.home, [doc.path], `docs: ${kind} ${number} is ${to}`, identity);
     } catch (error) {
-      for (const [path, bytes] of before) writeFileSync(path, bytes);
+      writeFileSync(doc.path, before);
       throw error;
     }
     return { code: 0, out: [`${kind} ${number}: ${from} -> ${to}`], err: [] };
   });
 }
 
-/** `msg exploration new "<title>"`: the document of one, committed with the table. */
+/** `msg exploration new "<title>"`: the document of one, committed in the home. */
 function openExploration(root: string, args: readonly string[], question?: string): Outcome {
   const how = 'msg exploration new "<title>" [--question "<text>"]';
   const [given, ...more] = args;
@@ -102,18 +97,13 @@ function openExploration(root: string, args: readonly string[], question?: strin
     const identity = readCommittingHome(project.home);
     const number = nextExplorationNumber(cfg);
     const path = join(cfg.explorations, `${number}-${slugOf(title)}.md`);
-    const table = join(cfg.explorations, 'README.md');
-    const before = existsSync(table) ? readFileSync(table) : undefined;
     // The first folder that was not there, undefined when all were.
     const made = mkdirSync(cfg.explorations, { recursive: true });
     try {
       writeFileSync(path, newExplorationDoc(number, title, asked));
-      if (before !== undefined) writeFileSync(table, explorationsReadme(cfg, readText(table)));
-      const paths = before === undefined ? [path] : [path, table];
-      commitInHome(project.home, paths, `docs: open exploration ${number}, ${title}`, identity);
+      commitInHome(project.home, [path], `docs: open exploration ${number}, ${title}`, identity);
     } catch (error) {
       rmSync(made ?? path, { recursive: true, force: true });
-      if (before !== undefined) writeFileSync(table, before);
       throw error;
     }
     return {

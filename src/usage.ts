@@ -149,7 +149,7 @@ Usage
                                 /msg:run-exploration <NN>
   msg exploration new "<title>" [--question "<text>"] [--root <dir>]
                                 make an exploration with the next number and commit
-                                it in the home, with the table when there is one
+                                it in the home
   msg improve start [--root <dir>]
                                 open a run that improves the documents of that
                                 project: writes docs/improve.md, where each finding is

@@ -197,22 +197,22 @@ describe('msg exploration', () => {
     p.git(p.home, 'commit', '--quiet', '--message', 'a spike');
   }
 
-  it('commits the table, with the verdict a run wrote, together with the document', async () => {
+  it('commits the document alone, and leaves a table a person changed as it is', async () => {
     commitSpike(EMPTY_TABLE);
-    p.edit(DOC, '**Verdict:** —', '**Verdict:** blocked');
+    p.write(TABLE, 'my notes\n');
 
     expect(await p.msg(p.repo, 'exploration', '01', 'done')).toMatchObject({ code: 0, err: '' });
 
-    expect(p.read(DOC)).toBe(
-      '# 01 — A spike\n\n**Status:** done · **Verdict:** blocked\n**Executed:** 2026-12-27\n',
-    );
-    expect(p.read(TABLE)).toContain('| A spike |  | — | blocked |');
     expect(p.commits()[0]).toBe(`${ADA}|docs: exploration 01 is done`);
-    expect(p.git(p.home, 'show', '--name-only', '--format=', 'HEAD').split('\n')).toEqual([
-      `shop/${DOC}`,
-      `shop/${TABLE}`,
-    ]);
-    expect(p.git(p.home, 'status', '--porcelain')).toBe('');
+    expect(p.git(p.home, 'show', '--name-only', '--format=', 'HEAD')).toBe(`shop/${DOC}`);
+    expect(p.read(TABLE)).toBe('my notes\n');
+    expect(p.git(p.home, 'status', '--porcelain')).toBe(`M shop/${TABLE}`);
+  });
+
+  it('moves one beside an old file that holds no table', async () => {
+    commitSpike('# Explorations\n');
+
+    expect(await p.msg(p.repo, 'exploration', '01', 'done')).toMatchObject({ code: 0, err: '' });
   });
 
   it('moves one in a project with no table, and creates none', async () => {
@@ -223,19 +223,10 @@ describe('msg exploration', () => {
     expect(existsSync(join(p.project, TABLE))).toBe(false);
   });
 
-  it.each([
-    [
-      'the home cannot commit',
-      EMPTY_TABLE,
-      () => {
-        p.git(p.home, 'config', 'commit.gpgSign', 'true');
-        p.git(p.home, 'config', 'gpg.program', 'false');
-      },
-    ],
-    ['the table cannot be made', '# Explorations\n', () => {}],
-  ])('leaves the document and the table as they were when %s', async (_, table, breakIt) => {
-    commitSpike(table);
-    breakIt();
+  it('leaves the document and the table as they were when the home cannot commit', async () => {
+    commitSpike(EMPTY_TABLE);
+    p.git(p.home, 'config', 'commit.gpgSign', 'true');
+    p.git(p.home, 'config', 'gpg.program', 'false');
     const before = p.snapshot();
 
     expect(await p.msg(p.repo, 'exploration', '01', 'done')).toEqual(refusal);
@@ -301,16 +292,22 @@ describe('msg exploration new', () => {
     expect((await p.msg(p.repo, 'exploration', 'new', 'Second')).out[0]).toBe('exploration 08');
   });
 
-  it('commits the document with the table, and nothing else', async () => {
+  it('commits the document alone, and leaves a table a person changed as it is', async () => {
     commitTable(EMPTY_TABLE);
-    p.write('docs/prompts/10-now.md', 'changed by someone else');
+    p.write(TABLE, 'my notes\n');
 
     await p.msg(p.repo, 'exploration', 'new', 'Share');
 
     expect(p.commits()[0]).toBe(`${ADA}|docs: open exploration 01, Share`);
-    expect(committed()).toEqual([`shop/${FOLDER}/01-share.md`, `shop/${TABLE}`]);
-    expect(p.read(TABLE)).toContain('| [01](01-share.md) | Share |');
-    expect(p.git(p.home, 'status', '--porcelain')).toBe('M shop/docs/prompts/10-now.md');
+    expect(committed()).toEqual([`shop/${FOLDER}/01-share.md`]);
+    expect(p.read(TABLE)).toBe('my notes\n');
+    expect(p.git(p.home, 'status', '--porcelain')).toBe(`M shop/${TABLE}`);
+  });
+
+  it('opens one beside an old file that holds no table', async () => {
+    commitTable('# Explorations\n');
+
+    expect(await p.msg(p.repo, 'exploration', 'new', 'Share')).toMatchObject({ code: 0, err: '' });
   });
 
   it('lists the new one with its next step, and msg check finds no problem', async () => {
@@ -350,18 +347,13 @@ describe('msg exploration new', () => {
     expect((await p.msg(p.repo, 'prompt', 'new', 'a')).err).toContain('/msg:write-prompt');
   });
 
-  const cannotCommit = () => {
+  it.each([
+    ['no folder yet', undefined],
+    ['a table', EMPTY_TABLE],
+  ])('leaves the project as it was when the home cannot commit, with %s', async (_, table) => {
+    if (table !== undefined) commitTable(table);
     p.git(p.home, 'config', 'commit.gpgSign', 'true');
     p.git(p.home, 'config', 'gpg.program', 'false');
-  };
-
-  it.each([
-    ['the home cannot commit, with no folder yet', undefined, cannotCommit],
-    ['the home cannot commit, with a table', EMPTY_TABLE, cannotCommit],
-    ['the table cannot be made', '# Explorations\n', () => {}],
-  ])('leaves the project as it was when %s', async (_, table, breakIt) => {
-    if (table !== undefined) commitTable(table);
-    breakIt();
     const before = p.snapshot();
 
     expect(await p.msg(p.repo, 'exploration', 'new', 'Share')).toEqual(refusal);

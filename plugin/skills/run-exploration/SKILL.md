@@ -105,12 +105,11 @@ On a no, stop, with nothing changed.
 3. **Write what you found in the document**, below the question, under a `## `
    heading such as `## Findings`.
 4. **Write the verdict in the `**Verdict:**` field of the header**: a few words
-   that answer the question, on that one line, with no `|` and no `·`. When the
-   header has no such field, add `· **Verdict:** <verdict>` at the end of the line
-   that holds `**Status:**`.
+   that answer the question, on that one line, with no `·`. When the header has no
+   such field, add `· **Verdict:** <verdict>` at the end of the line that holds
+   `**Status:**`.
 5. **Run `msg exploration <NN> done`**, after both are written. It commits the
-   document and the table of the explorations. It is the last step of the run, so
-   do not leave it out. When the person chose to leave a part out, name it with
+   document. It is the last step of the run, so do not leave it out. When the person chose to leave a part out, name it with
    `--note "<text>"`.
 
 ## End
