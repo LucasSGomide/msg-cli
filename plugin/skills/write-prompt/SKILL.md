@@ -136,9 +136,8 @@ Commit, in the home, the documents this skill wrote.
 - **Commit on the branch the home is on.** Never push, and never create a branch
   there.
 - **Stage only the paths this skill wrote**: the prompt files under
-  `docs/prompts/`, and any table `msg sync` rewrote. Never stage a file it did
-  not write. Name the paths in both commands, so other changes in the home stay
-  as they are, staged ones included:
+  `docs/prompts/`. Never stage a file it did not write. Name the paths in both
+  commands, so other changes in the home stay as they are, staged ones included:
 
   ```sh
   git -C "<project folder>" add -- <paths>

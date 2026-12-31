@@ -79,9 +79,11 @@ branch, so make none. `<MM>` is the number of the item.
    - the item the prompt itself says to go on with;
    - the last one its `Note` line names as `runs as item <MM>`: an earlier run
      had msg write that;
-   - one in the table of `README.md`, in the folder of the roadmap items, whose
-     document asks for the same work. The session context names the folder, and
-     the table also holds what is built.
+   - one whose document asks for the same work. The session context names the
+     folder of the roadmap items. Each numbered folder in it is an item, named
+     after its title: read the `README.md` of each one whose name may fit, one
+     that is built included. When the folder of the roadmap items is not there,
+     there is no item.
 
    For a prompt that was `done` until now, only the first counts: the item it ran
    as is built, and the person said yes to a new one.

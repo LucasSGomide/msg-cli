@@ -196,6 +196,14 @@ describe('msg context', () => {
     }
   });
 
+  it('lists msg check and msg sync, and names neither --check nor a table', async () => {
+    const { out } = await msg(repo, 'context');
+
+    expect(out).toMatch(/^- `msg check`/m);
+    expect(out).toMatch(/^- `msg sync`/m);
+    expect(out).not.toMatch(/--check|\btables?\b/i);
+  });
+
   it('ends with the planning rules, after the commands, unless --short is given', async () => {
     const full = await msg(repo, 'context');
     const short = await msg(repo, 'context', '--short');

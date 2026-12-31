@@ -11,7 +11,8 @@ which skill does it. `/msg:feature` runs the steps in order. `/msg:idea`,
 
 **Code records and commits.** `msg done` checks each step before the build,
 records it and commits the item and its tasks in the home. So never commit a
-step by hand, and never edit `state.json` or a table: msg writes both.
+step by hand, and never edit `state.json` or the status of an item: msg writes
+both. Only a person parks an item, by writing `parked` as its status.
 
 **The build.** `/msg:build` builds the tasks of an item. msg creates the
 branch, runs the checks, ticks the boxes and makes the commits. During a build,
