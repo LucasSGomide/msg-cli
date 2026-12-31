@@ -116,39 +116,11 @@ Omit an inapplicable optional section entirely — no empty headings.
    the path(s). When a file was written, don't also paste the full contents into
    chat.
 
-## Executing a written prompt
+## The state of a prompt
 
 A prompt is `not-started`, `in-progress`, `parked` or `done`. msg moves it from one
 to the next, refuses a move that makes no sense and commits the file. So never write
 the `Status`, `Executed` or `Note` line of an existing prompt by hand.
-
-Whatever invokes/runs a prompt file (an agent, a skill, or the user pasting
-it in) reads its `Status` first:
-
-- `not-started`: run it.
-- `in-progress`: an earlier run stopped part way. Say so, and go on from there.
-- `done`: say on which day it ran, and ask before you run it again.
-- `parked`: say so, with its `Note`, and ask before you run it. On a yes, run
-  `msg prompt <NN> not-started` first.
-
-Then:
-
-1. **Run `msg prompt <NN> in-progress`**, unless it is there already.
-2. **Before writing any code, create a new branch dedicated to this prompt's
-   session.** Check first whether the repo already states its own
-   branching/VCS convention (a project CLAUDE.md, a VCS skill like
-   GitButler's, or similar) and follow it — naming, tool, everything. Only
-   when nothing says otherwise, default to: GitButler (`but`) if it's set up
-   in the repo, else a plain `git checkout -b`. Do not skip creating a branch
-   regardless of which path applies.
-3. Do the work the prompt describes.
-4. **Run `msg prompt <NN> done`** once that work is actually done. This is the last
-   step of execution, not an afterthought the surrounding conversation can crowd
-   out. msg writes the day. Add `--note "<text>"` for what a reader must know,
-   such as a part that was left out.
-
-When the run is given up, run `msg prompt <NN> parked --note "<why>"`. Do the same
-for a prompt that another one replaces.
 
 ## How to talk
 
@@ -157,7 +129,7 @@ user just said, no praise, no filler.
 
 ## Commit what you wrote
 
-End by committing, in the home, the documents this skill wrote.
+Commit, in the home, the documents this skill wrote.
 
 - **When the caller said the run is unattended, do not commit.** The caller
   does.
@@ -178,3 +150,8 @@ End by committing, in the home, the documents this skill wrote.
 - **Set no name, email or author.** The home's own git settings carry the
   identity.
 - **When the commit fails**, print git's message and leave the files as they are.
+
+## End
+
+The last thing you say is the command that runs each prompt file you wrote, with
+its number: `/msg:run-prompt <NN>`.

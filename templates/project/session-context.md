@@ -25,10 +25,11 @@ step. No `msg` command pushes or opens a pull request. `/msg:hotfix` does it onl
 when the person chooses it.
 
 **Prompts and explorations.** Each is `not-started`, `in-progress`, `parked` or
-`done`. When you run one, move it with `msg prompt <NN> <state>` or `msg exploration
-<NN> <state>`: to `in-progress` at the start and to `done` at the end. msg writes the
-line and commits it, so never write it by hand. An exploration changes no code: what
-it finds feeds an idea.
+`done`. msg writes the line and commits it, so never write it by hand. Run a prompt
+with the skill `/msg:run-prompt <NN>`, also when you are asked in plain words, such as
+"execute prompt 50": it moves the state. When you run an exploration, move it with
+`msg exploration <NN> <state>`: to `in-progress` at the start and to `done` at the
+end. An exploration changes no code: what it finds feeds an idea.
 
 **Numbers are permanent.** The number of an item or a task is its id. It never
 changes, and it is never used again.

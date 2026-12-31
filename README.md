@@ -322,11 +322,15 @@ request they need `gh`, the GitHub command line, signed in.
 - `/msg:address-review` goes through the comments on your own pull request with you,
   fixes what you accept, pushes the fixes, and answers each one.
 
-One more writes a prompt: `/msg:write-prompt` turns what you want into a clear one and
-keeps it in your project folder.
+Two more are for prompts:
 
-A prompt is `not-started`, `in-progress`, `parked` or `done`, and msg keeps that. The
-session that runs a prompt moves it along. You only need two commands yourself:
+- `/msg:write-prompt` turns what you want into a clear one and keeps it in your project
+  folder.
+- `/msg:run-prompt 07` does the work prompt 07 describes. It goes on with a run that
+  stopped part way, and asks before it runs a prompt that is parked or done.
+
+A prompt is `not-started`, `in-progress`, `parked` or `done`, and msg keeps that.
+`/msg:run-prompt` moves it along. You only need two commands yourself:
 
 - `msg prompt` lists the prompts that are still to run.
 - `msg prompt 07 parked --note "superseded by 09"` sets one aside. `not-started`
