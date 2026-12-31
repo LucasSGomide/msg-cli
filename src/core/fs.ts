@@ -1,6 +1,16 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, relative } from 'node:path';
 
+/** What `use` returns. Undefined when its file is gone: another session may delete one at any moment. */
+export function unlessGone<T>(use: () => T): T | undefined {
+  try {
+    return use();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
 /**
  * What a scaffolding run did, one entry per path it touched. `kept` is not a
  * failure — it is the never-overwrite rule working, and worth reporting so a

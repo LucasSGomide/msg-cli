@@ -1,5 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { delimiter, join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -43,6 +50,20 @@ function commit(): void {
 
 const startSession = () => p.msg(p.repo, 'context', '--hook', 'SessionStart');
 const isThere = (path: string) => existsSync(join(p.project, path));
+
+/** What the hook printed, which is one line of JSON. */
+async function hooked() {
+  const { code, out } = await startSession();
+  expect({ code, lines: out.length }).toEqual({ code: 0, lines: 1 });
+  return JSON.parse(out[0]!);
+}
+
+/** What the hook hands on when it has nothing to say to the person. */
+const silent = (additionalContext: string) => ({
+  hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext },
+});
+
+const plainContext = async () => (await p.msg(p.repo, 'context')).out.join('\n');
 
 /** Two prompts and an exploration, parked in the commit that adds them. */
 function addParked(): void {
@@ -88,6 +109,81 @@ describe('the start of a session', () => {
     vi.stubEnv('PATH', p.repo);
 
     expect(() => deleteParked({ home: p.home, name: 'shop', folder: p.project })).not.toThrow();
+  });
+});
+
+describe('what the session says', () => {
+  it('names the commit, the home and each document, to the person and in the context', async () => {
+    addParked();
+    on('2027-02-01');
+    const context = await plainContext();
+
+    const { systemMessage, hookSpecificOutput } = await hooked();
+
+    const commit = p.git(p.home, 'log', '-1', '--format=%h');
+    expect(systemMessage.split('\n')).toEqual([
+      expect.stringContaining(`${commit} of the home ${p.home}`),
+      'prompt 01 — Clean up',
+      'prompt 02 — Tidy up',
+      'exploration 01 — A spike',
+      expect.stringMatching(new RegExp(`git -C ${p.home} revert ${commit}$`)),
+    ]);
+    expect(hookSpecificOutput.additionalContext).toBe(
+      `${context}\n\n## Deleted at the start of this session\n\n${systemMessage}`,
+    );
+  });
+
+  it('gives a command that brings every document back', async () => {
+    addParked();
+    on('2027-02-01');
+    const { systemMessage } = await hooked();
+
+    execFileSync('sh', ['-c', systemMessage.slice(systemMessage.indexOf('git -C '))]);
+
+    expect([OLD, OTHER, SPIKE].filter(isThere)).toEqual([OLD, OTHER, SPIKE]);
+  });
+
+  it('names the commit alone when git prints the signature of each commit it shows', async () => {
+    addParked();
+    // Stands in for gpg: it signs anything, and says something when it is asked to check. It reads
+    // what git hands it first: git fails to sign when it cannot write all of that.
+    const gpg = join(p.root, 'gpg');
+    const signs = 'echo "[GNUPG:] SIG_CREATED " >&2; echo "-----BEGIN PGP SIGNATURE-----"';
+    const script = `#!/bin/sh\ncat >/dev/null\ncase "$*" in *--verify*) echo checked >&2;; *) ${signs};; esac\n`;
+    writeFileSync(gpg, script, { mode: 0o755 });
+    p.git(p.home, 'config', 'gpg.program', gpg);
+    p.git(p.home, 'config', 'commit.gpgSign', 'true');
+    p.git(p.home, 'config', 'log.showSignature', 'true');
+    on('2027-02-01');
+
+    const { systemMessage } = await hooked();
+
+    const commit = p.git(p.home, 'rev-parse', '--short', 'HEAD');
+    expect(systemMessage.split('\n').at(-1)).toMatch(new RegExp(` revert ${commit}$`));
+  });
+
+  it('is nothing when nothing is due, also in a home that names no committer', async () => {
+    addParked();
+    p.edit('../home.yml', /^ {2}name: .*\n/m, '');
+    const context = await plainContext();
+
+    expect(await hooked()).toEqual(silent(context));
+  });
+
+  it('can be followed by the command of README.md, which brings back one document', async () => {
+    const readme = readFileSync(join(__dirname, '../../README.md'), 'utf8');
+    const [command = ''] = /git -C <home> [^`]*<path>/.exec(readme) ?? [];
+    addParked();
+    on('2027-02-01');
+    await startSession();
+
+    const filled = command
+      .replace('<home>', p.home)
+      .replace('<commit>', p.git(p.home, 'log', '-1', '--format=%h'))
+      .replace('<path>', `shop/${OLD}`);
+    execFileSync('sh', ['-c', filled]);
+
+    expect([OLD, OTHER, SPIKE].filter(isThere)).toEqual([OLD]);
   });
 });
 
@@ -267,43 +363,82 @@ describe('the commit', () => {
       'the system does not let msg delete one of them',
       () => chmodSync(join(p.project, 'docs/explorations'), 0o555),
     ],
-  ])('is not made when %s, and each document is as it was', async (_, arrange) => {
+  ])('is not made when %s, the session says so, and all is as it was', async (_, arrange) => {
     addParked();
     arrange();
     on('2027-02-01');
     const before = p.snapshot();
     const status = p.git(p.home, 'status', '--porcelain');
-    const context = await p.msg(p.repo, 'context');
+    const context = await plainContext();
 
-    const { code, out } = await startSession();
+    const { systemMessage, ...output } = await hooked();
 
     chmodSync(join(p.project, 'docs/explorations'), 0o755);
     expect(p.snapshot()).toEqual(before);
     expect(p.git(p.home, 'status', '--porcelain')).toBe(status);
-    expect(code).toBe(0);
-    expect(JSON.parse(out.join('\n'))).toEqual({
-      hookSpecificOutput: {
-        hookEventName: 'SessionStart',
-        additionalContext: context.out.join('\n'),
-      },
-    });
+    expect(systemMessage).toMatch(
+      /^msg could not delete what stayed parked too long: (?!error).+$/,
+    );
+    expect(output).toEqual(silent(`${context}\n\n${systemMessage}`));
   });
 
-  it('is not made twice when another session deletes the same a moment before', async () => {
+  it.each([
+    [
+      'has removed the same and commits it next',
+      `[ "$2" = -v ] && { "$real" "$@"; exec rm shop/${OLD} shop/${OTHER} shop/${SPIKE}; }`,
+    ],
+    [
+      'commits the same as this one is about to',
+      '[ "$1" = commit ] && "$real" commit --quiet --message theirs',
+    ],
+  ])('is not made when another session %s, and nothing is said', async (_, theirs) => {
     addParked();
-    const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
-    const bin = join(p.root, 'bin');
-    mkdirSync(bin);
-    // The other session commits at the moment this one is about to.
-    const theirs = `[ "$1" = commit ] && '${real}' commit --quiet --message theirs`;
-    writeFileSync(join(bin, 'git'), `#!/bin/sh\n${theirs}\nexec '${real}' "$@"\n`, { mode: 0o755 });
-    vi.stubEnv('PATH', `${bin}${delimiter}${process.env.PATH}`);
+    meanwhile(theirs);
+
+    on('2027-02-01');
+    const output = await hooked();
+
+    expect(output).toEqual(silent(await plainContext()));
+    expect(p.commits().filter((line) => line.includes('docs: delete'))).toEqual([]);
+    expect([OLD, OTHER, SPIKE].filter(isThere)).toEqual([]);
+    expect(p.git(p.home, 'diff', '--cached', '--name-only')).toBe('');
+  });
+
+  it('holds what this session deleted when another one deletes the rest, as the message does', async () => {
+    addParked();
+    meanwhile(`[ "$2" = -v ] && { "$real" "$@"; exec rm shop/${OTHER} shop/${SPIKE}; }`);
+
+    on('2027-02-01');
+    const { systemMessage } = await hooked();
+
+    expect(systemMessage.split('\n').slice(1, -1)).toEqual(['prompt 01 — Clean up']);
+    expect(p.git(p.home, 'show', '--name-status', '--format=%b', 'HEAD').split('\n')).toEqual([
+      'prompt 01 — Clean up, parked since 2027-01-01',
+      '',
+      '',
+      `D\tshop/${OLD}`,
+    ]);
+    expect([OLD, OTHER, SPIKE].filter(isThere)).toEqual([]);
+  });
+
+  it('is made when a document goes away while the folder is read', async () => {
+    addParked();
+    // Its name is in the folder, and there is nothing to read.
+    symlinkSync('gone', join(p.project, 'docs/prompts/03-gone.md'));
 
     on('2027-02-01');
     await startSession();
 
-    expect(p.commits()[0]).toMatch(/\|theirs$/);
     expect([OLD, OTHER, SPIKE].filter(isThere)).toEqual([]);
-    expect(p.git(p.home, 'status', '--porcelain')).toBe('');
   });
+
+  /** Has another session do something when msg runs git: `$1` and on are its arguments, `$real` is git. */
+  function meanwhile(theirs: string): void {
+    const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+    const bin = join(p.root, 'bin');
+    mkdirSync(bin);
+    const script = `#!/bin/sh\nreal='${real}'\n${theirs}\nexec "$real" "$@"\n`;
+    writeFileSync(join(bin, 'git'), script, { mode: 0o755 });
+    vi.stubEnv('PATH', `${bin}${delimiter}${process.env.PATH}`);
+  }
 });

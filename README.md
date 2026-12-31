@@ -555,6 +555,11 @@ silent.
   the planning rules. An agent is told only the project and its folders. When a session
   starts, msg also deletes the prompts and explorations of the project that have been
   parked for more than 30 days. That is one commit of the home, which msg does not push.
+  The session names what was deleted, and you see the same message. To bring all of it
+  back, run the command the message ends with, `git -C <home> revert <commit>`. To bring
+  back one document, run `git -C <home> checkout <commit>~1 -- <path>`, where `<path>`
+  is its file from the root of the home, such as `shop/docs/prompts/08-gift-cards.md`,
+  and commit it.
 - **When Claude edits code**, msg looks at the branch first. It refuses the edit while
   your repository is on the branch your work lands on. Code is every file in a folder
   named `src`, `lib`, `app`, `test` or `tests`, and files such as `package.json`. Every

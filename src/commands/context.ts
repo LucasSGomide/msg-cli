@@ -10,6 +10,7 @@ import { MANIFEST, readTarget } from '../core/manifest';
 import { deleteParked } from '../core/parked';
 import { unreadableDocs } from '../core/planning';
 import { mainRepository, readLocal, withProject, type Project } from '../core/projects';
+import { quoted } from '../core/run';
 import { PROMPTS } from '../core/run-state';
 import { readProjectTemplate } from '../core/templates';
 import {
@@ -84,10 +85,11 @@ export function hookContext(root: string, event: string): ContextResult {
     throw new UsageError(`--hook takes SessionStart or SubagentStart, not \`${event}\``);
   }
 
+  let cleanup: Cleanup | undefined;
   let text: string;
   try {
     const { out, err, kind } = withProject(root, (project) => {
-      if (event === 'SessionStart') cleanUp(project);
+      if (event === 'SessionStart') cleanup = cleanUp(project);
       return contextOf(project, root, { short: event === 'SubagentStart' });
     });
     if (kind === 'unknown-folder') return { code: 0, out: [], err: [] };
@@ -96,16 +98,37 @@ export function hookContext(root: string, event: string): ContextResult {
     text = `error: ${error instanceof Error ? error.message : String(error)}`;
   }
 
-  const hookSpecificOutput = { hookEventName: event, additionalContext: text };
-  return { code: 0, out: [JSON.stringify({ hookSpecificOutput })], err: [] };
+  const additionalContext = cleanup === undefined ? text : `${text}\n\n${cleanup.section}`;
+  const hookSpecificOutput = { hookEventName: event, additionalContext };
+  const output = { systemMessage: cleanup?.message, hookSpecificOutput };
+  return { code: 0, out: [JSON.stringify(output)], err: [] };
 }
 
-/** The cleanup at the start of a session, which starts as usual when that fails. */
-function cleanUp(project: Project): void {
+/** What the cleanup has to say: to the person, and in the context of the session. */
+interface Cleanup {
+  readonly message: string;
+  readonly section: string;
+}
+
+/**
+ * The cleanup at the start of a session, which starts as usual when that fails.
+ * Undefined when there is nothing to say.
+ */
+function cleanUp(project: Project): Cleanup | undefined {
   try {
-    deleteParked(project);
-  } catch {
-    // Every document is there as it was.
+    const deleted = deleteParked(project);
+    if (deleted === undefined) return undefined;
+    const home = resolve(project.home);
+    const message = [
+      `msg deleted what stayed parked too long, in commit ${deleted.commit} of the home ${home}`,
+      ...deleted.docs.map(({ kind, number, title }) => `${kind} ${number} — ${title}`),
+      `To bring all of it back: git -C ${quoted(home)} revert ${deleted.commit}`,
+    ].join('\n');
+    return { message, section: `## Deleted at the start of this session\n\n${message}` };
+  } catch (error) {
+    const why = unreadableDocs(error) ?? (error instanceof Error ? error.message : String(error));
+    const line = `msg could not delete what stayed parked too long: ${why.replace(/\s*\n\s*/g, ' ')}`;
+    return { message: line, section: line };
   }
 }
 

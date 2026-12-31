@@ -1,11 +1,12 @@
 // The cleanup of the prompts and explorations that stayed parked too long. The git
 // history of the home is the only record of the day a document was parked.
 
-import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { relative, sep } from 'node:path';
 
 import { loadConfig } from '../../templates/scripts/roadmap-sync.mjs';
 import { dayOf, now } from './clock';
+import { unlessGone } from './fs';
 import { git, mustGit } from './git';
 import { commitInHome } from './home-commit';
 import { readCommittingHome } from './homes';
@@ -26,36 +27,75 @@ interface Due extends RunDoc {
   readonly since: string;
 }
 
+export interface Deleted {
+  /** The commit of the home that holds the deletion. */
+  readonly commit: string;
+  readonly docs: readonly (RunDoc & { readonly kind: RunKind })[];
+}
+
+interface Taken extends Due {
+  readonly bytes: Buffer;
+  readonly mode: number;
+}
+
 /**
  * Deletes the prompts and explorations of a project that stayed parked too long, in
- * one commit of the home. When it throws, each of them is there as it was.
+ * one commit of the home. When it throws, each of them is there as it was. Undefined
+ * when this call made no commit.
  */
-export function deleteParked(project: Project): void {
+export function deleteParked(project: Project): Deleted | undefined {
   const { home } = project;
   const due = dueDocs(project);
-  if (due.length === 0) return;
+  if (due.length === 0) return undefined;
 
   const identity = readCommittingHome(home);
-  const before = due.map(({ path, inHome }) => {
-    return { path, inHome, bytes: readFileSync(path), mode: statSync(path).mode };
-  });
-  const lines = due.map(
-    ({ kind, number, title, since }) => `${kind} ${number} — ${title}, parked since ${since}`,
-  );
-  const message = ['docs: delete what stayed parked too long', '', ...lines].join('\n');
-  const paths = due.map(({ path }) => path);
+  const taken: Taken[] = [];
   try {
-    for (const path of paths) rmSync(path, { force: true });
-    commitInHome(home, paths, message, identity);
-  } catch (error) {
-    for (const { path, inHome, bytes, mode } of before) {
-      // Another session may have committed the same deletion a moment before.
-      const { code, stdout } = git(home, ['ls-tree', 'HEAD', '--', inHome]);
-      const committed = code === 0 && stdout === '';
-      if (!committed && !existsSync(path)) writeFileSync(path, bytes, { mode });
+    for (const doc of due) {
+      const file = take(doc.path);
+      // Another session deletes the same documents: it goes on with the rest, and says so.
+      if (file === undefined) break;
+      taken.push({ ...doc, ...file });
     }
+    const lines = taken.map(
+      ({ kind, number, title, since }) => `${kind} ${number} — ${title}, parked since ${since}`,
+    );
+    const message = ['docs: delete what stayed parked too long', '', ...lines].join('\n');
+    const paths = taken.map(({ path }) => path);
+    if (!commitInHome(home, paths, message, identity)) return undefined;
+  } catch (error) {
+    // Another session may have committed the same deletion a moment before.
+    const left = taken.filter(({ inHome }) => {
+      const { code, stdout } = git(home, ['ls-tree', 'HEAD', '--', inHome]);
+      return code !== 0 || stdout !== '';
+    });
+    for (const { path, bytes, mode } of left) {
+      if (!existsSync(path)) writeFileSync(path, bytes, { mode });
+    }
+    if (taken.length > 0 && left.length === 0) return undefined;
     throw error;
   }
+  // The last commit of these paths, also when another one was made since.
+  const inHome = taken.map((doc) => doc.inHome);
+  const commit = mustGit(home, [
+    'log',
+    '-1',
+    '--no-show-signature',
+    '--format=%h',
+    'HEAD',
+    '--',
+    ...inHome,
+  ]);
+  return { commit, docs: taken };
+}
+
+/** Deletes a file and returns what it was. Of two sessions, only one gets it. */
+function take(path: string): { bytes: Buffer; mode: number } | undefined {
+  return unlessGone(() => {
+    const file = { bytes: readFileSync(path), mode: statSync(path).mode };
+    unlinkSync(path);
+    return file;
+  });
 }
 
 /** What the cleanup deletes. Git is asked nothing when no document may go. */

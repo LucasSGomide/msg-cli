@@ -11,6 +11,7 @@ import {
   RUN_STATES,
   splitLines,
 } from '../../templates/scripts/roadmap-sync.mjs';
+import { unlessGone } from './fs';
 import { Refusal } from './git';
 import { pad, type Config } from './item';
 
@@ -93,7 +94,7 @@ export function listRunDocs(cfg: Config, kind: RunKind): RunDoc[] {
     .filter((name) => /^\d.*\.md$/.test(name))
     .sort()
     .map((name) => join(folder, name))
-    .map((path) => readRunDoc(path, cfg.rel(path), readText(path)))
+    .flatMap((path) => unlessGone(() => readRunDoc(path, cfg.rel(path), readText(path))) ?? [])
     .sort((a, b) => Number(a.number) - Number(b.number));
 }
 
