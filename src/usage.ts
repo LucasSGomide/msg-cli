@@ -139,9 +139,10 @@ Usage
                                 move prompt NN to a state and commit it in the home:
                                 in-progress when its run starts, done when it ended,
                                 parked to set it aside, and not-started to take it up
-                                again; done adds the day to its Executed line, and it
-                                can go back to in-progress, to run once more; it
-                                refuses every other move
+                                again; one that stays parked is deleted after 30 days,
+                                when a session starts; done adds the day to its
+                                Executed line, and it can go back to in-progress, to
+                                run once more; it refuses every other move
   msg exploration [--json] [--root <dir>]
   msg exploration <NN> <state> [--note "<text>"] [--root <dir>]
                                 the same for the explorations, whose next step is

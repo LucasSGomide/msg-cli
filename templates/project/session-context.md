@@ -31,7 +31,9 @@ with the skill `/msg:run-prompt <NN>`. `/msg:run-exploration` takes a number or 
 question: it runs the exploration that has the number, and starts a new one with the
 question. Use both also when you are asked in plain words, such as "execute prompt
 50": the skill moves the state. An exploration changes no code: what it finds feeds
-an idea.
+an idea. When a session starts, msg deletes each one that has been `parked` for more
+than 30 days, in a commit of the home. It keeps the highest number of each kind, and
+what has changes that are not committed.
 
 **Numbers are permanent.** The number of an item or a task is its id. It never
 changes, and it is never used again.

@@ -367,6 +367,10 @@ An exploration, which is research that changes no code, has the same four states
   already. It goes on with a run that stopped part way, and asks before it runs an
   exploration that is parked or done.
 
+A prompt or an exploration that has been parked for more than 30 days is deleted when a
+session starts in its project. msg keeps one while it has the highest number of its kind,
+so that no number is given out twice, and one with changes you did not commit in the home.
+
 ## 10. Move to this version
 
 ### You have a home
@@ -385,6 +389,11 @@ state by hand, once:
   `**Rating:**` line.
 - **An exploration** gets `· **Status:** done` at the end of the line that holds its
   verdict, or `not-started` when nobody did the research yet.
+
+msg now deletes a prompt or an exploration that has been
+[parked for more than 30 days](#9-review-and-commit). What is parked already counts from
+the day the home recorded it, so it may go when the next session starts. To keep one, move
+it to `not-started` before that: `msg prompt 07 not-started`.
 
 ### Your project has table files
 
@@ -543,7 +552,9 @@ The plugin works in every session. In a repository msg does not know, it stays
 silent.
 
 - **At the start**, a session is told the project, its folders, its open items and
-  the planning rules. An agent is told only the project and its folders.
+  the planning rules. An agent is told only the project and its folders. When a session
+  starts, msg also deletes the prompts and explorations of the project that have been
+  parked for more than 30 days. That is one commit of the home, which msg does not push.
 - **When Claude edits code**, msg looks at the branch first. It refuses the edit while
   your repository is on the branch your work lands on. Code is every file in a folder
   named `src`, `lib`, `app`, `test` or `tests`, and files such as `package.json`. Every

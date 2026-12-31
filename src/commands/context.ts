@@ -7,6 +7,7 @@ import type { Refusal } from '../core/git';
 import { findCurrentHome, readHome } from '../core/homes';
 import { IMPROVE_SKILL, openRun, runProgress } from '../core/improve';
 import { MANIFEST, readTarget } from '../core/manifest';
+import { deleteParked } from '../core/parked';
 import { unreadableDocs } from '../core/planning';
 import { mainRepository, readLocal, withProject, type Project } from '../core/projects';
 import { PROMPTS } from '../core/run-state';
@@ -32,7 +33,11 @@ export interface ContextResult {
 }
 
 export function context(root: string, options: ContextOptions): ContextResult {
-  return withProject(root, (project) => ({
+  return withProject(root, (project) => contextOf(project, root, options));
+}
+
+function contextOf(project: Project, root: string, options: ContextOptions): ContextResult {
+  return {
     code: 0,
     out: [
       `# msg project: ${project.name}`,
@@ -61,7 +66,7 @@ export function context(root: string, options: ContextOptions): ContextResult {
       '- `msg hotfix new "<title>"`: open a repair of what has shipped',
       '- `msg ship <NN>`: record that an item has shipped, once its branch reached the target branch',
       '- `msg prompt`: list the prompts that are still to run',
-      '- `msg prompt <NN> <state>`: move a prompt to in-progress, done, parked or not-started',
+      '- `msg prompt <NN> <state>`: move a prompt to in-progress, done, parked or not-started; a parked one is deleted after 30 days',
       '- `msg exploration`: the same two, for the explorations',
       '- `msg exploration new "<title>"`: make a new exploration',
       '- `msg check`: check the whole project, writing nothing',
@@ -70,7 +75,7 @@ export function context(root: string, options: ContextOptions): ContextResult {
       ...(options.short ? [] : ['', readProjectTemplate('session-context.md').trimEnd()]),
     ],
     err: [],
-  }));
+  };
 }
 
 /** What a Claude Code hook hands to a session, which must never fail because of msg. */
@@ -81,7 +86,10 @@ export function hookContext(root: string, event: string): ContextResult {
 
   let text: string;
   try {
-    const { out, err, kind } = context(root, { short: event === 'SubagentStart' });
+    const { out, err, kind } = withProject(root, (project) => {
+      if (event === 'SessionStart') cleanUp(project);
+      return contextOf(project, root, { short: event === 'SubagentStart' });
+    });
     if (kind === 'unknown-folder') return { code: 0, out: [], err: [] };
     text = [...out, ...err].join('\n');
   } catch (error) {
@@ -90,6 +98,15 @@ export function hookContext(root: string, event: string): ContextResult {
 
   const hookSpecificOutput = { hookEventName: event, additionalContext: text };
   return { code: 0, out: [JSON.stringify({ hookSpecificOutput })], err: [] };
+}
+
+/** The cleanup at the start of a session, which starts as usual when that fails. */
+function cleanUp(project: Project): void {
+  try {
+    deleteParked(project);
+  } catch {
+    // Every document is there as it was.
+  }
 }
 
 function codeRepository({ home, name }: Project, start: string): string {
