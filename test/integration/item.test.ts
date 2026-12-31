@@ -152,11 +152,17 @@ describe('msg item new', () => {
     expect(existsSync(join(p.project, DOC))).toBe(true);
   });
 
+  it('takes a title that holds a |', async () => {
+    expect(await p.msg(p.repo, 'item', 'new', 'Share | a list')).toMatchObject({
+      code: 0,
+      err: '',
+    });
+  });
+
   it.each([
     ['no title', ['item', 'new']],
     ['a title with no letter and no digit', ['item', 'new', '— ! —']],
     ['a title of two lines', ['item', 'new', 'Share\na list']],
-    ['a title that would add a cell to the tables', ['item', 'new', 'Share | a list']],
     ['two titles', ['item', 'new', 'Share', 'a list']],
     ['an unknown kind', ['item', 'new', TITLE, '--kind', 'epic']],
     ['a hotfix, which is never planned', ['item', 'new', TITLE, '--kind', 'hotfix']],

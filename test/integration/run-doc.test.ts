@@ -319,10 +319,13 @@ describe('msg exploration new', () => {
     expect((await p.msg(p.repo, 'check')).code).toBe(0);
   });
 
+  it('takes a title that holds a |', async () => {
+    expect(await p.msg(p.repo, 'exploration', 'new', 'a | b')).toMatchObject({ code: 0, err: '' });
+  });
+
   it.each([
     ['of two lines', 'a\nb'],
     ['with no letter or digit', '?!'],
-    ['with a |', 'a | b'],
   ])('refuses a title %s, and makes nothing', async (_, title) => {
     const before = p.snapshot();
 

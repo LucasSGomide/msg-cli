@@ -210,6 +210,54 @@ describe('a whole item, from msg item new to the review', () => {
     expect(existsSync(join(p.project, table))).toBe(false);
   });
 
+  it('leaves an old table file that a person changed out of the commit, in each folder', async () => {
+    const tables = ['docs/roadmap/README.md', 'docs/tasks/README.md', `${TASKS}/README.md`];
+    await reach('tasks');
+    for (const table of tables) p.write(table, 'Old.\n');
+    p.git(p.home, 'add', '.');
+    p.git(p.home, 'commit', '--quiet', '--message', 'the old tables');
+    for (const table of tables) p.write(table, 'Changed by hand.\n');
+
+    expect((await STEP.review!()).code).toBe(0);
+
+    expect(tables.map((table) => p.read(table))).toEqual(tables.map(() => 'Changed by hand.\n'));
+    expect(
+      changes()
+        .split('\n')
+        .map((line) => line.trim()),
+    ).toEqual([...tables].sort().map((table) => `M shop/${table}`));
+  });
+
+  it('leaves an old table file that git does not know yet out of the commit', async () => {
+    await reach('tasks');
+    p.write(`${TASKS}/README.md`, 'Old.\n');
+
+    expect((await STEP.review!()).code).toBe(0);
+
+    expect(changes().split('\n')).toContain(`?? shop/${TASKS}/README.md`);
+  });
+
+  it('commits a new task file, a changed one and the removal of a deleted one', async () => {
+    await reach('item');
+    const second = `${TASKS}/02-show-the-link.md`;
+    const third = `${TASKS}/03-end-the-link.md`;
+    for (const title of ['Store the link', 'Show the link']) {
+      await p.msg(p.repo, 'task', 'new', '01', title);
+    }
+    fill(TASK, TASK_BODY);
+    fill(second, TASK_BODY);
+    p.git(p.home, 'add', '.');
+    p.git(p.home, 'commit', '--quiet', '--message', 'two tasks');
+
+    await p.msg(p.repo, 'task', 'new', '01', 'End the link');
+    fill(third, TASK_BODY);
+    p.edit(TASK, 'needs a token', 'needs a long token');
+    rmSync(join(p.project, second));
+
+    expect((await done('tasks')).code).toBe(0);
+    expect(changes()).toBe('');
+  });
+
   it('ends the planning with the review: the status is no longer planning', async () => {
     await reach('tasks');
     expect(readItem(join(p.project, DOC)).status).toBe('planning');

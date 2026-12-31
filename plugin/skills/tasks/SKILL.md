@@ -116,5 +116,3 @@ an agent that saw none of your reasoning review them. These are the steps
 9. **End** with two or three lines: what was recorded, and the step msg printed
    as due. Repeat each `left` line. Say so when this session has no skill for
    the step that is due.
-
-Leave the `README.md` of the task folder alone: msg fills its table.

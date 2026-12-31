@@ -2,7 +2,7 @@
 // holds, and the numbers and names msg hands out for new ones.
 
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 // The engine's readers, not second ones: the CLI and the engine must never
 // disagree about what a header or a checkbox says.
@@ -27,6 +27,19 @@ export type Config = ReturnType<typeof loadConfig>;
 
 export const ITEM_DOC = 'README.md';
 export const DESIGN_FILE = 'design.html';
+
+/**
+ * Whether a file is a table that an older msg wrote: the `README.md` right in a
+ * planning folder or in one task folder. msg leaves it as it is.
+ */
+export function isTableFile(cfg: Config, path: string): boolean {
+  if (basename(path) !== ITEM_DOC) return false;
+  const folder = dirname(path);
+  return (
+    [cfg.roadmap, cfg.tasks, cfg.explorations, cfg.ditched].includes(folder) ||
+    (dirname(folder) === cfg.tasks && /^\d+-/.test(basename(folder)))
+  );
+}
 
 /** What a task is. A task whose header names none is `code`. */
 export const TASK_KINDS = ['code', 'docs', 'fix'] as const;
@@ -370,7 +383,7 @@ export function findItem(cfg: Config, number: string): ItemRef {
   const item = listItems(cfg).find((ref) => ref.number === wanted);
   if (item === undefined) {
     throw new Refusal(
-      `error: there is no item ${wanted} in ${cfg.rel(cfg.roadmap)}/ — its README.md lists every item`,
+      `error: there is no item ${wanted} in ${cfg.rel(cfg.roadmap)}/ — msg status lists the open items`,
     );
   }
   return item;
@@ -501,12 +514,11 @@ export function newExplorationDoc(number: string, title: string, question?: stri
 
 /**
  * Adds a task to an item: a file with the next number, its title, its header and
- * three empty sections. The first one also makes the task folder and its table.
- * Returns the path of the file. `itemTitle` is what the folder's README carries.
+ * three empty sections. The first one also makes the task folder. Returns the
+ * path of the file.
  */
 export function addTask(
   ref: ItemRef,
-  itemTitle: string,
   task: {
     readonly title: string;
     readonly tier: string;
@@ -515,8 +527,6 @@ export function addTask(
   },
 ): string {
   mkdirSync(ref.tasks, { recursive: true });
-  const readme = join(ref.tasks, ITEM_DOC);
-  if (!existsSync(readme)) writeFileSync(readme, newTaskFolderDoc(ref, itemTitle));
 
   const built = Object.keys(readState(ref.folder)?.build?.tasks ?? {});
   const number = nextTaskNumber(ref.tasks, built);
@@ -530,15 +540,6 @@ export function addTask(
   });
   writeFileSync(path, text);
   return path;
-}
-
-/** The `README.md` of an item's task folder: the item it belongs to, and the table the engine fills. */
-function newTaskFolderDoc(item: ItemRef, title: string): string {
-  return render(readProjectTemplate('tasks-folder-README.md'), NO_FLAGS, {
-    number: item.number,
-    title,
-    item: relative(item.tasks, item.doc).split('\\').join('/'),
-  });
 }
 
 /** The numbers the task files of a folder carry in their names. */

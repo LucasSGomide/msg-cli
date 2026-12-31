@@ -1,16 +1,17 @@
 // What `msg item new`, `msg task new`, `msg next` and `msg done` share: each works
 // on the planning docs of the project it is run in.
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, sep } from 'node:path';
 
 import { DocError, loadConfig, run, staleItems } from '../../templates/scripts/roadmap-sync.mjs';
 import { UsageError } from './errors';
 import { Refusal } from './git';
 import { commitInHome } from './home-commit';
 import type { Committer } from './homes';
-import { ITEM_DOC, pad, slugOf, type Config, type ItemRef } from './item';
+import { isTableFile, pad, slugOf, type Config, type ItemRef } from './item';
 import { withProject, type Project } from './projects';
+import { changesOf } from './tree';
 
 /** What a command hands back to the command line. A refusal is code 1 with one `error:` line. */
 export interface Outcome {
@@ -67,10 +68,10 @@ export function checkReadable(cfg: Config): void {
 }
 
 /**
- * Writes the statuses again and commits an item in its home: its folder, its task
- * folder, the table files, and the document of every other item whose status
- * changed. A step that changes another file names it in `also`. Nothing else that
- * is changed in the home goes in.
+ * Writes the statuses again and commits an item in its home: its folder, every
+ * file of its task folder but a table file, and the document of every other item
+ * whose status changed. A step that changes another file names it in `also`.
+ * Nothing else that is changed in the home goes in.
  *
  * When the engine cannot read the docs or git refuses the commit, what the
  * engine wrote is put back as it was and the refusal goes on: the caller takes
@@ -87,11 +88,12 @@ export function syncAndCommit(
   const before = staleItems(cfg).items.map(({ path }) => [path, readFileSync(path)] as const);
   try {
     run(cfg);
-    const tables = [cfg.roadmap, cfg.tasks, cfg.explorations, cfg.ditched]
-      .map((folder) => join(folder, ITEM_DOC))
-      .filter((table) => existsSync(table));
+    // File by file: the folder as a whole would take an old table file with it.
+    const tasks = changesOf(project.home)
+      .map(({ path }) => join(project.home, path))
+      .filter((path) => path.startsWith(item.tasks + sep) && !isTableFile(cfg, path));
     const wrote = before.map(([path]) => path);
-    const paths = [item.folder, item.tasks, ...tables, ...wrote, ...also];
+    const paths = [item.folder, ...tasks, ...wrote, ...also];
     commitInHome(project.home, paths, message, identity);
   } catch (error) {
     for (const [path, bytes] of before) writeFileSync(path, bytes);
@@ -133,9 +135,6 @@ export function titleOf(what: string, value: string): string {
   // The folder is named after the title, in the letters a to z and the digits.
   if (slugOf(title) === '') {
     throw new UsageError(`the title of ${what} needs a letter from a to z or a digit`);
-  }
-  if (title.includes('|')) {
-    throw new UsageError(`the title of ${what} cannot hold |: it would add a cell to the tables`);
   }
   return title;
 }

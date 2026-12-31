@@ -64,8 +64,8 @@ export function task(root: string, args: readonly string[], flags: TaskFlags): O
         `error: there is no task ${missing} in ${cfg.rel(ref.tasks)}/ — --depends-on takes the numbers of tasks of the same item`,
       );
     }
-    // Read before anything is written: the folder's README carries the item's title.
-    const doc = readItemOf(cfg, ref);
-    return { code: 0, out: [addTask(ref, doc.title, { title, tier, kind, deps })], err: [] };
+    // Read before anything is written: a document that cannot be read gets no task.
+    readItemOf(cfg, ref);
+    return { code: 0, out: [addTask(ref, { title, tier, kind, deps })], err: [] };
   });
 }

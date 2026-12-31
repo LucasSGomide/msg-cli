@@ -68,7 +68,7 @@ describe('the published tarball', () => {
   });
 
   it('ships the templates of the items and tasks msg writes', () => {
-    for (const name of ['item.md', 'hotfix.md', 'task.md', 'tasks-folder-README.md']) {
+    for (const name of ['item.md', 'hotfix.md', 'task.md']) {
       expect(entries).toContain(`templates/project/${name}`);
     }
     expect(entries).toContain('templates/items/first-item.md');

@@ -90,7 +90,7 @@ function open(project: Project, cfg: Config, title: string): Outcome {
   try {
     writeFileSync(ref.doc, newHotfixDoc(ref.number, title));
     writeState(ref.folder, newState(ref.number, 'hotfix', now()));
-    const task = addTask(ref, title, { title, tier: DEFAULT_TIER, kind: 'fix' });
+    const task = addTask(ref, { title, tier: DEFAULT_TIER, kind: 'fix' });
     syncAndCommit(project, cfg, ref, `docs: open hotfix ${ref.number}, ${title}`, identity);
     const then = `fill them in, then: msg hotfix ready ${ref.number}`;
     return { code: 0, out: [ref.doc, task, then], err: [] };

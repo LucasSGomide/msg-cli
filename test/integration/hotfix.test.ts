@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -94,6 +95,7 @@ describe('msg hotfix new', () => {
       'Decisions',
     ]);
     expect(p.read(FILE)).toContain('**Kind:** fix');
+    expect(readdirSync(join(p.project, `docs/tasks/${SLUG}`))).toEqual([`${SLUG}.md`]);
     expect(state()).toMatchObject({ kind: 'hotfix', steps: {} });
     expect(p.commits()[0]).toBe(`${ADA}|docs: open hotfix 01, ${TITLE}`);
     expect(p.git(p.home, 'status', '--porcelain')).toBe('');

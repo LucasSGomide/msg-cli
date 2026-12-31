@@ -17,7 +17,7 @@ import {
   runProgress,
   type ImproveRun,
 } from '../core/improve';
-import type { Config } from '../core/item';
+import { isTableFile, type Config } from '../core/item';
 import { MANIFEST } from '../core/manifest';
 import { inProject, type Outcome } from '../core/planning';
 import type { Project } from '../core/projects';
@@ -118,9 +118,12 @@ function done(project: Project, cfg: Config): Outcome {
     out: [
       `closed the improve run: ${count} finding${count === 1 ? '' : 's'}, ${ticked} ticked and ${count - ticked} left`,
       ...parts.own.map((path) => `  commit   ${cfg.rel(path)}`),
-      ...parts.others.map(
-        (path) => `  skipped  ${cfg.rel(path)}: it changed, and no ticked finding names it`,
-      ),
+      ...parts.others.map((path) => {
+        const why = isTableFile(cfg, path)
+          ? 'it is a table file, which msg commits no more'
+          : 'it changed, and no ticked finding names it';
+        return `  skipped  ${cfg.rel(path)}: ${why}`;
+      }),
     ],
     err: [],
   };
@@ -129,8 +132,8 @@ function done(project: Project, cfg: Config): Outcome {
 /**
  * What changed in the home since its last commit, in two parts. A run's own files
  * are its file, the manifest, each rule doc the manifest names or named before the
- * run, and each file a ticked finding names. Any other change in the project may be
- * another session's, half written: it stays as it is.
+ * run, and each file a ticked finding names, a table file never. Any other change
+ * in the project may be another session's, half written: it stays as it is.
  */
 function partChanges(
   { home, folder }: Project,
@@ -147,8 +150,9 @@ function partChanges(
 
   const changed = [...new Set(changesOf(home).map(({ path }) => join(home, path)))];
   const isOwn = (path: string) =>
-    fixed.has(path) ||
-    (path.startsWith(folder + sep) && settled.some((text) => text.includes(cfg.rel(path))));
+    !isTableFile(cfg, path) &&
+    (fixed.has(path) ||
+      (path.startsWith(folder + sep) && settled.some((text) => text.includes(cfg.rel(path)))));
   return {
     own: changed.filter(isOwn),
     others: changed.filter((path) => path.startsWith(folder + sep) && !isOwn(path)),

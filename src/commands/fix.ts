@@ -107,7 +107,7 @@ function open(
     );
   }
 
-  const path = addTask(ref, doc.title, { ...task, kind: 'fix' });
+  const path = addTask(ref, { ...task, kind: 'fix' });
   return { code: 0, out: [path, `fill it in, then: msg fix ready ${ref.number}`], err: [] };
 }
 

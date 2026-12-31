@@ -21,6 +21,7 @@ import {
   project,
   ready,
   refusal,
+  repairEmpty,
   state,
   STATE,
   STORE,
@@ -103,6 +104,32 @@ describe('an item that is built', () => {
     p.git(p.repo, 'commit', '--quiet', '--no-edit');
     expect(await status()).toEqual(NOTHING);
   });
+});
+
+it('leaves changed table files out of every commit, from msg item new to msg hotfix new', async () => {
+  const tables = ['docs/roadmap/README.md', 'docs/tasks/README.md'];
+  await ready([STORE]);
+  for (const table of tables) p.write(table, 'Changed by hand.\n');
+  const since = p.git(p.home, 'rev-parse', 'HEAD');
+
+  must(await p.msg(p.repo, 'item', 'new', 'Send a summary'));
+  await accept(implement, 2);
+  p.git(p.repo, 'checkout', '--quiet', 'main');
+  must(await p.msg(p.repo, 'fix', 'new', '01', FIX.title));
+  fill(taskFile(2, FIX), {
+    Context: 'What the fix is for.',
+    'Acceptance criteria': FIX.criteria,
+    References: '- The item, Rules and Work. A-12.',
+  });
+  must(await p.msg(p.repo, 'fix', 'ready', '01'));
+  await accept(repairEmpty, 1);
+  p.git(p.repo, 'checkout', '--quiet', 'main');
+  must(await ship('--anyway'));
+  must(await p.msg(p.repo, 'hotfix', 'new', 'Refuse a long list'));
+
+  const committed = p.git(p.home, 'log', '--format=', '--name-only', `${since}..HEAD`).split('\n');
+  expect(committed).not.toContain(`shop/${tables[0]}`);
+  expect(committed).not.toContain(`shop/${tables[1]}`);
 });
 
 describe('an item that depends on another', () => {

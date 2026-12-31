@@ -129,6 +129,19 @@ describe('msg improve done', () => {
     expect(changes()).toBe(`M  shop/${other}\n?? blog/docs/naming.md`);
   });
 
+  it('leaves out a changed table file that a ticked finding names, and says why', async () => {
+    const table = 'docs/roadmap/README.md';
+    await startWith(`- [x] stale: a dead link, at ${table}:1. Proposed: remove it.`);
+    p.write(table, `${p.read(table)}\nChanged by hand.\n`);
+
+    const { code, out } = await done();
+
+    expect(code).toBe(0);
+    expect(out).toContainEqual(expect.stringMatching(/^ {2}skipped .*README\.md: .*table file/));
+    expect(committedFiles()).toEqual([`shop/${FILE}`]);
+    expect(changes()).toBe(`M shop/${table}`);
+  });
+
   it('commits a move to the four standards docs: the manifest, the new docs, the old ones gone', async () => {
     p.edit(
       'project.yml',

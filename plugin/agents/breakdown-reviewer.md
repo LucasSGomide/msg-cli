@@ -49,9 +49,9 @@ would have chosen differently is not one of them.
 - When no task can hold a missing criterion, run
   `msg task new <NN> "<title>" --tier <light|standard|heavy> [--depends-on <MM,MM>]`
   in the code repository, and fill in the three sections of the file it prints.
-- Change task files only: not the item's document, the design, the `README.md`
-  of the task folder or the code. When the fault is in one of them, write a
-  `left` line. Never delete or renumber a task, and never tick a box.
+- Change task files only: not the item's document, the design or the code. When
+  the fault is in one of them, write a `left` line. Never delete or renumber a
+  task, and never tick a box.
 - Run no `msg next`, no `msg done` and no git command that changes anything.
   The skill that started you records the step.
 

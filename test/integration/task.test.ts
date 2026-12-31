@@ -94,30 +94,27 @@ describe('msg task new', () => {
     expect(p.commits()).toEqual(commits);
     expect(p.git(p.home, 'status', '--porcelain', '--untracked-files=all').split('\n')).toEqual([
       `?? shop/${FIRST}`,
-      `?? shop/${TASKS}/README.md`,
     ]);
   });
 
-  it('creates the README of the folder', async () => {
+  it('makes the task folder with the first task alone in it', async () => {
     record(WRITTEN);
     await add('01', 'Store the link');
 
-    const readme = p.read(`${TASKS}/README.md`);
-    expect(readme).toMatch(/^# 01 — Share a list by link\n/);
-    expect(readme).toContain(`(../../roadmap/${SLUG}/README.md)`);
+    expect(readdirSync(join(p.project, TASKS))).toEqual(['01-store-the-link.md']);
   });
 
-  it('keeps the README that is there', async () => {
+  it('takes a title that holds a |', async () => {
     record(WRITTEN);
-    p.write(`${TASKS}/README.md`, 'Written by hand.\n');
 
-    await add('01', 'Store the link');
+    expect(await add('01', 'Store | the link')).toMatchObject({ code: 0, err: '' });
+  });
 
-    expect(p.read(`${TASKS}/README.md`)).toBe('Written by hand.\n');
-    expect(readdirSync(join(p.project, TASKS)).sort()).toEqual([
-      '01-store-the-link.md',
-      'README.md',
-    ]);
+  it('names msg status, and no README.md, for an item that does not exist', async () => {
+    const { err } = await add('09', 'Store the link');
+
+    expect(err).toContain('msg status');
+    expect(err).not.toContain('README.md');
   });
 
   it.each([
