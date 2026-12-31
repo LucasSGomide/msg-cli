@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -85,9 +85,16 @@ describe('msg prompt', () => {
   });
 
   it('says so when nothing waits, also without the folder', async () => {
+    rmSync(join(p.project, 'docs/prompts'), { recursive: true });
+
+    expect(await p.msg(p.repo, 'prompt')).toEqual({
+      code: 0,
+      out: ['no prompt waits to run'],
+      err: '',
+    });
     expect(await p.msg(p.repo, 'exploration')).toEqual({
       code: 0,
-      out: ['no exploration waits to run'],
+      out: ['no exploration waits to run — start one with /msg:run-exploration <question>'],
       err: '',
     });
   });

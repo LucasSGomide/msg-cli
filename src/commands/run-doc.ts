@@ -124,6 +124,12 @@ function openExploration(root: string, args: readonly string[], question?: strin
   });
 }
 
+/** What the list prints when it holds nothing to run. */
+const NOTHING_WAITS: Record<RunKind, string> = {
+  prompt: 'no prompt waits to run',
+  exploration: 'no exploration waits to run — start one with /msg:run-exploration <question>',
+};
+
 function list(kind: RunKind, root: string): Outcome {
   return inProject(root, (_, cfg) => {
     const docs = listRunDocs(cfg, kind);
@@ -132,7 +138,7 @@ function list(kind: RunKind, root: string): Outcome {
     return {
       code: 0,
       out: [
-        ...(open.length > 0 ? open.map((doc) => line(kind, doc)) : [`no ${kind} waits to run`]),
+        ...(open.length > 0 ? open.map((doc) => line(kind, doc)) : [NOTHING_WAITS[kind]]),
         ...(parked.length > 0
           ? [`${parked.length} parked: ${parked.map(({ number }) => number).join(', ')}`]
           : []),
