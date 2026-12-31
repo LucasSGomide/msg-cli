@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -173,19 +174,62 @@ describe('msg exploration', () => {
     expect(await p.msg(p.repo, 'exploration', '--json')).toEqual(empty);
   });
 
-  it('moves the state beside the verdict, which stays in the table', async () => {
-    const path = 'docs/explorations/01-spike.md';
-    const table = '| # | Idea | Est | Depends on | Verdict |\n|---|---|---|---|---|\n';
-    p.write('docs/explorations/README.md', `# Explorations\n\n${table}`);
-    p.write(path, '# 01 — A spike\n\n**Status:** in-progress · **Verdict:** blocked\n');
+  const DOC = 'docs/explorations/01-spike.md';
+  const TABLE = 'docs/explorations/README.md';
+  const EMPTY_TABLE =
+    '# Explorations\n\n| # | Idea | Est | Depends on | Verdict |\n|---|---|---|---|---|\n';
+  const spike = '# 01 — A spike\n\n**Status:** in-progress · **Verdict:** —\n';
+
+  function commitSpike(table?: string): void {
+    p.write(DOC, spike);
+    if (table !== undefined) p.write(TABLE, table);
+    p.git(p.home, 'add', '.');
+    p.git(p.home, 'commit', '--quiet', '--message', 'a spike');
+  }
+
+  it('commits the table, with the verdict a run wrote, together with the document', async () => {
+    commitSpike(EMPTY_TABLE);
+    p.edit(DOC, '**Verdict:** —', '**Verdict:** blocked');
 
     expect(await p.msg(p.repo, 'exploration', '01', 'done')).toMatchObject({ code: 0, err: '' });
 
-    expect(p.read(path)).toBe(
+    expect(p.read(DOC)).toBe(
       '# 01 — A spike\n\n**Status:** done · **Verdict:** blocked\n**Executed:** 2026-12-27\n',
     );
-    expect((await p.msg(p.repo, 'sync')).code).toBe(0);
-    expect(p.read('docs/explorations/README.md')).toContain('| A spike |  | — | blocked |');
+    expect(p.read(TABLE)).toContain('| A spike |  | — | blocked |');
+    expect(p.commits()[0]).toBe(`${ADA}|docs: exploration 01 is done`);
+    expect(p.git(p.home, 'show', '--name-only', '--format=', 'HEAD').split('\n')).toEqual([
+      `shop/${DOC}`,
+      `shop/${TABLE}`,
+    ]);
+    expect(p.git(p.home, 'status', '--porcelain')).toBe('');
+  });
+
+  it('moves one in a project with no table, and creates none', async () => {
+    commitSpike();
+
+    expect(await p.msg(p.repo, 'exploration', '01', 'done')).toMatchObject({ code: 0, err: '' });
+
+    expect(existsSync(join(p.project, TABLE))).toBe(false);
+  });
+
+  it.each([
+    [
+      'the home cannot commit',
+      EMPTY_TABLE,
+      () => {
+        p.git(p.home, 'config', 'commit.gpgSign', 'true');
+        p.git(p.home, 'config', 'gpg.program', 'false');
+      },
+    ],
+    ['the table cannot be made', '# Explorations\n', () => {}],
+  ])('leaves the document and the table as they were when %s', async (_, table, breakIt) => {
+    commitSpike(table);
+    breakIt();
+    const before = p.snapshot();
+
+    expect(await p.msg(p.repo, 'exploration', '01', 'done')).toEqual(refusal);
+    expect(p.snapshot()).toEqual(before);
   });
 });
 

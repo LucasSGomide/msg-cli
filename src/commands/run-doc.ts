@@ -1,6 +1,7 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-import { RUN_STATES } from '../../templates/scripts/roadmap-sync.mjs';
+import { explorationsReadme, readText, RUN_STATES } from '../../templates/scripts/roadmap-sync.mjs';
 import { dayOf, now } from '../core/clock';
 import { UsageError } from '../core/errors';
 import { commitInHome } from '../core/home-commit';
@@ -56,12 +57,17 @@ export function runDoc(
     const identity = readCommittingHome(project.home);
     const doc = findRunDoc(cfg, kind, number);
     const from = checkMove(kind, doc, to);
-    const before = readFileSync(doc.path);
-    writeFileSync(doc.path, withState(doc, to, dayOf(now()), remark));
+    // The table of the explorations holds their verdicts, so it goes with the move. It
+    // alone is made again: a sync would write other files of the home too.
+    const table = join(cfg.explorations, 'README.md');
+    const paths = kind === 'exploration' && existsSync(table) ? [doc.path, table] : [doc.path];
+    const before = paths.map((path) => [path, readFileSync(path)] as const);
     try {
-      commitInHome(project.home, [doc.path], `docs: ${kind} ${number} is ${to}`, identity);
+      writeFileSync(doc.path, withState(doc, to, dayOf(now()), remark));
+      if (paths.includes(table)) writeFileSync(table, explorationsReadme(cfg, readText(table)));
+      commitInHome(project.home, paths, `docs: ${kind} ${number} is ${to}`, identity);
     } catch (error) {
-      writeFileSync(doc.path, before);
+      for (const [path, bytes] of before) writeFileSync(path, bytes);
       throw error;
     }
     return { code: 0, out: [`${kind} ${number}: ${from} -> ${to}`], err: [] };
