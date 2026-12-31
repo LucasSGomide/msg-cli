@@ -79,7 +79,8 @@ Usage
                                 on has shipped; an item that is built waits to ship,
                                 or has shipped, and with no number it is printed only
                                 when no item has a step due; --json prints it as
-                                JSON, with absolute paths, with where the build
+                                JSON, with absolute paths, with the state of the item
+                                from its header under state, with where the build
                                 stands under build, and with waits or shipped under
                                 ship; with no number, an open improve run is one more
                                 line, which --json leaves out, because it is no item

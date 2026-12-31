@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { parseSimpleYaml, readText } from '../../templates/scripts/roadmap-sync.mjs';
+import { parseSimpleYaml, readText, STATUSES } from '../../templates/scripts/roadmap-sync.mjs';
 import { buildProgress, waitingFixes, type BuildProgress } from './build';
 import { dayOf } from './clock';
 import { taskProblems } from './gates';
@@ -213,6 +213,8 @@ export interface Next {
   readonly slug: string;
   readonly title: string;
   readonly kind: string;
+  /** The status in the header of the item's document, `null` when it is none of `STATUSES`. */
+  readonly state: string | null;
   /** The step that is due. `null` when none is, or when msg keeps no state for the item. */
   readonly step: Step | null;
   /**
@@ -246,9 +248,18 @@ export function nextOf(cfg: Config, item: ItemRef, landings = landingsIn(cfg)): 
   const doc = readItemOf(cfg, item);
   const name = { item: item.number, slug: item.slug, title: doc.title };
   const places = { doc: item.doc, folder: item.folder, tasks: item.tasks };
+  const header = STATUSES.includes(doc.status) ? doc.status : null;
   if (state === undefined) {
     const nothing = { step: null, do: null, note: NO_STATE, build: null, ship: null };
-    return { ...name, kind: doc.kind, ...nothing, ...places, done: [], waitsFor: [] };
+    return {
+      ...name,
+      kind: doc.kind,
+      state: header,
+      ...nothing,
+      ...places,
+      done: [],
+      waitsFor: [],
+    };
   }
 
   // What is recorded as shipped needs no look at the code repository.
@@ -281,6 +292,7 @@ export function nextOf(cfg: Config, item: ItemRef, landings = landingsIn(cfg)): 
   return {
     ...name,
     kind: state.kind,
+    state: header,
     step: due.step,
     do: skill === null ? null : `${skill} ${item.number}`,
     note,

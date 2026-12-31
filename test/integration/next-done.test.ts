@@ -642,6 +642,7 @@ describe('msg next', () => {
       slug: SLUG,
       title: TITLE,
       kind: 'feature',
+      state: 'planning',
       step: 'validate',
       do: '/msg:design 01',
       note: null,
@@ -653,6 +654,25 @@ describe('msg next', () => {
       ship: null,
       waitsFor: [],
     });
+  });
+
+  it('prints the state of the item from its header, also when msg keeps no state for it', async () => {
+    await reach('design');
+    p.edit(DOC, '**Status:** planning', '**Status:** in-progress');
+    rmSync(join(p.project, FOLDER, 'state.json'));
+
+    const item = JSON.parse((await next('01', '--json')).out.join('\n')) as { state: unknown };
+
+    expect(item).toMatchObject({ state: 'in-progress' });
+  });
+
+  it('prints null as the state when the header names none of the five', async () => {
+    await reach('design');
+    p.edit(DOC, '**Status:** planning', '**Status:** started');
+
+    const item = JSON.parse((await next('01', '--json')).out.join('\n')) as { state: unknown };
+
+    expect(item).toMatchObject({ state: null });
   });
 
   it('prints null as the step when nothing is due', async () => {
