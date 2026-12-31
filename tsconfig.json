@@ -13,8 +13,8 @@
     "verbatimModuleSyntax": true,
 
     "allowJs": true,
-    // The hand-written JS (the vendored engine, the parity harness) is checked
-    // by tsconfig.js.json instead. Without this the engine gets pulled into
+    // The hand-written JS, such as the vendored engine, is checked by
+    // tsconfig.js.json instead. Without this the engine gets pulled into
     // this project transitively through a test import and re-checked under
     // flags it was never written against.
     "checkJs": false,

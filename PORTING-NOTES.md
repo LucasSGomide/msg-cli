@@ -1,5 +1,9 @@
 # Porting notes — `roadmap_sync.py` → `roadmap-sync.mjs`
 
+> **This is history.** The Python script wrote tables, and the engine now writes
+> only statuses, so the two can no longer be compared. The harness and the check
+> mode named below are gone.
+
 The engine was ported from Python to zero-dependency JS so the whole toolchain is
 Node. Correctness was established by running both engines over every fixture in
 `test/fixtures/projects/`, in both write and `--check` mode, and diffing the

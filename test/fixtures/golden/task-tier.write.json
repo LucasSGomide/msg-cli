@@ -1,6 +1,6 @@
 {
   "code": 0,
-  "stdout": "  nothing to do — every table already matches the docs\n",
+  "stdout": "  nothing to do — every status already matches the tasks\n",
   "stderr": "",
   "tree": {
     "docs/roadmap/01-tiered/README.md": "# 01 — Tiered\n\n**Depends on:** — · **Estimate:** 8 · **Status:** in-progress\n\n## Context\n\n- Something worth doing.\n",

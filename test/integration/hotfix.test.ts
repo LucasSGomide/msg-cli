@@ -97,7 +97,7 @@ describe('msg hotfix new', () => {
     expect(state()).toMatchObject({ kind: 'hotfix', steps: {} });
     expect(p.commits()[0]).toBe(`${ADA}|docs: open hotfix 01, ${TITLE}`);
     expect(p.git(p.home, 'status', '--porcelain')).toBe('');
-    expect((await p.msg(p.repo, 'sync', '--check')).code).toBe(0);
+    expect((await p.msg(p.repo, 'check')).code).toBe(0);
     expect((await p.msg(p.repo, 'next', '01')).out.slice(1, 3)).toEqual([
       'step  problem (1 of 2)',
       'do    /msg:hotfix 01',

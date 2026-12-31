@@ -51,9 +51,8 @@ Usage
   msg guard [--root <dir>] <file>...
                                 exit 1 when a file is code and that project's
                                 repository is on its target branch; a hook asks it
-  msg sync [--check] [--root <dir>]
-                                recompute the tables and statuses of that project;
-                                --check only reports what is stale, writing nothing
+  msg sync [--root <dir>]       write the status of each item of that project again,
+                                as the boxes of its tasks give it
   msg status [--quiet | --json | --all] [--root <dir>]
                                 list what is open in that project: each item with a
                                 step still due, with that step and the command that

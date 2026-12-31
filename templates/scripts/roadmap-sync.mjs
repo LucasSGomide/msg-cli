@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Regenerate every derived table under the docs tree from the docs themselves.
+ * Derive the status of each roadmap item from the docs of its tasks, and write it
+ * in the header of the item's document.
  *
  * Nothing in markdown computes. This is what makes the derived state real:
  *
@@ -8,18 +9,12 @@
  * - a roadmap item's status is its tasks' statuses, once it has tasks. Two
  *   statuses are never derived: `planning`, which `msg` flips when the planning
  *   steps are done, and `parked`, which a person writes
- * - a roadmap item is Ready when every dependency is done and Blocked when one is
- *   not. An item being planned is neither: it has its own section, and it blocks
- *   what depends on it like any item that is not done
- * - every table under the roadmap, explorations, ditched and tasks folders is a
- *   projection of the docs' metadata headers: `Kind`, `Depends on` and `Status`
- *   for a roadmap item, `Kind`, `Tier` and `Depends on` for a task
  *
  * A roadmap item is a folder, not a file. It lives at `docs/roadmap/NN-slug/` and
  * its `README.md` is the document this reads and rewrites. Anything else in that
  * folder — `state.json`, `design.html`, a contract, diagrams — is not the
  * engine's: it never reads it, never validates it, never rewrites it and never
- * deletes it. (Explorations and ditched records stay single files.)
+ * deletes it.
  *
  * A task folder is history and stays for good. Nothing here asks for one to be
  * removed. A header field the engine has no use for is read past without a
@@ -32,8 +27,7 @@
  * It works on a project folder in a home, and reads every path from the
  * `project.yml` at that folder's root.
  *
- *     msg sync            # write
- *     msg sync --check    # verify freshness, exit 1 on drift
+ *     msg sync
  *
  * Zero non-builtin imports, by rule.
  */
@@ -41,7 +35,6 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
 
 export const DASH = '—';
 
@@ -57,7 +50,6 @@ export const STATUSES = ['planning', ...RUN_STATES];
 const TITLE_RE = /^#\s+(\d+)\s+[—-]\s+(.*)$/;
 const FIELD_RE = /\*\*(?<key>[A-Za-z ]+):\*\*\s*(?<value>[^·\n]*)/g;
 const CHECKBOX_RE = /^\s*-\s+\[( |x)\]/i;
-const TABLE_RE = /^\|.*\|$\n^\|[\s:|-]+\|$\n(?:^\|.*\|$\n)*/m;
 
 const DEFAULT_STRUCTURE = {
   roadmap: 'docs/roadmap/',
@@ -65,15 +57,6 @@ const DEFAULT_STRUCTURE = {
   explorations: 'docs/explorations/',
   ditched: 'docs/ditched/',
 };
-
-const SYNC_COMMAND = 'msg sync';
-const BREAKDOWN_SKILL = '/msg:tasks';
-
-// What a header means when it does not say. A table shows these, so that a row
-// never has an empty cell.
-const DEFAULT_ITEM_KIND = 'feature';
-const DEFAULT_TASK_KIND = 'code';
-const DEFAULT_TIER = 'standard';
 
 export class DocError extends Error {}
 
@@ -333,11 +316,7 @@ const isDigits = (s) => /^[0-9]+$/.test(s);
 /**
  * @typedef {object} Task
  * @property {number} number
- * @property {string} title
  * @property {string} path
- * @property {string} kind  `code` when the header names none
- * @property {string} tier  `standard` when the header names none
- * @property {string[]} deps
  * @property {number} ticked
  * @property {number} total
  */
@@ -345,52 +324,19 @@ const isDigits = (s) => /^[0-9]+$/.test(s);
 /**
  * @typedef {object} RoadmapItem
  * @property {number} number
- * @property {string} title
  * @property {string} slug
  * @property {string} path
- * @property {string} kind  `feature` when the header names none
  * @property {string} status
  * @property {string[]} deps
  * @property {string} text
  * @property {Task[]} tasks
  */
 
-/**
- * A header field as written, or the default when the header has none or leaves
- * it blank.
- *
- * @param {Map<string, string>} fields
- * @param {string} name
- * @param {string} fallback
- * @returns {string}
- */
-const fieldOr = (fields, name, fallback) => (fields.get(name) ?? '').trim() || fallback;
-
-/**
- * The tier of a task written when it sat on its own line below the header:
- * `**Tier:** heavy — why`. Only the lines above the first `##` heading count.
- *
- * @param {string} text
- * @returns {string | undefined}
- */
-const tierBelowHeader = (text) =>
-  /^\*\*Tier:\*\*[ \t]*([a-z]+)/m.exec(text.split(/^## /m)[0])?.[1];
-
 /** @param {RoadmapItem | Task} x */
 export const key = (x) => pad(x.number);
 
 /** @param {RoadmapItem} item */
 export const depNumbers = (item) => item.deps.filter(isDigits).map(Number);
-
-// The link target for a roadmap item wherever a generated table names one. An
-// item is a folder now, and `item.path` points at the `README.md` inside it. We
-// link to `NN-slug/README.md`, not the bare folder, so a click opens the
-// document instead of a directory listing. This helper is the single place that
-// decides that, so the roadmap README cannot drift from it. (The tasks README
-// links `NN-slug/` on purpose — that points at a task breakdown folder, a real
-// directory of task files, not at a roadmap item.)
-/** @param {RoadmapItem} item */
-const itemLink = (item) => `[${key(item)}](${item.slug}/README.md)`;
 
 /** @param {Task} task */
 export function taskStatus(task) {
@@ -465,7 +411,7 @@ export function loadRoadmap(cfg, problems, leftOut) {
     // A title may carry another number than its folder, and a dependency means the title's.
     const numbers = [folderNumber(name)];
     try {
-      const { number, title, fields, text } = parseHeader(path, label);
+      const { number, fields, text } = parseHeader(path, label);
       numbers.push(number);
       const status = (fields.get('Status') ?? '').trim();
       if (!STATUSES.includes(status)) {
@@ -477,10 +423,8 @@ export function loadRoadmap(cfg, problems, leftOut) {
       }
       items.set(number, {
         number,
-        title,
         slug: name,
         path,
-        kind: fieldOr(fields, 'Kind', DEFAULT_ITEM_KIND),
         status,
         deps: parseDeps(fields.get('Depends on') ?? ''),
         text,
@@ -551,7 +495,7 @@ export function loadTasks(cfg, items, problems, leftOut) {
         leftOut.tasks.add(number);
         continue;
       }
-      const { number: taskNumber, title, fields, text } = header;
+      const { number: taskNumber, text } = header;
       const marker = '## Acceptance criteria';
       const at = text.indexOf(marker);
       if (at === -1) {
@@ -566,11 +510,7 @@ export function loadTasks(cfg, items, problems, leftOut) {
 
       item.tasks.push({
         number: taskNumber,
-        title,
         path,
-        kind: fieldOr(fields, 'Kind', DEFAULT_TASK_KIND),
-        tier: fieldOr(fields, 'Tier', tierBelowHeader(text) ?? DEFAULT_TIER),
-        deps: parseDeps(fields.get('Depends on') ?? ''),
         ticked: boxes.filter((b) => b === 'x').length,
         total: boxes.length,
       });
@@ -631,27 +571,11 @@ export function replaceField(text, keyName, value) {
 }
 
 /**
- * @param {RoadmapItem} item
- * @param {Map<number, RoadmapItem>} items
- * @returns {string}
- */
-export function sectionOf(item, items) {
-  if (item.status === 'done') return 'Done';
-  if (item.status === 'parked') return 'Parked';
-  if (item.status === 'planning') return 'Being planned';
-  const blocked = depNumbers(item).some((n) => {
-    const dep = items.get(n);
-    return dep !== undefined && dep.status !== 'done';
-  });
-  return blocked ? 'Blocked' : 'Ready';
-}
-
-/**
  * @param {Map<number, RoadmapItem>} items
  * @param {string[]} problems
- * @param {(item: RoadmapItem) => string} [nameOf]  what a problem calls an item
+ * @param {(item: RoadmapItem) => string} nameOf  what a problem calls an item
  */
-export function validate(items, problems, nameOf = (item) => `roadmap ${key(item)}`) {
+export function validate(items, problems, nameOf) {
   for (const item of items.values()) {
     for (const dep of item.deps) {
       if (!isDigits(dep)) {
@@ -676,374 +600,57 @@ export function validate(items, problems, nameOf = (item) => `roadmap ${key(item
   }
 }
 
-/**
- * Every path named in project.yml must exist. That is the drift that happens.
- * Folded in here so `msg sync --check` is the single gate.
- *
- * @param {Config} cfg
- * @param {string[]} problems
- */
-export function validateManifest(cfg, problems) {
-  for (const { block, key: name, value } of cfg.manifestPaths) {
-    if (!existsSync(join(cfg.root, value))) {
-      const label = name ? `${block}.${name}` : block;
-      problems.push(`project.yml ${label} -> ${value} points at nothing`);
-    }
-  }
-}
-
-// --------------------------------------------------------------------------- rendering
-
-/**
- * @param {string[]} headers
- * @param {string[][]} rows
- * @returns {string}
- */
-export function renderTable(headers, rows) {
-  if (rows.length === 0) return '_(none)_\n';
-  const out = [`| ${headers.join(' | ')} |`, `|${headers.map(() => '---').join('|')}|`];
-  for (const row of rows) out.push(`| ${row.join(' | ')} |`);
-  return `${out.join('\n')}\n`;
-}
-
-/**
- * Heading row and separator only — a table that still parses as one.
- *
- * @param {string[]} headers
- * @returns {string}
- */
-export function emptyTable(headers) {
-  return `| ${headers.join(' | ')} |\n|${headers.map(() => '---').join('|')}|\n`;
-}
-
-// The sections of the roadmap README, in the order they are written.
-const SECTIONS = ['Ready', 'Blocked', 'Being planned', 'Parked', 'Done'];
-
-/**
- * Every section lists its items in number order. The folders are read in name
- * order, where `10-…` comes before `9-…`, so the order is made here.
- *
- * @param {Config} cfg
- * @param {Map<number, RoadmapItem>} items
- * @param {string} current
- * @returns {string}
- */
-export function roadmapReadme(cfg, items, current) {
-  const byNumber = [...items.values()].sort((a, b) => a.number - b.number);
-
-  const parts = SECTIONS.map((name) => {
-    const rows = byNumber
-      .filter((item) => sectionOf(item, items) === name)
-      .map((e) => [itemLink(e), e.title, e.kind, e.deps.join(', ') || DASH, e.status]);
-    return `## ${name}\n\n${renderTable(['#', 'Item', 'Kind', 'Depends on', 'Status'], rows)}`;
-  });
-
-  const marker = current.indexOf('## Ready');
-  if (marker === -1) {
-    throw new DocError(
-      `${cfg.rel(cfg.roadmap)}/README.md: no \`## Ready\` heading to regenerate from`,
-    );
-  }
-  return current.slice(0, marker) + parts.join('\n');
-}
-
-/**
- * @param {string} text
- * @param {string} table
- * @param {string} where
- * @returns {string}
- */
-export function replaceFirstTable(text, table, where) {
-  const match = TABLE_RE.exec(text);
-  if (!match) throw new DocError(`${where}: no table to regenerate`);
-  return text.slice(0, match.index) + table + text.slice(match.index + match[0].length);
-}
-
-/**
- * @param {Config} cfg
- * @param {string} current
- * @returns {string}
- */
-export function explorationsReadme(cfg, current) {
-  const rows = listSorted(cfg.explorations, isNumberedDoc).map((name) => {
-    const { number, title, fields } = parseHeader(join(cfg.explorations, name));
-    return [
-      `[${pad(number)}](${name})`,
-      title,
-      (fields.get('Estimate') ?? '').trim(),
-      parseDeps(fields.get('Depends on') ?? '').join(', ') || DASH,
-      (fields.get('Verdict') ?? '').trim(),
-    ];
-  });
-  const est = (/** @type {string} */ v) => (isDigits(v) ? Number(v) : 0);
-  rows.sort((a, b) => est(b[2]) - est(a[2]) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-
-  const headers = ['#', 'Idea', 'Est', 'Depends on', 'Verdict'];
-  // An empty table keeps its heading row: `_(none)_` would leave nothing for the
-  // next run to find, and the run after that would fail with "no table to
-  // regenerate". Only ever hit by a project with no explorations yet.
-  const table = rows.length ? renderTable(headers, rows) : emptyTable(headers);
-  return replaceFirstTable(current, table, `${cfg.rel(cfg.explorations)}/README.md`);
-}
-
-/**
- * @param {string} text
- * @param {string} heading
- * @returns {string}
- */
-export function firstBullet(text, heading) {
-  const at = text.indexOf(heading);
-  if (at === -1) return '';
-  for (const line of splitLines(text.slice(at + heading.length))) {
-    if (line.startsWith('- ')) return line.slice(2).trim();
-    if (line.startsWith('#')) break;
-  }
-  return '';
-}
-
-/**
- * @param {Config} cfg
- * @param {string} current
- * @returns {string}
- */
-export function ditchedReadme(cfg, current) {
-  const rows = listSorted(cfg.ditched, isNumberedDoc).map((name) => {
-    const { number, title, fields, text } = parseHeader(join(cfg.ditched, name));
-    return [
-      `[${pad(number)}](${name})`,
-      title,
-      (fields.get('Ditched') ?? '').trim(),
-      firstBullet(text, '## Why not'),
-    ];
-  });
-  // Stable descending, matching Python's `sort(key=…, reverse=True)`.
-  // `.sort().reverse()` would invert ties.
-  rows.sort((a, b) => (a[2] < b[2] ? 1 : a[2] > b[2] ? -1 : 0));
-
-  const headers = ['#', 'Idea', 'Ditched', 'Why not'];
-  const table = rows.length ? renderTable(headers, rows) : emptyTable(headers);
-  return replaceFirstTable(current, table, `${cfg.rel(cfg.ditched)}/README.md`);
-}
-
-/**
- * @param {Config} cfg
- * @param {RoadmapItem} item
- * @param {string} current
- * @returns {string}
- */
-export function folderReadme(cfg, item, current) {
-  const rows = item.tasks.map((t) => [
-    `[${key(t)}](${basename(t.path)})`,
-    t.title,
-    t.kind,
-    t.tier,
-    t.deps.join(', ') || DASH,
-    `${t.ticked}/${t.total}`,
-    taskStatus(t),
-  ]);
-  const headers = ['#', 'Task', 'Kind', 'Tier', 'Depends on', 'Criteria', 'Status'];
-  return replaceFirstTable(
-    current,
-    renderTable(headers, rows),
-    `${cfg.rel(cfg.tasks)}/${item.slug}/README.md`,
-  );
-}
-
-/**
- * [1,2,3,10,15,16,17] -> '01–03, 10 and 15–17' — the tasks README's prose line.
- *
- * A run of two stays two numbers; a range of one is not a range.
- *
- * @param {number[]} numbers
- * @returns {string}
- */
-export function compressNumbers(numbers) {
-  if (numbers.length === 0) return '';
-  /** @type {number[][]} */
-  const groups = [[numbers[0]]];
-  for (const n of numbers.slice(1)) {
-    const last = groups[groups.length - 1];
-    if (n === last[last.length - 1] + 1) last.push(n);
-    else groups.push([n]);
-  }
-  /** @type {string[]} */
-  const parts = [];
-  for (const g of groups) {
-    if (g.length > 2) parts.push(`${pad(g[0])}–${pad(g[g.length - 1])}`);
-    else for (const n of g) parts.push(pad(n));
-  }
-  if (parts.length === 1) return parts[0];
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
-}
-
-// Matched by its opening words, so that a line in older words is found too.
-const NO_BREAKDOWN_RE = /^_No breakdown is open\.[^\n]*/m;
-
-/** @returns {string} */
-export function noBreakdownLine() {
-  return `_No breakdown is open. Create one with \`${BREAKDOWN_SKILL} NN\`._\n`;
-}
-
-/**
- * @param {Config} cfg
- * @param {Map<number, RoadmapItem>} items
- * @param {string} current
- * @returns {string}
- */
-export function tasksReadme(cfg, items, current) {
-  const byNumber = [...items.values()].sort((a, b) => a.number - b.number);
-  // Every item that has tasks, finished or not: a task folder stays for good.
-  const rows = byNumber
-    .filter((i) => i.tasks.length > 0)
-    .map((i) => [
-      `[${key(i)}](${i.slug}/)`,
-      i.title,
-      String(i.tasks.length),
-      `${i.tasks.filter((t) => taskStatus(t) === 'done').length}/${i.tasks.length}`,
-      i.status,
-    ]);
-
-  // An em dash for "none", the same convention the tables use. Without it an
-  // empty list renders `Items  are \`done\`` — a double space in every freshly
-  // scaffolded project, and the reason the seeded README would fail its own
-  // first `msg sync --check`.
-  const done =
-    compressNumbers(byNumber.filter((i) => i.status === 'done').map((i) => i.number)) || DASH;
-  // No /g: first occurrence only. Function replacement keeps `$` in `done` literal.
-  const text = current.replace(
-    /Items [^\n]*(?:\n(?!\n)[^\n]*)* are `done`/,
-    () => `Items ${done} are \`done\``,
-  );
-
-  if (rows.length) {
-    const table = renderTable(['#', 'Roadmap item', 'Tasks', 'Progress', 'Status'], rows);
-    if (NO_BREAKDOWN_RE.test(text)) {
-      return text.replace(NO_BREAKDOWN_RE, () => table.replace(/\n+$/, ''));
-    }
-    return replaceFirstTable(text, table, `${cfg.rel(cfg.tasks)}/README.md`);
-  }
-  const match = TABLE_RE.exec(text);
-  if (!match) return text.replace(NO_BREAKDOWN_RE, () => noBreakdownLine().replace(/\n$/, ''));
-  return text.slice(0, match.index) + noBreakdownLine() + text.slice(match.index + match[0].length);
-}
-
 // --------------------------------------------------------------------------- driver
 
 /**
- * @typedef {object} RunResult
- * @property {number} code
- * @property {string[]} out
- * @property {string[]} err
- */
-
-/**
+ * What `run` writes, without writing it: the items whose status is not the one their
+ * tasks give, each with the new status in its `text`, and a line for each change. A
+ * document that cannot be read is a `DocError`.
+ *
  * @param {Config} cfg
- * @param {boolean} check
- * @returns {RunResult}
+ * @returns {{ items: RoadmapItem[], changes: string[] }}
  */
-export function run(cfg, check) {
-  /** @type {string[]} */
-  const problems = [];
-  /** @type {string[]} */
-  const out = [];
-  /** @type {string[]} */
-  const err = [];
-  /** @type {Map<string, string>} */
-  const writes = new Map();
-  /** @type {string[]} */
-  let statusChanges = [];
-
-  try {
-    if (!existsSync(cfg.roadmap) || !statSync(cfg.roadmap).isDirectory()) {
-      err.push(`error: ${cfg.rel(cfg.roadmap)}/ does not exist — create the folder or correct structure.roadmap in project.yml`);
-      return { code: 2, out, err };
-    }
-
-    const items = loadRoadmap(cfg, problems);
-    loadTasks(cfg, items, problems);
-    statusChanges = deriveStatuses(items);
-    validate(items, problems);
-    validateManifest(cfg, problems);
-
-    for (const item of items.values()) {
-      if (item.text !== readText(item.path)) writes.set(item.path, item.text);
-    }
-
-    const readme = join(cfg.roadmap, 'README.md');
-    if (!existsSync(readme)) {
-      throw new DocError(`${cfg.rel(readme)}: missing — it is the table this regenerates into`);
-    }
-    writes.set(readme, roadmapReadme(cfg, items, readText(readme)));
-
-    /** @type {Array<[string, (cfg: Config, current: string) => string]>} */
-    const folders = [
-      [join(cfg.explorations, 'README.md'), explorationsReadme],
-      [join(cfg.ditched, 'README.md'), ditchedReadme],
-    ];
-    for (const [path, builder] of folders) {
-      if (existsSync(path)) writes.set(path, builder(cfg, readText(path)));
-    }
-
-    const tasksIndex = join(cfg.tasks, 'README.md');
-    if (existsSync(tasksIndex)) {
-      writes.set(tasksIndex, tasksReadme(cfg, items, readText(tasksIndex)));
-    }
-    for (const item of items.values()) {
-      const path = join(cfg.tasks, item.slug, 'README.md');
-      if (item.tasks.length && existsSync(path)) {
-        writes.set(path, folderReadme(cfg, item, readText(path)));
-      }
-    }
-  } catch (error) {
-    if (!(error instanceof DocError)) throw error;
-    err.push(`error: ${error.message}`);
-    return { code: 2, out, err };
+export function staleItems(cfg) {
+  if (!existsSync(cfg.roadmap) || !statSync(cfg.roadmap).isDirectory()) {
+    throw new DocError(
+      `${cfg.rel(cfg.roadmap)}/ does not exist — create the folder or correct structure.roadmap in project.yml`,
+    );
   }
-
-  /** @type {Array<[string, string]>} */
-  const stale = [...writes].filter(([path, content]) => readText(path) !== content);
-
-  for (const line of statusChanges) out.push(`  status  ${line}`);
-  for (const line of problems) out.push(`  problem ${line}`);
-
-  if (check) {
-    for (const [path] of stale) out.push(`  stale   ${cfg.rel(path)}`);
-    if (stale.length || problems.length) {
-      err.push(
-        `\n${stale.length} file(s) stale, ${problems.length} problem(s). Run \`${SYNC_COMMAND}\`.`,
-      );
-      return { code: 1, out, err };
-    }
-    out.push('  roadmap tables are up to date');
-    return { code: 0, out, err };
-  }
-
-  for (const [path, content] of stale) {
-    writeFileSync(path, content, 'utf8');
-    out.push(`  wrote   ${cfg.rel(path)}`);
-  }
-  if (stale.length === 0 && statusChanges.length === 0) {
-    out.push('  nothing to do — every table already matches the docs');
-  }
-
-  return { code: problems.length ? 1 : 0, out, err };
+  const items = loadRoadmap(cfg, []);
+  loadTasks(cfg, items, []);
+  const changes = deriveStatuses(items);
+  return {
+    items: [...items.values()].filter((item) => item.text !== readText(item.path)),
+    changes,
+  };
 }
 
 /**
- * @param {string[]} argv
- * @param {string} [startDir]
- * @returns {number}
+ * Write the status of each item that its tasks give, and return the lines that say so.
+ *
+ * @param {Config} cfg
+ * @returns {string[]}
  */
-export function main(argv, startDir) {
-  const { values } = parseArgs({
-    args: argv,
-    options: { check: { type: 'boolean', default: false } },
-    allowPositionals: false,
-  });
-  const result = run(loadConfig(startDir), values.check === true);
-  for (const line of result.out) process.stdout.write(`${line}\n`);
-  for (const line of result.err) process.stderr.write(`${line}\n`);
-  return result.code;
+export function run(cfg) {
+  const { items, changes } = staleItems(cfg);
+  for (const item of items) writeFileSync(item.path, item.text, 'utf8');
+  if (items.length === 0) return ['  nothing to do — every status already matches the tasks'];
+  return [
+    ...changes.map((line) => `  status  ${line}`),
+    ...items.map((item) => `  wrote   ${cfg.rel(item.path)}`),
+  ];
+}
+
+/** @returns {number} */
+function main() {
+  try {
+    for (const line of run(loadConfig())) process.stdout.write(`${line}\n`);
+    return 0;
+  } catch (error) {
+    if (!(error instanceof DocError)) throw error;
+    process.stderr.write(`error: ${error.message}\n`);
+    return 2;
+  }
 }
 
 // Run only as a script, never on import — a top-level side effect would make
@@ -1059,5 +666,5 @@ export function main(argv, startDir) {
 const entry = process.argv[1];
 const isVendoredScript = import.meta.url.endsWith('/roadmap-sync.mjs');
 if (isVendoredScript && entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = main();
 }

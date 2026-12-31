@@ -1,6 +1,6 @@
 {
   "code": 0,
-  "stdout": "  wrote   docs/roadmap/README.md\n",
+  "stdout": "  nothing to do — every status already matches the tasks\n",
   "stderr": "",
   "tree": {
     "docs/roadmap/01-foundations/README.md": "# 01 — Foundations\n\n**Depends on:** — · **Estimate:** 8 · **Status:** done\n\n## Context\n\n- Something worth doing.\n",
@@ -8,6 +8,6 @@
     "docs/roadmap/03-third/README.md": "# 03 — Third\n\n**Depends on:** 02 · **Estimate:** 5 · **Status:** not-started\n\n## Context\n\n- Something worth doing.\n",
     "docs/roadmap/04-fourth/README.md": "# 04 — Fourth\n\n**Depends on:** — · **Estimate:** 13 · **Status:** not-started\n\n## Context\n\n- Something worth doing.\n",
     "docs/roadmap/05-parked/README.md": "# 05 — Parked idea\n\n**Depends on:** — · **Estimate:** 3 · **Status:** parked\n\n## Context\n\n- Something worth doing.\n",
-    "docs/roadmap/README.md": "# Roadmap\n\nCommitted work. One doc per item, numbered on creation — **the number is a\npermanent ID, never renumbered**. Ordering lives in this table only.\n\n**Next up: _nothing yet._**\n\n## Ready\n\n| # | Item | Kind | Depends on | Status |\n|---|---|---|---|---|\n| [02](02-second/README.md) | Second | feature | 01 | not-started |\n| [04](04-fourth/README.md) | Fourth | feature | — | not-started |\n\n## Blocked\n\n| # | Item | Kind | Depends on | Status |\n|---|---|---|---|---|\n| [03](03-third/README.md) | Third | feature | 02 | not-started |\n\n## Being planned\n\n_(none)_\n\n## Parked\n\n| # | Item | Kind | Depends on | Status |\n|---|---|---|---|---|\n| [05](05-parked/README.md) | Parked idea | feature | — | parked |\n\n## Done\n\n| # | Item | Kind | Depends on | Status |\n|---|---|---|---|---|\n| [01](01-foundations/README.md) | Foundations | feature | — | done |\n"
+    "docs/roadmap/README.md": "# Roadmap\n\nCommitted work. One doc per item, numbered on creation — **the number is a\npermanent ID, never renumbered**. Ordering lives in this table only.\n\n**Next up: _nothing yet._**\n\n## Ready\n\n_(none)_\n\n## Blocked\n\n_(none)_\n\n## Parked\n\n_(none)_\n\n## Done\n\n_(none)_\n"
   }
 }

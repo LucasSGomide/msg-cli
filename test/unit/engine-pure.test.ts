@@ -9,23 +9,14 @@ import * as engine from '../../templates/scripts/roadmap-sync.mjs';
 
 const {
   checkboxState,
-  compressNumbers,
   deriveStatuses,
-  emptyTable,
-  firstBullet,
   loadConfig,
   loadRoadmap,
-  noBreakdownLine,
   parseDeps,
   parseHeader,
   parseSimpleYaml,
-  renderTable,
   replaceField,
-  replaceFirstTable,
-  roadmapReadme,
-  sectionOf,
   splitLines,
-  tasksReadme,
   taskStatus,
   validate,
 } = engine as Record<string, any>;
@@ -150,91 +141,6 @@ describe('replaceField', () => {
   });
 });
 
-describe('compressNumbers', () => {
-  it('matches the documented example', () => {
-    expect(compressNumbers([1, 2, 3, 10, 15, 16, 17])).toBe('01–03, 10 and 15–17');
-  });
-
-  it('leaves a run of two as two numbers', () => {
-    expect(compressNumbers([4, 5])).toBe('04 and 05');
-  });
-
-  it('renders a single number without a conjunction', () => {
-    expect(compressNumbers([7])).toBe('07');
-  });
-
-  it('returns empty for no numbers', () => {
-    expect(compressNumbers([])).toBe('');
-  });
-});
-
-describe('renderTable', () => {
-  it('falls back to _(none)_ with no rows', () => {
-    expect(renderTable(['#', 'Item'], [])).toBe('_(none)_\n');
-  });
-
-  it('renders a header, separator and one row per entry', () => {
-    expect(renderTable(['#', 'Item'], [['01', 'a']])).toBe('| # | Item |\n|---|---|\n| 01 | a |\n');
-  });
-
-  it('emptyTable keeps a parseable header even with no rows', () => {
-    expect(emptyTable(['#', 'Item'])).toBe('| # | Item |\n|---|---|\n');
-  });
-});
-
-describe('replaceFirstTable', () => {
-  it('swaps the first table and leaves the surrounding prose', () => {
-    const text = 'before\n\n| # | a |\n|---|---|\n| 1 | b |\n\nafter\n';
-    const out = replaceFirstTable(text, '| # |\n|---|\n', 'x');
-    expect(out).toBe('before\n\n| # |\n|---|\n\nafter\n');
-  });
-
-  it('throws a DocError when there is no table', () => {
-    expect(() => replaceFirstTable('no table here\n', 'x', 'somewhere')).toThrow(
-      /somewhere: no table to regenerate/,
-    );
-  });
-});
-
-describe('roadmapReadme', () => {
-  const item = (number: number, status: string) => ({
-    number,
-    title: `Item ${number}`,
-    slug: `${String(number).padStart(2, '0')}-item`,
-    kind: 'feature',
-    status,
-    deps: [],
-    tasks: [],
-  });
-  const render = (...list: Array<ReturnType<typeof item>>) =>
-    roadmapReadme({}, new Map(list.map((i) => [i.number, i])), 'Prose.\n\n## Ready\n\nold\n');
-  const section = (text: string, name: string) => {
-    const from = text.indexOf(`## ${name}\n\n`) + `## ${name}\n\n`.length;
-    const next = text.indexOf('\n## ', from);
-    return text.slice(from, next === -1 ? undefined : next);
-  };
-
-  it('lists every section in number order, whatever order the items were read in', () => {
-    const out = render(
-      item(12, 'not-started'),
-      item(3, 'not-started'),
-      item(11, 'planning'),
-      item(4, 'planning'),
-      item(10, 'parked'),
-      item(5, 'parked'),
-      item(9, 'done'),
-      item(6, 'done'),
-    );
-    const numbers = (name: string) =>
-      [...section(out, name).matchAll(/^\| \[(\d+)\]/gm)].map((m) => m[1]);
-
-    expect(numbers('Ready')).toEqual(['03', '12']);
-    expect(numbers('Being planned')).toEqual(['04', '11']);
-    expect(numbers('Parked')).toEqual(['05', '10']);
-    expect(numbers('Done')).toEqual(['06', '09']);
-  });
-});
-
 describe('deriveStatuses', () => {
   const item = (status: string, ticked: number, total: number) => ({
     number: 1,
@@ -270,51 +176,15 @@ describe('validate', () => {
   });
   const problemsOf = (...list: Array<ReturnType<typeof item>>) => {
     const problems: string[] = [];
-    validate(new Map(list.map((i) => [i.number, i])), problems);
+    const nameOf = ({ slug }: { slug: string }) => slug;
+    validate(new Map(list.map((i) => [i.number, i])), problems, nameOf);
     return problems;
   };
 
   it('reports a finished item that depends on one being planned', () => {
     expect(problemsOf(item(1, 'planning'), item(2, 'done', { deps: ['01'] }))).toEqual([
-      'roadmap 02: done, but 01 is not',
+      '02-item: done, but 01 is not',
     ]);
-  });
-});
-
-describe('noBreakdownLine', () => {
-  it('names the skill that writes the tasks of an item', () => {
-    expect(noBreakdownLine()).toContain('`/msg:tasks NN`');
-  });
-});
-
-describe('tasksReadme with no open breakdown', () => {
-  const index = (line: string) =>
-    `# Task breakdowns\n\nItems — are \`done\`.\n\n${line}\n\nAfter.\n`;
-  const current = index(noBreakdownLine().trimEnd());
-
-  it.each([
-    '_No breakdown is open. Create one with the `msg-roadmap-task-breakdown` skill._',
-    '_No breakdown is open. Create one with `/msg:roadmap-task-breakdown NN`._',
-  ])('rewrites the line in older words: %s', (line) => {
-    expect(tasksReadme({}, new Map(), index(line))).toBe(current);
-  });
-
-  it('leaves the current line alone', () => {
-    expect(tasksReadme({}, new Map(), current)).toBe(current);
-  });
-});
-
-describe('firstBullet', () => {
-  it('returns the first bullet under the heading', () => {
-    expect(firstBullet('## Why not\n\n- because\n- and also\n', '## Why not')).toBe('because');
-  });
-
-  it('stops at the next heading', () => {
-    expect(firstBullet('## Why not\n\n## Next\n- late\n', '## Why not')).toBe('');
-  });
-
-  it('returns empty when the heading is absent', () => {
-    expect(firstBullet('nothing\n', '## Why not')).toBe('');
   });
 });
 
@@ -327,30 +197,6 @@ describe('taskStatus', () => {
 
   it('is not done with no criteria at all', () => {
     expect(taskStatus({ ticked: 0, total: 0 })).toBe('not-started');
-  });
-});
-
-describe('sectionOf', () => {
-  const items = new Map<number, any>([
-    [1, { number: 1, status: 'done', deps: [] }],
-    [2, { number: 2, status: 'not-started', deps: [] }],
-  ]);
-
-  it('is Ready when every dependency is done', () => {
-    expect(sectionOf({ status: 'not-started', deps: ['01'] }, items)).toBe('Ready');
-  });
-
-  it('is Blocked when a dependency is not done', () => {
-    expect(sectionOf({ status: 'not-started', deps: ['02'] }, items)).toBe('Blocked');
-  });
-
-  it('ignores a dependency that does not exist', () => {
-    expect(sectionOf({ status: 'not-started', deps: ['09'] }, items)).toBe('Ready');
-  });
-
-  it('puts parked and done in their own sections regardless of dependencies', () => {
-    expect(sectionOf({ status: 'parked', deps: ['02'] }, items)).toBe('Parked');
-    expect(sectionOf({ status: 'done', deps: ['02'] }, items)).toBe('Done');
   });
 });
 

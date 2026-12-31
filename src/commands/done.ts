@@ -68,7 +68,7 @@ const NOBODY = 'nobody, unattended';
 
 /**
  * `msg done <NN> <step>`: checks the step's gate, and when it finds no problem
- * records the step, makes the tables again and commits the item in its home.
+ * records the step, writes the statuses again and commits the item in its home.
  */
 export function done(root: string, args: readonly string[], flags: DoneFlags): Outcome {
   const [item, named, ...more] = args;

@@ -161,7 +161,6 @@ describe('msg link', () => {
         read(join(import.meta.dirname, '../../templates/standards/empty', `${name}.md`)),
       );
     }
-    expect((await msg(shop, 'sync', '--check')).code).toBe(0);
     expect((await msg(shop, 'check')).code).toBe(0);
   });
 

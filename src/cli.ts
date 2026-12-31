@@ -226,7 +226,10 @@ export async function run(argv: string[]): Promise<ExitCode> {
         );
       }
       case 'sync':
-        return emit(sync(resolveRoot(values.root), values.check === true));
+        if (values.check) {
+          throw new UsageError('sync takes no --check — msg check reports what is wrong');
+        }
+        return emit(sync(resolveRoot(values.root)));
       case 'task':
         return emit(
           task(resolveRoot(values.root), positionals, {

@@ -44,7 +44,7 @@ function snapshot(dir: string): Record<string, string> {
   return files;
 }
 
-function runEngine(fixture: string, args: string[]) {
+function runEngine(fixture: string) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'msg-golden-')));
   temps.push(dir);
   cpSync(join(FIXTURES, fixture), dir, { recursive: true });
@@ -59,7 +59,7 @@ function runEngine(fixture: string, args: string[]) {
   // whoever runs the tests.
   const elsewhere = mkdtempSync(join(tmpdir(), 'msg-golden-env-'));
   temps.push(elsewhere);
-  const result = spawnSync(process.execPath, [target, ...args], {
+  const result = spawnSync(process.execPath, [target], {
     encoding: 'utf8',
     env: {
       ...process.env,
@@ -87,24 +87,21 @@ describe('the engine against its golden trees', () => {
   });
 
   for (const fixture of fixtures) {
-    for (const mode of ['write', 'check'] as const) {
-      it(`${fixture} — ${mode}`, () => {
-        const args = mode === 'check' ? ['--check'] : [];
-        const actual = runEngine(fixture, args);
-        const path = join(GOLDEN, `${fixture}.${mode}.json`);
+    it(fixture, () => {
+      const actual = runEngine(fixture);
+      const path = join(GOLDEN, `${fixture}.write.json`);
 
-        if (UPDATE) {
-          mkdirSync(GOLDEN, { recursive: true });
-          writeFileSync(path, `${JSON.stringify(actual, null, 2)}\n`, 'utf8');
-          return;
-        }
+      if (UPDATE) {
+        mkdirSync(GOLDEN, { recursive: true });
+        writeFileSync(path, `${JSON.stringify(actual, null, 2)}\n`, 'utf8');
+        return;
+      }
 
-        const expected = JSON.parse(readFileSync(path, 'utf8')) as typeof actual;
-        expect(actual.code).toBe(expected.code);
-        expect(actual.stdout).toBe(expected.stdout);
-        expect(actual.stderr).toBe(expected.stderr);
-        expect(actual.tree).toEqual(expected.tree);
-      });
-    }
+      const expected = JSON.parse(readFileSync(path, 'utf8')) as typeof actual;
+      expect(actual.code).toBe(expected.code);
+      expect(actual.stdout).toBe(expected.stdout);
+      expect(actual.stderr).toBe(expected.stderr);
+      expect(actual.tree).toEqual(expected.tree);
+    });
   }
 });

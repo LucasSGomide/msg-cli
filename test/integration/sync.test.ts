@@ -17,10 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { run } from '../../src/cli';
 
 const EMAIL = 'ada@work.example';
-const ITEM = '# 01 — First\n\n**Depends on:** — · **Estimate:** 3 · **Status:** not-started\n';
-const WROTE = '  wrote   docs/roadmap/README.md\n';
-const STALE = '  stale   docs/roadmap/README.md\n';
-const UP_TO_DATE = { code: 0, out: '  roadmap tables are up to date\n', err: '' };
+const DOC = 'docs/roadmap/01-first/README.md';
+const WROTE = `  status  roadmap 01 not-started -> in-progress\n  wrote   ${DOC}\n`;
 
 let root: string;
 let home: string;
@@ -76,10 +74,18 @@ async function msg(
   return { code, out, err };
 }
 
-function addItem(): void {
-  const doc = join(project, 'docs/roadmap/01-first/README.md');
-  mkdirSync(dirname(doc), { recursive: true });
-  writeFileSync(doc, ITEM);
+function write(path: string, text: string): void {
+  mkdirSync(dirname(join(project, path)), { recursive: true });
+  writeFileSync(join(project, path), text);
+}
+
+/** An item whose status is behind: a person ticked one of the two boxes of its task. */
+function addItem(deps = '—'): void {
+  write(DOC, `# 01 — First\n\n**Depends on:** ${deps} · **Status:** not-started\n`);
+  write(
+    'docs/tasks/01-first/01-one.md',
+    '# 01 — One\n\n**Depends on:** —\n\n## Acceptance criteria\n\n- [x] One.\n- [ ] Two.\n',
+  );
 }
 
 /** Every file below `dir`, with what it holds and when it was written. */
@@ -94,57 +100,56 @@ function snapshot(dir: string): string[] {
 }
 
 describe('msg sync', () => {
-  it('rewrites the roadmap table, and then has nothing to do', async () => {
-    await msg(repo, 'sync');
+  it('writes the status that the boxes of the tasks give, and then has nothing to do', async () => {
     addItem();
 
     expect(await msg(repo, 'sync')).toEqual({ code: 0, out: WROTE, err: '' });
-    expect(readFileSync(join(project, 'docs/roadmap/README.md'), 'utf8')).toContain('First');
+    expect(readFileSync(join(project, DOC), 'utf8')).toContain('**Status:** in-progress\n');
     expect(await msg(repo, 'sync')).toEqual({
       code: 0,
-      out: '  nothing to do — every table already matches the docs\n',
+      out: expect.stringMatching(/^ {2}nothing to do .*\n$/),
       err: '',
     });
   });
 
-  it('reports a stale table with --check and changes nothing', async () => {
-    await msg(repo, 'sync');
-    expect(await msg(repo, 'sync', '--check')).toEqual(UP_TO_DATE);
+  it.each([
+    ['is out of date', '# Old\n\n## Ready\n\n| # | Item |\n|---|---|\n| 07 | Gone |\n'],
+    ['holds no table', 'Written by hand.\n'],
+  ])('leaves an old table file that %s as it is, in each folder', async (_, text) => {
+    addItem();
+    write('docs/explorations/01-spike.md', '# 01 — Spike\n\n**Status:** done\n');
+    write('docs/ditched/01-idea.md', '# 01 — Idea\n\n**Ditched:** 2026-01-01\n');
+    const tables = ['roadmap', 'tasks', 'explorations', 'ditched', 'tasks/01-first'].map(
+      (folder) => `docs/${folder}/README.md`,
+    );
+    for (const table of tables) write(table, text);
 
+    expect(await msg(repo, 'sync')).toEqual({ code: 0, out: WROTE, err: '' });
+
+    for (const table of tables) {
+      expect(readFileSync(join(project, table), 'utf8'), table).toBe(text);
+    }
+  });
+
+  it('prints no problem for an item that depends on one that does not exist', async () => {
+    addItem('09');
+
+    expect(await msg(repo, 'sync')).toEqual({ code: 0, out: WROTE, err: '' });
+  });
+
+  it.each([
+    ['in a project', () => repo],
+    ['outside a project', () => root],
+  ])('refuses --check and names msg check, %s', async (_, cwd) => {
     addItem();
     const before = snapshot(project);
 
-    expect(await msg(repo, 'sync', '--check')).toEqual({
-      code: 1,
-      out: STALE,
-      err: '\n1 file(s) stale, 0 problem(s). Run `msg sync`.\n',
+    expect(await msg(cwd(), 'sync', '--check')).toEqual({
+      code: 2,
+      out: '',
+      err: expect.stringMatching(/^error: .*msg check.*\n$/),
     });
     expect(snapshot(project)).toEqual(before);
-  });
-
-  it('passes --check on a project link just created', async () => {
-    expect(await msg(repo, 'sync', '--check')).toEqual(UP_TO_DATE);
-  });
-
-  it('reports a standards doc that does not exist', async () => {
-    rmSync(join(project, 'docs/naming.md'));
-
-    const result = await msg(repo, 'sync');
-
-    expect(result.code).toBe(1);
-    expect(result.out).toContain(
-      '  problem project.yml standards.naming -> docs/naming.md points at nothing\n',
-    );
-  });
-
-  it('reports a rule doc that an older manifest names under areas', async () => {
-    const manifest = join(project, 'project.yml');
-    writeFileSync(manifest, `${readFileSync(manifest, 'utf8')}\nareas:\n  Auth: docs/auth.md\n`);
-
-    const result = await msg(repo, 'sync', '--check');
-
-    expect(result.code).toBe(1);
-    expect(result.out).toBe('  problem project.yml areas.Auth -> docs/auth.md points at nothing\n');
   });
 
   it.each([
@@ -164,8 +169,7 @@ describe('msg sync', () => {
 
     const result = await msg(cwd, 'sync', ...args);
 
-    expect(result.code).toBe(0);
-    expect(result.out).toContain(WROTE);
+    expect(result).toEqual({ code: 0, out: WROTE, err: '' });
   });
 
   it('commits nothing and writes nothing into the repository', async () => {
@@ -178,7 +182,7 @@ describe('msg sync', () => {
     await msg(repo, 'sync');
 
     expect(git(home, 'rev-parse', 'HEAD')).toBe(head);
-    expect(git(home, 'status', '--porcelain')).toContain(' M shop/docs/roadmap/README.md\n');
+    expect(git(home, 'status', '--porcelain')).toContain(` M shop/${DOC}\n`);
     expect(snapshot(repo)).toEqual(before);
   });
 
@@ -192,22 +196,19 @@ describe('msg sync', () => {
       'an item has a status it does not know',
       () => {
         addItem();
-        const doc = join(project, 'docs/roadmap/01-first/README.md');
-        writeFileSync(doc, readFileSync(doc, 'utf8').replace('not-started', 'paused'));
+        write('docs/roadmap/02-broken/README.md', '# 02 — Broken\n\n**Status:** paused\n');
       },
-      /^error: 01-first: .+\n$/,
+      /^error: 02-broken: .+\n$/,
     ],
   ])('refuses with 1 and one error line when %s', async (_, arrange, line) => {
     arrange();
     const before = snapshot(project);
 
-    for (const args of [[], ['--check']]) {
-      expect(await msg(repo, 'sync', ...args)).toEqual({
-        code: 1,
-        out: '',
-        err: expect.stringMatching(line),
-      });
-    }
+    expect(await msg(repo, 'sync')).toEqual({
+      code: 1,
+      out: '',
+      err: expect.stringMatching(line),
+    });
     expect(snapshot(project)).toEqual(before);
   });
 

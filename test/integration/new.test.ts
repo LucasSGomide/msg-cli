@@ -186,7 +186,6 @@ describe('msg new', () => {
     );
     expect(git(work, 'status', '--porcelain')).toBe('');
     expect((await msg(deep, 'where')).out).toEqual([join(work, 'fresh')]);
-    expect((await msg(deep, 'sync', '--check')).code).toBe(0);
     expect((await msg(deep, 'check')).code).toBe(0);
   });
 
@@ -381,16 +380,6 @@ describe('msg new, the first item', () => {
     expect((await msg(fresh, 'status')).out).toEqual([
       expect.stringMatching(/^01 — Build the working repository .*tasks/),
     ]);
-  });
-
-  it('lists the item as being planned in the roadmap table it commits', async () => {
-    await start(fresh);
-
-    const table = git(work, 'show', 'HEAD:fresh/docs/roadmap/README.md');
-    expect(table.slice(table.indexOf('\n## Being planned\n'))).toContain(
-      '| [01](01-build-the-working-repository/README.md) | Build the working repository | setup | — | planning |',
-    );
-    expect((await msg(fresh, 'sync', '--check')).code).toBe(0);
   });
 
   it.each([

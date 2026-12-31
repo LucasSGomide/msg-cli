@@ -98,19 +98,13 @@ describe('msg task new', () => {
     ]);
   });
 
-  it('creates the README of the folder, with a table the engine fills', async () => {
+  it('creates the README of the folder', async () => {
     record(WRITTEN);
     await add('01', 'Store the link');
 
     const readme = p.read(`${TASKS}/README.md`);
     expect(readme).toMatch(/^# 01 — Share a list by link\n/);
     expect(readme).toContain(`(../../roadmap/${SLUG}/README.md)`);
-
-    expect((await p.msg(p.repo, 'sync')).code).toBe(0);
-    expect(p.read(`${TASKS}/README.md`)).toContain(
-      '| [01](01-store-the-link.md) | Store the link |',
-    );
-    expect((await p.msg(p.repo, 'sync', '--check')).code).toBe(0);
   });
 
   it('keeps the README that is there', async () => {

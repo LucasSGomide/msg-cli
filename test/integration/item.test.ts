@@ -63,13 +63,6 @@ describe('msg item new', () => {
     ]);
   });
 
-  it('puts the item in the roadmap table, so that the tables are up to date', async () => {
-    await p.msg(p.repo, 'item', 'new', TITLE);
-
-    expect(p.read('docs/roadmap/README.md')).toContain(`[01](${SLUG}/README.md)`);
-    expect((await p.msg(p.repo, 'sync', '--check')).code).toBe(0);
-  });
-
   it('commits the item in the home as the home commits, and leaves the home clean', async () => {
     const before = p.commits().length;
 
@@ -81,7 +74,6 @@ describe('msg item new', () => {
     expect(p.git(p.home, 'show', '--name-only', '--format=', 'HEAD').split('\n').sort()).toEqual([
       'shop/docs/roadmap/01-share-a-list-by-link/README.md',
       'shop/docs/roadmap/01-share-a-list-by-link/state.json',
-      'shop/docs/roadmap/README.md',
     ]);
   });
 
@@ -126,7 +118,7 @@ describe('msg item new', () => {
       '**Kind:** setup · **Depends on:** 02, 01 · **Status:** planning',
     );
     expect(readState(join(p.project, 'docs/roadmap/03-set-the-project-up'))?.kind).toBe('setup');
-    expect((await p.msg(p.repo, 'sync', '--check')).code).toBe(0);
+    expect((await p.msg(p.repo, 'check')).code).toBe(0);
   });
 
   it('counts the number a title carries, when a hand gave an item another than its folder has', async () => {
@@ -139,7 +131,7 @@ describe('msg item new', () => {
 
     expect(result).toMatchObject({ code: 0, err: '' });
     expect(result.out[0]).toBe('item 03');
-    expect((await p.msg(p.repo, 'sync', '--check')).code).toBe(0);
+    expect((await p.msg(p.repo, 'check')).code).toBe(0);
   });
 
   it('writes the title without the spaces around it', async () => {

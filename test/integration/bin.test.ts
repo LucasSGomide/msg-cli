@@ -1,8 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import {
-  copyFileSync,
   existsSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -119,19 +117,6 @@ describe.runIf(existsSync(BIN))('the built bin, invoked through a symlink', () =
       paths.map((path) => ({ path, action: 'kept' })),
     );
     expect(contents()).toEqual(written);
-  });
-
-  it('leaves a scaffolded project passing the engine check', () => {
-    const root = temp();
-    scaffold(root, content('opinionated'));
-    mkdirSync(join(root, 'scripts'));
-    const engine = join(root, 'scripts', 'roadmap-sync.mjs');
-    copyFileSync(join(REPO, 'templates', 'scripts', 'roadmap-sync.mjs'), engine);
-
-    const sync = spawnSync(process.execPath, [engine, '--check'], { encoding: 'utf8' });
-
-    expect(sync.status, sync.stdout + sync.stderr).toBe(0);
-    expect(sync.stdout).toContain('roadmap tables are up to date');
   });
 
   it('exits 2 on an unknown flag', () => {

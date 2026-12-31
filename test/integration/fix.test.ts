@@ -10,6 +10,7 @@ import {
   build,
   changed,
   code,
+  DOC,
   fill,
   head,
   implement,
@@ -21,7 +22,6 @@ import {
   refusal,
   repairEmpty,
   report,
-  SLUG,
   state,
   STORE,
   TASKS,
@@ -229,9 +229,7 @@ describe('msg fix ready', () => {
     for (const part of ['**Tier:** standard', 'An empty list gets no link.']) {
       expect(committed).toContain(part);
     }
-    expect(p.git(p.home, 'show', 'HEAD:shop/docs/roadmap/README.md')).toMatch(
-      /\(01-.*\| in-progress \|/,
-    );
+    expect(p.git(p.home, 'show', `HEAD:shop/${DOC}`)).toContain('**Status:** in-progress');
     expect(result.out).toEqual((await build()).out);
     expect(p.git(p.repo, 'branch', '--show-current')).toBe(BRANCH);
     expect(head()).toBe(shipped);
@@ -250,9 +248,7 @@ describe('msg fix ready', () => {
 
     expect(p.git(p.repo, 'log', '-1', '--format=%s', BRANCH)).toBe(`fix: ${FIX}`);
     expect(state().build!.tasks['02']!.red!.files).toEqual(['test/empty.test.js']);
-    expect(p.git(p.home, 'show', 'HEAD:shop/docs/roadmap/README.md')).toContain(
-      `[01](${SLUG}/README.md) | ${TITLE} | feature | — | done |`,
-    );
+    expect(p.git(p.home, 'show', `HEAD:shop/${DOC}`)).toContain('**Status:** done');
   });
 });
 

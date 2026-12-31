@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -165,24 +165,17 @@ describe('a whole item, from msg item new to the review', () => {
     expect(p.git(p.home, 'status', '--porcelain')).toBe('');
   });
 
-  it('commits the tasks with the step that checks them, and the tables that list them', async () => {
+  it('commits the tasks with the step that checks them', async () => {
     await reach('tasks');
 
     const files = p.git(p.home, 'show', '--name-only', '--format=', 'HEAD').split('\n');
-    expect(files).toEqual(
-      expect.arrayContaining([
-        `shop/${TASK}`,
-        `shop/${TASKS}/README.md`,
-        `shop/docs/tasks/README.md`,
-        `shop/${FOLDER}/state.json`,
-      ]),
-    );
-    expect((await p.msg(p.repo, 'sync', '--check')).code).toBe(0);
+    expect(files).toEqual(expect.arrayContaining([`shop/${TASK}`, `shop/${FOLDER}/state.json`]));
+    expect((await p.msg(p.repo, 'check')).code).toBe(0);
   });
 
   it('commits what the sync wrote for another item, and puts it back when git refuses the commit', async () => {
     await reach('review');
-    // A criterion ticked by hand: the status of the item and its tables are now behind.
+    // A criterion ticked by hand: the status of the item is now behind.
     p.edit(TASK, '- [ ] (FR1)', '- [x] (FR1)');
     p.git(p.home, 'add', '.');
     p.git(p.home, 'commit', '--quiet', '--message', 'one criterion built');
@@ -197,8 +190,24 @@ describe('a whole item, from msg item new to the review', () => {
     expect(changes()).toBe('');
     expect(readItem(join(p.project, DOC)).status).toBe('in-progress');
     expect(p.git(p.home, 'show', '--name-only', '--format=', 'HEAD').split('\n')).toEqual(
-      expect.arrayContaining([`shop/${DOC}`, `shop/${TASKS}/README.md`]),
+      expect.arrayContaining([`shop/${DOC}`]),
     );
+  });
+
+  it('works where the table files were removed, and makes none in the folder of the roadmap', async () => {
+    const table = 'docs/roadmap/README.md';
+    await reach('tasks');
+    for (const path of [table, 'docs/tasks/README.md', `${TASKS}/README.md`]) {
+      rmSync(join(p.project, path), { force: true });
+    }
+
+    expect((await STEP.review!()).code).toBe(0);
+    p.edit(TASK, '- [ ] (FR1)', '- [x] (FR1)');
+    expect((await p.msg(p.repo, 'sync')).code).toBe(0);
+    expect((await p.msg(p.repo, 'item', 'new', 'Send a summary')).code).toBe(0);
+
+    expect(readItem(join(p.project, DOC)).status).toBe('in-progress');
+    expect(existsSync(join(p.project, table))).toBe(false);
   });
 
   it('ends the planning with the review: the status is no longer planning', async () => {
@@ -208,7 +217,7 @@ describe('a whole item, from msg item new to the review', () => {
     await STEP.review!();
 
     expect(readItem(join(p.project, DOC)).status).toBe('not-started');
-    expect((await p.msg(p.repo, 'sync', '--check')).code).toBe(0);
+    expect((await p.msg(p.repo, 'check')).code).toBe(0);
   });
 
   it('refuses to close the build, which msg build closes', async () => {

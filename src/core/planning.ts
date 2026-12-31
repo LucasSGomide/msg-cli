@@ -2,9 +2,9 @@
 // on the planning docs of the project it is run in.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
-import { DocError, loadConfig, run } from '../../templates/scripts/roadmap-sync.mjs';
+import { DocError, loadConfig, run, staleItems } from '../../templates/scripts/roadmap-sync.mjs';
 import { UsageError } from './errors';
 import { Refusal } from './git';
 import { commitInHome } from './home-commit';
@@ -60,50 +60,16 @@ export function unreadableDocs(error: unknown): string | undefined {
 
 /**
  * Refuses when the engine cannot read the project's docs. A command asks before
- * it writes, so that the tables can be made again from what it wrote.
+ * it writes, so that a refusal leaves nothing behind.
  */
 export function checkReadable(cfg: Config): void {
-  refuseUnreadable(run(cfg, true));
+  staleItems(cfg);
 }
 
 /**
- * Makes every table and status again from the docs, and returns the files it
- * wrote. Problems the engine lists do not stop it.
- */
-export function syncTables(cfg: Config): string[] {
-  return filesNamed(cfg, run(cfg, false), '  wrote   ');
-}
-
-/** The files a sync would write now: the ones that no longer match the docs. */
-function staleFiles(cfg: Config): string[] {
-  return filesNamed(cfg, run(cfg, true), '  stale   ');
-}
-
-/**
- * The files the engine names in the lines that start with `mark`, as absolute
- * paths: it prints each as the project's root names it.
- */
-function filesNamed(cfg: Config, result: ReturnType<typeof run>, mark: string): string[] {
-  refuseUnreadable(result);
-  return result.out
-    .filter((line) => line.startsWith(mark))
-    .map((line) => resolve(cfg.root, line.slice(mark.length)));
-}
-
-/**
- * The engine says it could not read the docs with one `error:` line, whatever
- * code it ends with. What it lists as stale or as a problem is no such line.
- */
-function refuseUnreadable({ err }: { readonly err: readonly string[] }): void {
-  const error = err.find((line) => line.startsWith('error: '));
-  if (error !== undefined) throw new Refusal(error);
-}
-
-/**
- * Makes the tables again and commits an item in its home: its folder, its task
- * folder, the tables, and every other file the engine wrote in this run, which
- * may be the document or the task table of another item whose status it derived
- * again. A step that changes another file names it in `also`. Nothing else that
+ * Writes the statuses again and commits an item in its home: its folder, its task
+ * folder, the table files, and the document of every other item whose status
+ * changed. A step that changes another file names it in `also`. Nothing else that
  * is changed in the home goes in.
  *
  * When the engine cannot read the docs or git refuses the commit, what the
@@ -118,12 +84,13 @@ export function syncAndCommit(
   identity: Committer,
   also: readonly string[] = [],
 ): void {
-  const before = staleFiles(cfg).map((path) => [path, readFileSync(path)] as const);
+  const before = staleItems(cfg).items.map(({ path }) => [path, readFileSync(path)] as const);
   try {
-    const wrote = syncTables(cfg);
+    run(cfg);
     const tables = [cfg.roadmap, cfg.tasks, cfg.explorations, cfg.ditched]
       .map((folder) => join(folder, ITEM_DOC))
       .filter((table) => existsSync(table));
+    const wrote = before.map(([path]) => path);
     const paths = [item.folder, item.tasks, ...tables, ...wrote, ...also];
     commitInHome(project.home, paths, message, identity);
   } catch (error) {

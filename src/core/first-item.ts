@@ -7,7 +7,6 @@ import { join } from 'node:path';
 import { loadConfig } from '../../templates/scripts/roadmap-sync.mjs';
 import { now } from './clock';
 import { newItemRef } from './item';
-import { syncTables } from './planning';
 import type { Seeded } from './registration';
 import { flagsOf, render, valuesOf, type Choices } from './standards';
 import { newState, STATE_FILE, writeState, type Kind } from './state';
@@ -41,11 +40,11 @@ export function firstItemDoc(choices: Choices, number: string): string {
 
 /**
  * Opens the first item in a project folder that was just written, the way
- * `msg item new` opens one, and makes the tables again. Its document says what is
- * to be built, why there is no design, and which rules apply: so the idea, the
- * design and the item are recorded, and its tasks are due. It commits nothing:
- * the item goes into the commit of the project. Its lines are the item and the
- * step that is due, as `msg item new` says them.
+ * `msg item new` opens one. Its document says what is to be built, why there is no
+ * design, and which rules apply: so the idea, the design and the item are recorded,
+ * and its tasks are due. It commits nothing: the item goes into the commit of the
+ * project. Its lines are the item and the step that is due, as `msg item new` says
+ * them.
  */
 export function openFirstItem(folder: string, choices: Choices): Seeded {
   const cfg = loadConfig(folder);
@@ -61,7 +60,6 @@ export function openFirstItem(folder: string, choices: Choices): Seeded {
     ...newState(ref.number, KIND, done),
     steps: { idea: { done }, design: { done, none }, item: { done } },
   });
-  syncTables(cfg);
 
   return {
     created: [ref.doc, join(ref.folder, STATE_FILE)].map(cfg.rel),
