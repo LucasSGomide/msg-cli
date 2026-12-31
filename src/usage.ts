@@ -126,9 +126,12 @@ Usage
                                 branch holds what was built, here or on origin as
                                 last fetched; msg next and msg status see that by
                                 themselves, so it is needed only for the record
-  msg prompt [--root <dir>]
+  msg prompt [--json] [--root <dir>]
                                 list the prompts of that project that are still to
-                                run, and the numbers of the parked ones
+                                run, each with its next step, /msg:run-prompt <NN>,
+                                and the numbers of the parked ones; --json prints
+                                every prompt as an array of number, title, doc,
+                                state and do
   msg prompt <NN> <state> [--note "<text>"] [--root <dir>]
                                 move prompt NN to a state and commit it in the home:
                                 in-progress when its run starts, done when it ended,
@@ -136,8 +139,10 @@ Usage
                                 again; done adds the day to its Executed line, and it
                                 can go back to in-progress, to run once more; it
                                 refuses every other move
-  msg exploration [<NN> <state> [--note "<text>"]] [--root <dir>]
-                                the same for the explorations
+  msg exploration [--json] [--root <dir>]
+  msg exploration <NN> <state> [--note "<text>"] [--root <dir>]
+                                the same for the explorations, whose next step is
+                                /msg:run-exploration <NN>
   msg improve start [--root <dir>]
                                 open a run that improves the documents of that
                                 project: writes docs/improve.md, where each finding is

@@ -10,6 +10,7 @@ import {
   checkMove,
   findRunDoc,
   listRunDocs,
+  nextStep,
   withState,
   type RunDoc,
   type RunKind,
@@ -17,6 +18,8 @@ import {
 
 export interface RunDocFlags {
   readonly note?: string;
+  /** Print every document of the kind as JSON. */
+  readonly json?: boolean;
 }
 
 /**
@@ -27,9 +30,15 @@ export function runDoc(
   kind: RunKind,
   root: string,
   args: readonly string[],
-  { note }: RunDocFlags,
+  { note, json }: RunDocFlags,
 ): Outcome {
   const [given, state, ...more] = args;
+  if (json) {
+    if (given !== undefined || note !== undefined) {
+      throw new UsageError(`--json lists every ${kind}, so give it no number, state or --note`);
+    }
+    return listAsJson(kind, root);
+  }
   if (given === undefined && note === undefined) return list(kind, root);
 
   const how = `msg ${kind} <NN> <${RUN_STATES.join('|')}> [--note "<text>"]`;
@@ -67,7 +76,7 @@ function list(kind: RunKind, root: string): Outcome {
     return {
       code: 0,
       out: [
-        ...(open.length > 0 ? open.map(line) : [`no ${kind} waits to run`]),
+        ...(open.length > 0 ? open.map((doc) => line(kind, doc)) : [`no ${kind} waits to run`]),
         ...(parked.length > 0
           ? [`${parked.length} parked: ${parked.map(({ number }) => number).join(', ')}`]
           : []),
@@ -77,5 +86,24 @@ function list(kind: RunKind, root: string): Outcome {
   });
 }
 
-const line = ({ number, title, state }: RunDoc) =>
-  `${number} — ${title}  ·  ${state ?? 'no known state, msg check says why'}`;
+function line(kind: RunKind, doc: RunDoc): string {
+  const step = nextStep(kind, doc);
+  return [
+    `${doc.number} — ${doc.title}`,
+    doc.state ?? 'no known state, msg check says why',
+    ...(step === null ? [] : [step]),
+  ].join('  ·  ');
+}
+
+function listAsJson(kind: RunKind, root: string): Outcome {
+  return inProject(root, (_, cfg) => {
+    const docs = listRunDocs(cfg, kind).map((doc) => ({
+      number: doc.number,
+      title: doc.title,
+      doc: doc.path,
+      state: doc.state ?? null,
+      do: nextStep(kind, doc),
+    }));
+    return { code: 0, out: JSON.stringify(docs, null, 2).split('\n'), err: [] };
+  });
+}

@@ -132,7 +132,12 @@ export async function run(argv: string[]): Promise<ExitCode> {
         );
       case 'exploration':
       case 'prompt':
-        return emit(runDoc(command, resolveRoot(values.root), positionals, { note: values.note }));
+        return emit(
+          runDoc(command, resolveRoot(values.root), positionals, {
+            note: values.note,
+            json: values.json,
+          }),
+        );
       case 'fix':
         return emit(fix(resolveRoot(values.root), positionals, { tier: values.tier }));
       case 'guard':

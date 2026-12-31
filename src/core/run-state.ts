@@ -60,6 +60,12 @@ export interface RunDoc {
   readonly state: RunState | undefined;
 }
 
+/** What a session runs to run a document. None when it is parked, done or in no known state. */
+export function nextStep(kind: RunKind, { number, state }: RunDoc): string | null {
+  const toRun = state === 'not-started' || state === 'in-progress';
+  return toRun ? `/msg:run-${kind} ${number}` : null;
+}
+
 /** The header is what comes before the first `## ` heading. */
 const headLength = (text: string) => /^## /m.exec(text)?.index ?? text.length;
 

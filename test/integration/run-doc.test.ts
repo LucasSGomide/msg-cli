@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ADA, LATER, planningProject, type PlanningProject } from '../tools/planning-project';
@@ -28,9 +30,54 @@ describe('msg prompt', () => {
   it('lists what is still to run, and the parked ones in one line', async () => {
     expect(await p.msg(p.repo, 'prompt')).toEqual({
       code: 0,
-      out: ['02 — Clean up  ·  not-started', '10 — Do it now  ·  in-progress', '1 parked: 03'],
+      out: [
+        '02 — Clean up  ·  not-started  ·  /msg:run-prompt 02',
+        '10 — Do it now  ·  in-progress  ·  /msg:run-prompt 10',
+        '1 parked: 03',
+      ],
       err: '',
     });
+  });
+
+  it('names no next step for a document with no known state', async () => {
+    p.write('docs/prompts/04-old.md', '# Goal: Old\n\n**Status:** ran on Monday\n');
+
+    const { out } = await p.msg(p.repo, 'prompt');
+
+    expect(out).toContain('04 — Old  ·  no known state, msg check says why');
+  });
+
+  it('prints every prompt as JSON, with a next step on those still to run', async () => {
+    p.write('docs/prompts/04-old.md', '# Goal: Old\n\n**Status:** ran on Monday\n');
+    const entry = (number: string, title: string, file: string, state: string | null) => ({
+      number,
+      title,
+      doc: join(p.home, 'shop/docs/prompts', file),
+      state,
+      do: state === 'not-started' || state === 'in-progress' ? `/msg:run-prompt ${number}` : null,
+    });
+
+    const { code, out } = await p.msg(p.repo, 'prompt', '--json');
+
+    expect(code).toBe(0);
+    expect(JSON.parse(out.join('\n'))).toStrictEqual([
+      entry('01', 'Go first', '01-first.md', 'done'),
+      entry('02', 'Clean up', '02-clean-up.md', 'not-started'),
+      entry('03', 'Do it later', '03-later.md', 'parked'),
+      entry('04', 'Old', '04-old.md', null),
+      entry('10', 'Do it now', '10-now.md', 'in-progress'),
+    ]);
+  });
+
+  it.each([
+    ['a number', ['02']],
+    ['a number and a state', ['02', 'parked']],
+    ['a remark', ['--note', 'x']],
+  ])('exits 2 and changes nothing, given --json beside %s', async (_, args) => {
+    const before = p.snapshot();
+
+    expect(await p.msg(p.repo, 'prompt', '--json', ...args)).toEqual(usageError);
+    expect(p.snapshot()).toEqual(before);
   });
 
   it('says so when nothing waits, also without the folder', async () => {
@@ -108,6 +155,24 @@ describe('msg prompt', () => {
 });
 
 describe('msg exploration', () => {
+  it('names /msg:run-exploration as the next step, in the list and as JSON', async () => {
+    p.write('docs/explorations/01-spike.md', '# 01 — A spike\n\n**Status:** not-started\n');
+
+    expect((await p.msg(p.repo, 'exploration')).out).toEqual([
+      '01 — A spike  ·  not-started  ·  /msg:run-exploration 01',
+    ]);
+    const { out } = await p.msg(p.repo, 'exploration', '--json');
+    expect(JSON.parse(out.join('\n'))).toMatchObject([{ do: '/msg:run-exploration 01' }]);
+  });
+
+  it('prints an empty array as JSON when the project has none', async () => {
+    const empty = { code: 0, out: ['[]'], err: '' };
+
+    expect(await p.msg(p.repo, 'exploration', '--json')).toEqual(empty);
+    p.write('docs/explorations/README.md', '# Explorations\n');
+    expect(await p.msg(p.repo, 'exploration', '--json')).toEqual(empty);
+  });
+
   it('moves the state beside the verdict, which stays in the table', async () => {
     const path = 'docs/explorations/01-spike.md';
     const table = '| # | Idea | Est | Depends on | Verdict |\n|---|---|---|---|---|\n';
