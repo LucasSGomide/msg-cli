@@ -1,11 +1,14 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ADA, LATER, planningProject, type PlanningProject } from '../tools/planning-project';
 
 const PROMPT = 'docs/prompts/02-clean-up.md';
+const CLI = fileURLToPath(new URL('../../dist/cli.js', import.meta.url));
 
 let p: PlanningProject;
 
@@ -229,6 +232,132 @@ describe('msg exploration', () => {
     const before = p.snapshot();
 
     expect(await p.msg(p.repo, 'exploration', '01', 'done')).toEqual(refusal);
+    expect(p.snapshot()).toEqual(before);
+  });
+});
+
+describe('msg exploration new', () => {
+  const FOLDER = 'docs/explorations';
+  const TABLE = `${FOLDER}/README.md`;
+  const EMPTY_TABLE =
+    '# Explorations\n\n| # | Idea | Est | Depends on | Verdict |\n|---|---|---|---|---|\n';
+  const head = (number: string, title: string) =>
+    `# ${number} — ${title}\n\n**Status:** not-started\n\n## Question\n`;
+  const committed = () => p.git(p.home, 'show', '--name-only', '--format=', 'HEAD').split('\n');
+  const commitTable = (text: string) => {
+    p.write(TABLE, text);
+    p.git(p.home, 'add', '.');
+    p.git(p.home, 'commit', '--quiet', '--message', 'the table');
+  };
+
+  it('makes the folder and the document, and prints the number, the path and what runs it', async () => {
+    expect(await p.msg(p.repo, 'exploration', 'new', 'Share a list')).toEqual({
+      code: 0,
+      out: [
+        'exploration 01',
+        `created ${join(p.project, FOLDER, '01-share-a-list.md')}`,
+        'do    /msg:run-exploration 01',
+      ],
+      err: '',
+    });
+    expect(p.read(`${FOLDER}/01-share-a-list.md`)).toBe(head('01', 'Share a list'));
+    expect(existsSync(join(p.project, TABLE))).toBe(false);
+  });
+
+  it('writes the question as it was given', async () => {
+    const question = 'Can we "share" a list?\n\n  - with {{a}} link, $& and \'all\'';
+
+    await p.msg(p.repo, 'exploration', 'new', 'Share', '--question', question);
+
+    expect(p.read(`${FOLDER}/01-share.md`)).toBe(`${head('01', 'Share')}${question}\n`);
+  });
+
+  it('reads the question from standard input', () => {
+    const question = 'Can we "share" a list?\nAn answer is a \'yes\' or a no.\n';
+
+    const { status } = spawnSync(
+      process.execPath,
+      [CLI, 'exploration', 'new', 'Share', '--question', '-'],
+      { cwd: p.repo, input: question, encoding: 'utf8' },
+    );
+
+    expect(status).toBe(0);
+    expect(p.read(`${FOLDER}/01-share.md`)).toBe(`${head('01', 'Share')}${question}`);
+  });
+
+  it('numbers after the explorations and the ditched ideas, not the roadmap items', async () => {
+    await p.msg(p.repo, 'item', 'new', 'Store the link');
+    await p.msg(p.repo, 'item', 'new', 'Share the link');
+    expect((await p.msg(p.repo, 'exploration', 'new', 'First')).out[0]).toBe('exploration 01');
+    p.write('docs/ditched/07-no.md', '# 07 — No\n\n**Ditched:** 2026-12-01\n');
+
+    expect((await p.msg(p.repo, 'exploration', 'new', 'Second')).out[0]).toBe('exploration 08');
+  });
+
+  it('commits the document with the table, and nothing else', async () => {
+    commitTable(EMPTY_TABLE);
+    p.write('docs/prompts/10-now.md', 'changed by someone else');
+
+    await p.msg(p.repo, 'exploration', 'new', 'Share');
+
+    expect(p.commits()[0]).toBe(`${ADA}|docs: open exploration 01, Share`);
+    expect(committed()).toEqual([`shop/${FOLDER}/01-share.md`, `shop/${TABLE}`]);
+    expect(p.read(TABLE)).toContain('| [01](01-share.md) | Share |');
+    expect(p.git(p.home, 'status', '--porcelain')).toBe('M shop/docs/prompts/10-now.md');
+  });
+
+  it('lists the new one with its next step, and msg check finds no problem', async () => {
+    await p.msg(p.repo, 'exploration', 'new', 'Share');
+
+    expect((await p.msg(p.repo, 'exploration')).out).toEqual([
+      '01 — Share  ·  not-started  ·  /msg:run-exploration 01',
+    ]);
+    expect((await p.msg(p.repo, 'check')).code).toBe(0);
+  });
+
+  it.each([
+    ['of two lines', 'a\nb'],
+    ['with no letter or digit', '?!'],
+    ['with a |', 'a | b'],
+  ])('refuses a title %s, and makes nothing', async (_, title) => {
+    const before = p.snapshot();
+
+    expect(await p.msg(p.repo, 'exploration', 'new', title)).toEqual(usageError);
+    expect(p.snapshot()).toEqual(before);
+  });
+
+  it.each([
+    ['no title', ['exploration', 'new']],
+    ['two titles', ['exploration', 'new', 'a', 'b']],
+    ['an empty question', ['exploration', 'new', 'a', '--question', ' \n ']],
+    ['--question without new', ['exploration', '--question', 'why']],
+    ['msg prompt new', ['prompt', 'new', 'a']],
+  ])('exits 2 and changes nothing, given %s', async (_, args) => {
+    const before = p.snapshot();
+
+    expect(await p.msg(p.repo, ...args)).toEqual(usageError);
+    expect(p.snapshot()).toEqual(before);
+  });
+
+  it('names /msg:write-prompt for msg prompt new', async () => {
+    expect((await p.msg(p.repo, 'prompt', 'new', 'a')).err).toContain('/msg:write-prompt');
+  });
+
+  const cannotCommit = () => {
+    p.git(p.home, 'config', 'commit.gpgSign', 'true');
+    p.git(p.home, 'config', 'gpg.program', 'false');
+  };
+
+  it.each([
+    ['the home cannot commit, with no folder yet', undefined, cannotCommit],
+    ['the home cannot commit, with a table', EMPTY_TABLE, cannotCommit],
+    ['the table cannot be made', '# Explorations\n', () => {}],
+  ])('leaves the project as it was when %s', async (_, table, breakIt) => {
+    if (table !== undefined) commitTable(table);
+    breakIt();
+    const before = p.snapshot();
+
+    expect(await p.msg(p.repo, 'exploration', 'new', 'Share')).toEqual(refusal);
     expect(p.snapshot()).toEqual(before);
   });
 });

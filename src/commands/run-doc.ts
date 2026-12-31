@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { explorationsReadme, readText, RUN_STATES } from '../../templates/scripts/roadmap-sync.mjs';
@@ -6,7 +6,8 @@ import { dayOf, now } from '../core/clock';
 import { UsageError } from '../core/errors';
 import { commitInHome } from '../core/home-commit';
 import { readCommittingHome } from '../core/homes';
-import { inProject, numberOf, oneOf, type Outcome } from '../core/planning';
+import { newExplorationDoc, nextExplorationNumber, slugOf } from '../core/item';
+import { inProject, numberOf, oneOf, titleOf, type Outcome } from '../core/planning';
 import {
   checkMove,
   findRunDoc,
@@ -21,19 +22,30 @@ export interface RunDocFlags {
   readonly note?: string;
   /** Print every document of the kind as JSON. */
   readonly json?: boolean;
+  /** `msg exploration new`: the question, `-` to read it from standard input. */
+  readonly question?: string;
 }
 
 /**
  * `msg prompt` and `msg exploration`: with nothing after it, lists the documents of
  * that kind that are still to run. With a number and a state, moves one there.
+ * `msg exploration new` makes one.
  */
 export function runDoc(
   kind: RunKind,
   root: string,
   args: readonly string[],
-  { note, json }: RunDocFlags,
+  { note, json, question }: RunDocFlags,
 ): Outcome {
   const [given, state, ...more] = args;
+  if (kind === 'prompt' && given === 'new') {
+    throw new UsageError('a prompt is written with /msg:write-prompt');
+  }
+  const opening = kind === 'exploration' && given === 'new';
+  if (question !== undefined && !opening) {
+    throw new UsageError('--question goes with msg exploration new');
+  }
+  if (opening && !json && note === undefined) return openExploration(root, args.slice(1), question);
   if (json) {
     if (given !== undefined || note !== undefined) {
       throw new UsageError(`--json lists every ${kind}, so give it no number, state or --note`);
@@ -71,6 +83,44 @@ export function runDoc(
       throw error;
     }
     return { code: 0, out: [`${kind} ${number}: ${from} -> ${to}`], err: [] };
+  });
+}
+
+/** `msg exploration new "<title>"`: the document of one, committed with the table. */
+function openExploration(root: string, args: readonly string[], question?: string): Outcome {
+  const how = 'msg exploration new "<title>" [--question "<text>"]';
+  const [given, ...more] = args;
+  if (given === undefined || more.length > 0) {
+    throw new UsageError(`exploration new takes one title, in quotes — ${how}`);
+  }
+  const title = titleOf('an exploration', given);
+  const asked = question === '-' ? readFileSync(0, 'utf8') : question;
+  if (asked?.trim() === '') throw new UsageError(`the question is empty — ${how}`);
+
+  return inProject(root, (project, cfg) => {
+    // Before anything is written: a home that cannot commit.
+    const identity = readCommittingHome(project.home);
+    const number = nextExplorationNumber(cfg);
+    const path = join(cfg.explorations, `${number}-${slugOf(title)}.md`);
+    const table = join(cfg.explorations, 'README.md');
+    const before = existsSync(table) ? readFileSync(table) : undefined;
+    // The first folder that was not there, undefined when all were.
+    const made = mkdirSync(cfg.explorations, { recursive: true });
+    try {
+      writeFileSync(path, newExplorationDoc(number, title, asked));
+      if (before !== undefined) writeFileSync(table, explorationsReadme(cfg, readText(table)));
+      const paths = before === undefined ? [path] : [path, table];
+      commitInHome(project.home, paths, `docs: open exploration ${number}, ${title}`, identity);
+    } catch (error) {
+      rmSync(made ?? path, { recursive: true, force: true });
+      if (before !== undefined) writeFileSync(table, before);
+      throw error;
+    }
+    return {
+      code: 0,
+      out: [`exploration ${number}`, `created ${path}`, `do    /msg:run-exploration ${number}`],
+      err: [],
+    };
   });
 }
 

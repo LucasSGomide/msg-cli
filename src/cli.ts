@@ -71,6 +71,7 @@ const OPTIONS = {
   anyway: { type: 'boolean' },
   merge: { type: 'boolean' },
   note: { type: 'string' },
+  question: { type: 'string' },
 } as const;
 
 /** What `msg new` is told about a project. `msg link` reads it from the repository. */
@@ -136,6 +137,7 @@ export async function run(argv: string[]): Promise<ExitCode> {
           runDoc(command, resolveRoot(values.root), positionals, {
             note: values.note,
             json: values.json,
+            question: values.question,
           }),
         );
       case 'fix':

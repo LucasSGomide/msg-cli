@@ -423,6 +423,11 @@ export function nextItemNumber(cfg: Config): string {
   return pad(Math.max(...folders.map(highest), ...titled) + 1);
 }
 
+/** The number a new exploration takes: they count for themselves, the ditched ideas with them. */
+export function nextExplorationNumber(cfg: Config): string {
+  return pad(Math.max(highest(cfg.explorations), highest(cfg.ditched)) + 1);
+}
+
 /**
  * The number a new task takes in its folder. `built` is the numbers the build of the
  * item knows: one whose file is gone still has its record there, and is not used again.
@@ -486,6 +491,12 @@ export function newItemDoc(item: {
 /** The document of a hotfix that was just opened: its title, its header, and four empty sections. */
 export function newHotfixDoc(number: string, title: string): string {
   return render(readProjectTemplate('hotfix.md'), NO_FLAGS, { number, title });
+}
+
+/** The document of a new exploration. The question goes in as it was given. */
+export function newExplorationDoc(number: string, title: string, question?: string): string {
+  const doc = render(readProjectTemplate('exploration.md'), NO_FLAGS, { number, title });
+  return question === undefined ? doc : `${doc}${question.replace(/[\r\n]+$/, '')}\n`;
 }
 
 /**

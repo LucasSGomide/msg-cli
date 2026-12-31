@@ -63,6 +63,7 @@ export function context(root: string, options: ContextOptions): ContextResult {
       '- `msg prompt`: list the prompts that are still to run',
       '- `msg prompt <NN> <state>`: move a prompt to in-progress, done, parked or not-started',
       '- `msg exploration`: the same two, for the explorations',
+      '- `msg exploration new "<title>"`: make a new exploration',
       '- `msg sync`: recompute the tables and statuses of the project',
       '- `msg sync --check`: report what is stale, writing nothing',
       '- `msg where`: print the project folder',

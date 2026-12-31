@@ -434,6 +434,7 @@ such a repository to a home:
 | `msg check`                             | Checks `project.yml`, the rules and their numbers, and the states of your prompts.     |
 | `msg prompt [<NN> <state>]`             | Lists prompts to run, each with its next step, or moves one. `--json` lists all.       |
 | `msg exploration [<NN> <state>]`        | Does the same for explorations, also with `--json`.                                    |
+| `msg exploration new "<title>"`         | Opens an exploration.                                                                  |
 | `msg improve start`, `msg improve done` | Open and close a run of `/msg:improve`.                                                |
 | `msg sync [--check]`                    | Writes the tables that list your items and tasks again. `--check` only looks.          |
 | `msg gh pr`, `msg gh api`               | Run `gh` as the GitHub account of the home.                                            |

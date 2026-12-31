@@ -143,6 +143,9 @@ Usage
   msg exploration <NN> <state> [--note "<text>"] [--root <dir>]
                                 the same for the explorations, whose next step is
                                 /msg:run-exploration <NN>
+  msg exploration new "<title>" [--question "<text>"] [--root <dir>]
+                                make an exploration with the next number and commit
+                                it in the home, with the table when there is one
   msg improve start [--root <dir>]
                                 open a run that improves the documents of that
                                 project: writes docs/improve.md, where each finding is
@@ -219,6 +222,10 @@ Options for ship
 
 Options for prompt and exploration
   --note "<text>"       a remark, added to the Note line of the document
+
+Options for exploration new
+  --question "<text>"   the question of the exploration, - to read it from
+                        standard input
 
 Options for done
   --none "<reason>"     design: the item has no screen, and why; without it the

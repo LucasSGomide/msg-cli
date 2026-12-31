@@ -190,9 +190,9 @@ describe('msg context', () => {
     expect(out.indexOf('## Where things are')).toBeLessThan(out.indexOf('\n## Commands\n'));
     for (const command of [
       ...['next', 'done', 'status', 'build'],
-      ...['item new', 'task new', 'sync', 'where'],
+      ...['item new', 'task new', 'sync', 'where', 'exploration new "<title>"'],
     ]) {
-      expect(commands, command).toMatch(new RegExp(`^- \`msg ${command}\\b`, 'm'));
+      expect(commands, command).toMatch(new RegExp(`^- \`msg ${command}[ \`]`, 'm'));
     }
   });
 
