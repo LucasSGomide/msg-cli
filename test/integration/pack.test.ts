@@ -61,9 +61,7 @@ describe('the published tarball', () => {
   });
 
   it('ships the project templates the scaffolder reads', () => {
-    for (const name of ['session-context.md']) {
-      expect(entries).toContain(`templates/project/${name}`);
-    }
+    expect(entries).toContain('templates/project/session-context.md');
     expect(entries).not.toContain('templates/project/claude-block.md');
   });
 
