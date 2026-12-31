@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 
+import { wait } from './clock';
 import { git, Refusal } from './git';
 import { committerEnv, readCommittingHome, type Committer } from './homes';
 
@@ -9,11 +10,6 @@ import { committerEnv, readCommittingHome, type Committer } from './homes';
 const LOCKED = /\.lock'|cannot lock ref/;
 const LOCK_WAIT_MS = 100;
 const LOCK_TRIES = 50;
-
-/** Stops for that long. Git is run without handing the turn back, so the wait is too. */
-function wait(milliseconds: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
-}
 
 /**
  * Commits what changed under the named paths of a home, as the home's identity,

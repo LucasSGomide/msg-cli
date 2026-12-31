@@ -1,9 +1,10 @@
 // The state of a roadmap item: which steps were recorded, and when. It sits beside
 // the item's document, and only msg writes it.
 
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { unlessGone } from './fs';
 import { Refusal } from './git';
 import type { Tier } from './tiers';
 
@@ -225,11 +226,11 @@ export function recordedSteps(state: ItemState): Step[] {
  */
 export function readState(folder: string): ItemState | undefined {
   const path = join(folder, STATE_FILE);
-  if (!existsSync(path)) return undefined;
-
   let value: unknown;
   try {
-    value = JSON.parse(readFileSync(path, 'utf8'));
+    const text = unlessGone(() => readFileSync(path, 'utf8'));
+    if (text === undefined) return undefined;
+    value = JSON.parse(text);
   } catch {
     throw broken(path, 'it is not JSON');
   }

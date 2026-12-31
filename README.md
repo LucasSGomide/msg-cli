@@ -238,9 +238,14 @@ msg writes `planning`, `not-started`, `in-progress` and `done`. An item is `plan
 until its planning steps are done, and a hotfix never is. From then on the status
 follows the boxes of its tasks. `done` means built, not shipped.
 
-Only you write `parked`, to set an item aside, and msg leaves it there. To take the
-item up again, write `not-started`, or `planning` when its planning steps are not all
-done, and run `msg sync`. Commit what you change by hand in the home.
+Only you write `parked`, to set an item aside. To take the item up again, write
+`not-started`, or `planning` when its planning steps are not all done, and run
+`msg sync`. Commit what you change by hand in the home.
+
+An item that has been parked for more than 90 days is deleted, with its tasks, when a
+session starts in its project. msg keeps it when one of its tasks is built, when another
+item depends on it, while it has the highest number, and while it has changes you did not
+commit in the home.
 
 ### The build
 
@@ -370,6 +375,7 @@ An exploration, which is research that changes no code, has the same four states
 A prompt or an exploration that has been parked for more than 30 days is deleted when a
 session starts in its project. msg keeps one while it has the highest number of its kind,
 so that no number is given out twice, and one with changes you did not commit in the home.
+An item goes after 90 days, and [more is kept](#the-header-of-an-item).
 
 ## 10. Move to this version
 
@@ -391,9 +397,12 @@ state by hand, once:
   verdict, or `not-started` when nobody did the research yet.
 
 msg now deletes a prompt or an exploration that has been
-[parked for more than 30 days](#9-review-and-commit). What is parked already counts from
-the day the home recorded it, so it may go when the next session starts. To keep one, move
-it to `not-started` before that: `msg prompt 07 not-started`.
+[parked for more than 30 days](#9-review-and-commit), and an item that has been
+[parked for more than 90 days](#the-header-of-an-item), unless it has a built task,
+another item depends on it, or it has the highest number. What is parked already counts
+from the day the home recorded it, so it may go when the next session starts. To keep one,
+move it to `not-started` before that: `msg prompt 07 not-started`, or by hand in the header
+of an item.
 
 ### Your project has table files
 
@@ -554,12 +563,14 @@ silent.
 - **At the start**, a session is told the project, its folders, its open items and
   the planning rules. An agent is told only the project and its folders. When a session
   starts, msg also deletes the prompts and explorations of the project that have been
-  parked for more than 30 days. That is one commit of the home, which msg does not push.
+  parked for more than 30 days, and the items that have been parked for more than 90. It
+  keeps an item that has a built task, that another item depends on, or that has the
+  highest number. All of it is one commit of the home, which msg does not push.
   The session names what was deleted, and you see the same message. To bring all of it
   back, run the command the message ends with, `git -C <home> revert <commit>`. To bring
   back one document, run `git -C <home> checkout <commit>~1 -- <path>`, where `<path>`
   is its file from the root of the home, such as `shop/docs/prompts/08-gift-cards.md`,
-  and commit it.
+  and commit it. An item is two folders, one in `docs/roadmap/` and one in `docs/tasks/`.
 - **When Claude edits code**, msg looks at the branch first. It refuses the edit while
   your repository is on the branch your work lands on. Code is every file in a folder
   named `src`, `lib`, `app`, `test` or `tests`, and files such as `package.json`. Every

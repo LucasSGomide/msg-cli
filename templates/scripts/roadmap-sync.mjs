@@ -16,10 +16,9 @@
  * engine's: it never reads it, never validates it, never rewrites it and never
  * deletes it.
  *
- * A task folder is history and stays for good. Nothing here asks for one to be
- * removed. A header field the engine has no use for is read past without a
- * problem, which is what happens to the `Estimate`, `Landed` and `Merged` of a
- * header written before.
+ * A task folder is history. Nothing here asks for one to be removed. A header
+ * field the engine has no use for is read past without a problem, which is what
+ * happens to the `Estimate`, `Landed` and `Merged` of a header written before.
  *
  * What it never does: tick a checkbox, edit a task file, delete a task folder, or
  * touch hand-written prose.

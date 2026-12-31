@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -12,7 +13,20 @@ import { delimiter, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deleteParked } from '../../src/core/parked';
+import { newState, writeState } from '../../src/core/state';
 import { ADA, planningProject, type PlanningProject } from '../tools/planning-project';
+
+/** Told of each file msg is about to read or to look at. */
+const files = vi.hoisted(() => ({ onUse: (_call: string, _path: unknown): void => {} }));
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof import('node:fs')>();
+  const told = <T extends 'lstatSync' | 'readFileSync'>(call: T) =>
+    ((path: string, ...rest: []) => {
+      files.onUse(call, path);
+      return fs[call](path, ...rest);
+    }) as (typeof fs)[T];
+  return { ...fs, lstatSync: told('lstatSync'), readFileSync: told('readFileSync') };
+});
 
 const OLD = 'docs/prompts/01-old.md';
 const OTHER = 'docs/prompts/02-other.md';
@@ -35,7 +49,10 @@ beforeEach(async () => {
   commit();
 });
 
-afterEach(() => p.remove());
+afterEach(() => {
+  files.onUse = () => {};
+  p.remove();
+});
 
 /** Sets the day, for msg and for the commits git makes. */
 function on(day: string): void {
@@ -441,4 +458,277 @@ describe('the commit', () => {
     writeFileSync(join(bin, 'git'), script, { mode: 0o755 });
     vi.stubEnv('PATH', `${bin}${delimiter}${process.env.PATH}`);
   }
+});
+
+describe('a roadmap item', () => {
+  const ITEM = '03-share-a-list';
+  /** An item with no state and no task. */
+  const BARE = '02-export';
+  const LAST_ITEM = '12-last';
+  const folder = (slug: string) => `docs/roadmap/${slug}`;
+  const tasks = (slug: string) => `docs/tasks/${slug}`;
+  const TASK = `${tasks(ITEM)}/01-store.md`;
+  /** What is there of the items that the tests park. */
+  const left = () => [folder(BARE), folder(ITEM), tasks(ITEM)].filter(isThere);
+
+  beforeEach(() => writeItem(LAST_ITEM, 'not-started'));
+
+  function writeItem(slug: string, status: string, deps = '—'): void {
+    const [number, ...words] = slug.split('-');
+    const header = `**Kind:** feature · **Depends on:** ${deps} · **Status:** ${status}`;
+    const text = `# ${number} — To ${words.join(' ')}\n\n${header}\n\n## Problem\n\nWhy.\n`;
+    p.write(`${folder(slug)}/README.md`, text);
+  }
+
+  /** Two items, parked in the commit that adds them. One has a state, a task and a link to a folder. */
+  function addItems(): void {
+    on('2027-01-01');
+    writeItem(BARE, 'parked');
+    writeItem(ITEM, 'parked');
+    writeState(join(p.project, folder(ITEM)), newState('03', 'feature', '2026-12-01'));
+    symlinkSync('../../prompts', join(p.project, folder(ITEM), 'prompts'));
+    const header = '**Tier:** standard · **Kind:** code · **Depends on:** —';
+    p.write(TASK, `# 01 — Store\n\n${header}\n\n## Acceptance criteria\n\n- [ ] It is stored.\n`);
+    commit();
+  }
+
+  it('is deleted with its tasks when it was parked more than 90 days ago, and no day earlier', async () => {
+    addItems();
+
+    on('2027-04-01');
+    await startSession();
+    expect(left()).toEqual([folder(BARE), folder(ITEM), tasks(ITEM)]);
+
+    on('2027-04-02');
+    await startSession();
+    expect(left()).toEqual([]);
+  });
+
+  it('counts from the last time it was parked, whatever changed in it since', async () => {
+    addItems();
+    for (const [day, status] of [
+      ['2027-01-10', 'not-started'],
+      ['2027-01-20', 'parked'],
+    ] as const) {
+      on(day);
+      writeItem(ITEM, status);
+      commit();
+    }
+    on('2027-03-01');
+    p.edit(`${folder(ITEM)}/README.md`, 'Why.', 'Because.');
+    p.edit(TASK, 'stored', 'kept');
+    commit();
+
+    on('2027-04-20');
+    await startSession();
+    expect(left()).toEqual([folder(ITEM), tasks(ITEM)]);
+
+    on('2027-04-21');
+    await startSession();
+    expect(left()).toEqual([]);
+  });
+
+  it('is listed as deleted and no more as open, and the command brings it back for 90 days', async () => {
+    addItems();
+    expect(await plainContext()).toContain('\n- 03 — To share a list: ');
+    on('2027-04-02');
+
+    const { systemMessage, hookSpecificOutput } = await hooked();
+
+    const lines = ['item 02 — To export', 'item 03 — To share a list'];
+    expect(systemMessage.split('\n').slice(1, -1)).toEqual(lines);
+    expect(hookSpecificOutput.additionalContext).toContain(lines.join('\n'));
+    expect(hookSpecificOutput.additionalContext).not.toContain('\n- 03 — ');
+
+    execFileSync('sh', ['-c', systemMessage.slice(systemMessage.indexOf('git -C '))]);
+    for (const day of ['2027-04-02', '2027-07-01']) {
+      on(day);
+      await startSession();
+      expect(left(), day).toEqual([folder(BARE), folder(ITEM), tasks(ITEM)]);
+    }
+    on('2027-07-02');
+    await startSession();
+    expect(left()).toEqual([]);
+  });
+
+  it.each([
+    ['a file of its folder is changed', () => p.edit(`${folder(ITEM)}/README.md`, 'Why.', 'Mine.')],
+    [
+      'a file of its task folder is staged',
+      () => {
+        p.edit(TASK, 'stored', 'kept');
+        p.git(p.home, 'add', '--all');
+      },
+    ],
+    ['a file of its task folder is untracked', () => p.write(`${tasks(ITEM)}/notes.txt`, 'Mine.')],
+    [
+      'a file of its folder is ignored',
+      () => {
+        p.write('.gitignore', '*.log\n');
+        commit();
+        p.write(`${folder(ITEM)}/notes.log`, 'Mine.');
+      },
+    ],
+    [
+      'it is parked in no commit, which git was told not to report',
+      () => {
+        const doc = `${folder(ITEM)}/README.md`;
+        p.edit(doc, 'parked', 'not-started');
+        commit();
+        p.git(p.project, 'update-index', '--skip-worktree', doc);
+        p.edit(doc, 'not-started', 'parked');
+      },
+    ],
+    [
+      'a criterion of a task is ticked',
+      () => {
+        p.edit(TASK, '[ ]', '[x]');
+        commit();
+      },
+    ],
+    [
+      'its state holds a task as accepted',
+      () => {
+        const accepted = { '01': { status: 'accepted', attempts: [] } } as const;
+        const build = { branch: 'feat/03', base: '', started: '2026-12-02', tasks: accepted };
+        const state = newState('03', 'feature', '2026-12-01');
+        writeState(join(p.project, folder(ITEM)), { ...state, build });
+        commit();
+      },
+    ],
+    ['an item that is done depends on it', () => writeItem('05-done', 'done', '01, 03')],
+  ])('is kept when %s, and the others go', async (_, arrange) => {
+    addItems();
+    arrange();
+
+    on('2028-01-01');
+    await startSession();
+
+    expect(left()).toEqual([folder(ITEM), tasks(ITEM)]);
+  });
+
+  it('goes one session after the item that depends on it', async () => {
+    addItems();
+    writeItem(ITEM, 'parked', '02');
+    commit();
+    on('2027-04-02');
+
+    await startSession();
+    expect(left()).toEqual([folder(BARE)]);
+
+    await startSession();
+    expect(left()).toEqual([]);
+  });
+
+  it('is kept while it has the highest number', async () => {
+    on('2027-01-01');
+    writeItem(LAST_ITEM, 'parked');
+    commit();
+    on('2028-01-01');
+
+    await startSession();
+    expect(isThere(folder(LAST_ITEM))).toBe(true);
+
+    writeItem('13-new', 'done');
+    await startSession();
+    expect(isThere(folder(LAST_ITEM))).toBe(false);
+  });
+
+  it('goes in one commit with the prompts, with its old table file and no other', async () => {
+    addItems();
+    p.write(OLD, prompt('Clean up', 'parked'));
+    const tables = ['docs/roadmap/README.md', 'docs/tasks/README.md'];
+    for (const path of [...tables, `${tasks(ITEM)}/README.md`]) p.write(path, `${path}\n`);
+    commit();
+    const check = await p.msg(p.repo, 'check');
+
+    on('2027-04-02');
+    await startSession();
+
+    const show = p.git(p.home, 'show', '--name-status', '--no-renames', '--format=%b', 'HEAD');
+    expect(show.split('\n').filter(Boolean)).toEqual([
+      'prompt 01 — Clean up, parked since 2027-01-01',
+      'item 02 — To export, parked since 2027-01-01',
+      'item 03 — To share a list, parked since 2027-01-01',
+      `D\tshop/${OLD}`,
+      `D\tshop/${folder(BARE)}/README.md`,
+      `D\tshop/${folder(ITEM)}/README.md`,
+      `D\tshop/${folder(ITEM)}/prompts`,
+      `D\tshop/${folder(ITEM)}/state.json`,
+      `D\tshop/${TASK}`,
+      `D\tshop/${tasks(ITEM)}/README.md`,
+    ]);
+    expect(tables.map((path) => p.read(path))).toEqual(tables.map((path) => `${path}\n`));
+    expect(p.git(p.home, 'status', '--porcelain')).toBe('');
+    expect(await p.msg(p.repo, 'check')).toEqual(check);
+  });
+
+  it.each([
+    ['lists its files', 'lstatSync', 1, '2027-04-02'],
+    ['checks that it can read the roadmap', 'readFileSync', 2, '2027-04-02'],
+    ['reads the open work', 'readFileSync', 1, '2027-01-02'],
+  ])(
+    'is gone, and nothing is said, when another session deletes it while this one %s',
+    async (_, call, nth, day) => {
+      addItems();
+      let uses = 0;
+      files.onUse = (used, path) => {
+        if (used !== call || path !== join(p.project, TASK) || (uses += 1) !== nth) return;
+        for (const root of left()) rmSync(join(p.project, root), { recursive: true });
+        commit();
+      };
+
+      on(day);
+      const output = await hooked();
+
+      expect(left()).toEqual([]);
+      expect(output).toEqual(silent(await plainContext()));
+    },
+  );
+
+  it('stays, and nothing is said, when a task is ticked and msg cannot read another one', async () => {
+    addItems();
+    p.edit(TASK, '[ ]', '[x]');
+    p.write(`${tasks(ITEM)}/02-notes.md`, 'No title.\n');
+    writeItem(BARE, 'not-started');
+    commit();
+
+    on('2028-01-01');
+    const { systemMessage } = await hooked();
+
+    expect(systemMessage).toBeUndefined();
+    expect(isThere(TASK)).toBe(true);
+  });
+
+  it.each([
+    [
+      'git refuses the commit',
+      () => {
+        p.git(p.home, 'config', 'commit.gpgSign', 'true');
+        p.git(p.home, 'config', 'gpg.program', 'false');
+      },
+      /: .*could not commit/,
+    ],
+    [
+      'a document of the roadmap cannot be read, and so does a prompt',
+      () => {
+        addParked();
+        p.write(`${folder(LAST_ITEM)}/README.md`, 'No title.\n');
+      },
+      /: 12-last: /,
+    ],
+  ])('stays when %s, and the session says why', async (_, arrange, why) => {
+    addItems();
+    arrange();
+    on('2027-04-02');
+    const before = p.snapshot();
+    const status = p.git(p.home, 'status', '--porcelain');
+
+    const { systemMessage } = await hooked();
+
+    expect(p.snapshot()).toEqual(before);
+    expect(p.git(p.home, 'status', '--porcelain')).toBe(status);
+    expect(systemMessage).toMatch(/^msg could not delete what stayed parked too long: .+$/);
+    expect(systemMessage).toMatch(why);
+  });
 });

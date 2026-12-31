@@ -1,6 +1,11 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, relative } from 'node:path';
 
+import { wait } from './clock';
+
+const GONE_WAIT_MS = 50;
+const GONE_TRIES = 5;
+
 /** What `use` returns. Undefined when its file is gone: another session may delete one at any moment. */
 export function unlessGone<T>(use: () => T): T | undefined {
   try {
@@ -9,6 +14,20 @@ export function unlessGone<T>(use: () => T): T | undefined {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
     throw error;
   }
+}
+
+/**
+ * What `read` returns, which lists files and then reads each. When one of them is gone it
+ * reads again a moment later: another session may be deleting some. One that is still
+ * missing after that, such as what a link leads to, is an error.
+ */
+export function readAgainIfGone<T extends object>(read: () => T): T {
+  for (let tries = 1; tries < GONE_TRIES; tries += 1) {
+    const found = unlessGone(read);
+    if (found !== undefined) return found;
+    wait(GONE_WAIT_MS);
+  }
+  return read();
 }
 
 /**

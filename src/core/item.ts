@@ -412,7 +412,7 @@ export function pad(number: number): string {
 }
 
 /** The entries of a folder whose name starts with a number and a dash, with that number. */
-function numbered(folder: string): { name: string; number: number }[] {
+export function numbered(folder: string): { name: string; number: number }[] {
   if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) return [];
   return readdirSync(folder)
     .sort()

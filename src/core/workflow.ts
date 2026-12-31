@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { parseSimpleYaml, readText, STATUSES } from '../../templates/scripts/roadmap-sync.mjs';
 import { buildProgress, waitingFixes, type BuildProgress } from './build';
 import { dayOf } from './clock';
+import { readAgainIfGone } from './fs';
 import { taskProblems } from './gates';
 import {
   DESIGN_FILE,
@@ -310,9 +311,11 @@ export function nextOf(cfg: Config, item: ItemRef, landings = landingsIn(cfg)): 
  */
 export function openItems(cfg: Config): Next[] {
   const landings = landingsIn(cfg);
-  const items = listItems(cfg)
-    .filter((item) => existsSync(join(item.folder, STATE_FILE)))
-    .map((item) => nextOf(cfg, item, landings));
+  const items = readAgainIfGone(() =>
+    listItems(cfg)
+      .filter((item) => existsSync(join(item.folder, STATE_FILE)))
+      .map((item) => nextOf(cfg, item, landings)),
+  );
   return [...items.filter(isDue), ...items.filter(isWaiting)];
 }
 

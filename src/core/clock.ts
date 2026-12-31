@@ -6,6 +6,11 @@ export function now(): string {
   return process.env.MSG_NOW || new Date().toISOString();
 }
 
+/** Stops for that long. Files and git are used without handing the turn back, so the wait is too. */
+export function wait(milliseconds: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
+}
+
 /** The day a time falls on where the person is, as `2026-12-27`. */
 export function dayOf(time: string): string {
   const date = new Date(time);
