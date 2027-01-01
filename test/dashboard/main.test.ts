@@ -632,3 +632,113 @@ it("has the server copy, and not the browser, when the server's page says that i
   expect(sent).toEqual([{ text: '/homes/work/doc.md' }]);
   expect(writeText).not.toHaveBeenCalled();
 });
+
+const GIVEN = 'https://laptop.example.ts.net';
+
+/** The page with a doc open, as the server sends it with a given address, opened at `origin`. Its server copies. */
+async function givenPage(origin: string) {
+  const listeners: Record<string, (event: object) => void> = {};
+  const app = {
+    innerHTML: '',
+    querySelector: () => null,
+    addEventListener: (type: string, listener: (event: object) => void) =>
+      (listeners[type] = listener),
+  };
+  const metas: Record<string, string> = { token: '', copy: 'server', origin: GIVEN };
+  vi.stubGlobal('location', { search: '', origin });
+  vi.stubGlobal('document', {
+    activeElement: null,
+    getElementById: () => app,
+    querySelector: (selector: string) => ({
+      content: metas[/msg-homes-(\w+)/.exec(selector)![1]!],
+    }),
+  });
+  const opened = vi.fn();
+  vi.stubGlobal('window', { open: opened });
+  const writeText = vi.fn(async () => {});
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  const sent: string[] = [];
+  vi.stubGlobal('fetch', async (url: string) => {
+    sent.push(url);
+    if (url === '/api/doc') return Response.json({ html: '<h1>A doc</h1>' });
+    if (url === '/api/open') return Response.json({});
+    if (url === '/api/copy') return Response.json({ copied: true });
+    return Response.json({
+      state: 'read',
+      homes: ['work'],
+      home: 'work',
+      readAt: '2026-12-29T17:03:00Z',
+      git: { changed: 0 },
+      msgVersion: '0.5.0',
+      account: {},
+      projects: [{ name: 'garden', items: [] }],
+    });
+  });
+  vi.resetModules();
+  await import('../../src/dashboard/page/main');
+  const click = (dataset: object) =>
+    listeners.click!({
+      target: { closest: (selector: string) => (selector === 'a' ? null : { dataset }) },
+    });
+  const shows = (text: string) =>
+    vi.waitFor(() => expect(app.innerHTML).toContain(text), { interval: 1 });
+  await shows('Read 29');
+  click({ action: 'open', path: '/homes/work/doc.md' });
+  await shows('<h1>A doc</h1>');
+  sent.length = 0;
+  return {
+    sent,
+    opened,
+    writeText,
+    click,
+    shows,
+    drawn: () => app.innerHTML,
+    follow: (href: string) =>
+      listeners.click!({
+        target: { closest: () => ({ getAttribute: () => href }) },
+        preventDefault: () => {},
+      }),
+  };
+}
+
+it('opens a web address in a new tab of the browser on a page at the given address, and asks the server for nothing', async () => {
+  const page = await givenPage(GIVEN);
+  const before = page.drawn();
+  page.click({ action: 'web', path: 'https://a.example/' });
+  page.follow('http://b.example/');
+  page.follow('file:///etc/hosts');
+  // Checked at once: a browser stops a tab that is opened after the click.
+  expect(page.opened.mock.calls).toEqual([
+    ['https://a.example/', '_blank', 'noopener'],
+    ['http://b.example/', '_blank', 'noopener'],
+  ]);
+  expect(page.sent).toEqual([]);
+  expect(page.drawn()).toBe(before);
+});
+
+it('copies to the clipboard of the browser on a page at the given address, and shows the text when it cannot', async () => {
+  const page = await givenPage(GIVEN);
+  for (const text of ['/homes/work/doc.md', '/msg:build 7']) {
+    page.click({ action: 'copy', path: text });
+    expect(page.writeText).toHaveBeenLastCalledWith(text);
+  }
+  page.click({ action: 'copy', path: '/homes/work/doc.md' });
+  await page.shows('Path copied');
+  page.writeText.mockRejectedValueOnce(new Error('denied'));
+  for (const navigator of [undefined, {}]) {
+    if (navigator) vi.stubGlobal('navigator', navigator);
+    page.click({ action: 'copy', path: '/homes/work/doc.md' });
+    await page.shows('The path could not be copied.');
+  }
+  expect(page.sent).toEqual([]);
+});
+
+it('has the server open and copy on the local page of a server with a given address', async () => {
+  const page = await givenPage('http://127.0.0.1:4321');
+  page.click({ action: 'web', path: 'https://a.example/' });
+  page.click({ action: 'copy', path: '/homes/work/doc.md' });
+  await page.shows('Path copied');
+  expect(page.sent).toEqual(['/api/open', '/api/copy']);
+  expect(page.opened).not.toHaveBeenCalled();
+  expect(page.writeText).not.toHaveBeenCalled();
+});

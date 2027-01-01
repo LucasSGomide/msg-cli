@@ -84,7 +84,11 @@ export function createApp({
             "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:",
           'Referrer-Policy': 'no-referrer',
         },
-        body: pageHtml(token, copy !== undefined),
+        body: pageHtml(
+          token,
+          copy !== undefined,
+          given && !origins.includes(given) ? given : undefined,
+        ),
       };
     if (path === '/page.js')
       return { status: 200, headers: headersFor('text/javascript'), body: assets['page.js'] };

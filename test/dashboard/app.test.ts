@@ -159,3 +159,15 @@ it('lets the page run scripts of the server only, and style inline and embed fon
     "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:",
   );
 });
+
+it('puts a given address that is not a local one into the page, inside its attribute, and else leaves the page as it was', async () => {
+  const page = async (given?: string) => String((await start({ given }).ask('GET', '/')).body);
+  const plain = await page();
+  expect(await page(ORIGIN)).toBe(plain);
+  expect(await page(LOCALHOST)).toBe(plain);
+  expect(plain).not.toContain('msg-homes-origin');
+  expect(await page(GIVEN)).toContain(`<meta name="msg-homes-origin" content="${GIVEN}">`);
+  expect(await page('https://a"&b')).toContain(
+    '<meta name="msg-homes-origin" content="https://a&quot;&amp;b">',
+  );
+});

@@ -80,6 +80,12 @@ function keepHome(home: string) {
   }
 }
 
+const meta = (name: string) =>
+  document.querySelector<HTMLMetaElement>(`meta[name="msg-homes-${name}"]`)?.content;
+
+/** The page was opened at the given address, so a link and a copy belong to this browser and not to the server. */
+const elsewhere = meta('origin') === location.origin;
+
 const page = createPage({
   token: document.querySelector<HTMLMetaElement>('meta[name="msg-homes-token"]')!.content,
   home: new URLSearchParams(location.search).get('home') || undefined,
@@ -90,8 +96,8 @@ const page = createPage({
   draw,
   // Async, so that a browser with no clipboard refuses as one that says no does.
   copy: async (text) => navigator.clipboard.writeText(text),
-  serverCopies:
-    document.querySelector<HTMLMetaElement>('meta[name="msg-homes-copy"]')?.content === 'server',
+  serverCopies: !elsewhere && meta('copy') === 'server',
+  openTab: elsewhere ? (url) => void window.open(url, '_blank', 'noopener') : undefined,
   // A classic script, which leaves the library in `mermaid` of the window.
   mermaid: () =>
     new Promise((resolve, reject) => {

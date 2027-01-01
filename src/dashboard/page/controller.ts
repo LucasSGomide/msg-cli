@@ -20,6 +20,8 @@ export interface PageOptions {
   copy: (text: string) => Promise<void>;
   /** The server copies instead, where the browser reports a write that it did not make. */
   serverCopies?: boolean;
+  /** Opens a web address in this browser, where the server would open it on another device. */
+  openTab?: (url: string) => void;
 }
 
 export interface Page {
@@ -35,7 +37,7 @@ export interface Page {
   showList: (listed: boolean) => void;
   /** Shows the docs with these words in place of the list. Without words, the list. */
   search: (words: string) => void;
-  /** Has the server open a web address in the browser. */
+  /** Opens a web address in a new tab, or has the server open it in the browser. */
   browse: (url: string) => Promise<void>;
   /** Copies a text, and says on the page whether it could. */
   copy: (text: string) => Promise<void>;
@@ -56,6 +58,7 @@ export function createPage({
   mermaid,
   copy: write,
   serverCopies,
+  openTab,
 }: PageOptions): Page {
   const drawDiagrams = diagramDrawer(mermaid);
   let state: PageState = { unanswered: false, unfolded: new Set() };
@@ -185,11 +188,11 @@ export function createPage({
       }),
     showList: (listed) => set({ listed }),
     search: (search) => set({ search }),
-    browse: (url) =>
-      post('/api/open', { url }).then(
-        () => undefined,
-        () => set({ unanswered: true }),
-      ),
+    // The tab opens before anything is awaited, or the browser stops it.
+    browse: async (url) => {
+      if (openTab) return openTab(url);
+      await post('/api/open', { url }).catch(() => set({ unanswered: true }));
+    },
     fold: (key) => {
       const unfolded = new Set(state.unfolded);
       if (!unfolded.delete(key)) unfolded.add(key);
