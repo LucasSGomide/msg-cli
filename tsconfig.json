@@ -24,5 +24,8 @@
     "resolveJsonModule": true,
     "isolatedModules": true
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "*.config.ts"]
+  "include": ["src/**/*.ts", "test/**/*.ts", "*.config.ts"],
+  // What runs in the browser is checked by tsconfig.page.json, with the types of the DOM.
+  // Here those would let a command use `document`.
+  "exclude": ["src/dashboard/page", "test/dashboard/page.test.ts", "test/dashboard/main.test.ts"]
 }
