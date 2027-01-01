@@ -62,6 +62,8 @@ export function createPage({
   /** What "Refresh" asks for. */
   let wanted: Wanted = { home, last };
   let lastRead = 0;
+  /** What was open in each home that was left, for as long as the tab lives. */
+  const left = new Map<string, Pick<PageState, 'doc' | 'dashboard' | 'unfolded'>>();
 
   function set(change: Partial<PageState>) {
     // What is chosen: a doc has a full path, which no project's name is.
@@ -106,17 +108,19 @@ export function createPage({
       answer.state === 'read' &&
       before?.state === 'read' &&
       before.home === answer.home;
-    const doc = sameHome ? state.doc : undefined;
+    if (!sameHome && before?.state === 'read') left.set(before.home, state);
+    const kept = sameHome ? state : answer.state === 'read' ? left.get(answer.home) : undefined;
+    const doc = kept?.doc;
     const dashboard =
-      sameHome && answer.projects.some(({ name }) => name === state.dashboard)
-        ? state.dashboard
+      answer.state === 'read' && answer.projects.some(({ name }) => name === kept?.dashboard)
+        ? kept?.dashboard
         : undefined;
     set({
       reading: undefined,
       answer,
       doc,
       dashboard,
-      unfolded: sameHome ? state.unfolded : new Set(),
+      unfolded: kept?.unfolded ?? new Set(),
       ...(!sameHome && { listed: false }),
     });
     if (doc) await open(doc.path);

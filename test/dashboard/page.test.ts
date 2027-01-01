@@ -1729,3 +1729,94 @@ it('gives an item with no state neither a word nor a circle, and keeps the lines
   expect(cellsOf(last())[0]![1]).toBe('Build is due, step 7 of 7');
   expect(mainOf(last())).not.toContain('class="dot ');
 });
+
+type Started = ReturnType<typeof start>;
+
+/** Chooses a home in the drop-down, and answers its read and the read of the doc that was open there. */
+async function goTo({ page, sent }: Started, answer: HomeAnswer, doc?: DocAnswer) {
+  const requests = sent.length;
+  const choosing = page.choose((answer as { home: string }).home);
+  sent[requests]!.answer(answer);
+  if (doc) {
+    await vi.waitFor(() => expect(sent).toHaveLength(requests + 2), { interval: 1 });
+    sent[requests + 1]!.answer(doc);
+  }
+  await choosing;
+}
+
+it('shows again the doc that was open in a home, read again, with the rows as they were', async () => {
+  const started = await openedDoc();
+  started.page.fold('crops');
+  started.page.fold('fields');
+  const before = started.last();
+  await goTo(started, OWN);
+  await goTo(started, DOCS, { html: '<h1>As it is</h1>' });
+  expect(started.sent.at(-1)).toMatchObject({
+    path: '/api/doc',
+    body: { home: 'work', path: ITEM.doc },
+  });
+  expect(started.last()).toBe(before.replace('As it was', 'As it is'));
+});
+
+it.each<[string, (page: Started['page']) => void]>([
+  ['the dashboard of a project', (page) => page.showDashboard('crops')],
+  ['Home with a row unfolded', (page) => page.fold('fields')],
+])('shows again %s in a home that is chosen again', async (_, show) => {
+  const started = await opened(DOCS);
+  show(started.page);
+  const before = started.last();
+  await goTo(started, OWN);
+  await goTo(started, DOCS);
+  expect(started.last()).toBe(before);
+});
+
+it('keeps for each home its own', async () => {
+  const started = await openedDoc();
+  const work = started.last();
+  await goTo(started, OWN);
+  started.page.showDashboard('garden');
+  const own = started.last();
+  for (let round = 0; round < 2; round++) {
+    await goTo(started, DOCS, { html: '<h1>As it was</h1>' });
+    expect(started.last()).toBe(work);
+    await goTo(started, OWN);
+    expect(started.last()).toBe(own);
+  }
+});
+
+it('says that the doc that was open could not be read, when it is gone', async () => {
+  const started = await openedDoc();
+  await goTo(started, OWN);
+  await goTo(started, DOCS, {});
+  expect(textOf(started.last())).toContain('This doc could not be read');
+  expect(started.last()).not.toContain('As it was');
+});
+
+it('shows Home when the project of the dashboard that was open is gone', async () => {
+  const started = await opened(DOCS);
+  started.page.showDashboard('fields');
+  await goTo(started, OWN);
+  await goTo(started, { ...DOCS, projects: [DOCS.projects[0]!] });
+  expect(textOf(started.last())).toContain('Home msg version');
+});
+
+it('shows a doc that was still being read only in its own home', async () => {
+  const started = await opened(DOCS);
+  const opening = started.page.open(ITEM.doc);
+  await goTo(started, OWN);
+  const own = started.last();
+  started.sent[1]!.answer({ html: '<h1>Late</h1>' });
+  await opening;
+  expect(started.last()).toBe(own);
+  await goTo(started, DOCS, { html: '<h1>As it is</h1>' });
+  expect(started.last()).toContain('<h1>As it is</h1>');
+});
+
+it('keeps what was open when the server does not answer a choice', async () => {
+  const { page, sent, last } = await openedDoc();
+  const choosing = page.choose('own');
+  sent[2]!.fail();
+  await choosing;
+  expect(textOf(last())).toContain(NO_ANSWER);
+  expect(last()).toContain('<h1>As it was</h1>');
+});
