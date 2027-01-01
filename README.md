@@ -320,6 +320,37 @@ and the work goes on where it stopped. A step that was recorded is not done agai
 
 `msg status --all` covers every project of every home.
 
+To see it in a browser:
+
+```sh
+msg dashboard
+```
+
+It serves a page at `http://127.0.0.1:4321`, on 127.0.0.1 only, that shows every home,
+one at a time. It prints the address, opens no browser, and runs until you stop it.
+`--port <number>` picks another port.
+
+- The drop-down at the top chooses the home. The home is in the address of the page, as
+  `?home=<name>`, so a reload keeps it, and two tabs can show two homes.
+- The page opens on "Home". It shows the version of msg, the git name, email and GitHub
+  account of the home, and each project with how many items, prompts and explorations
+  are open. Above it is the git status of the home: the files with uncommitted changes
+  and, with a remote, the commits to push and to pull, and when it was last fetched.
+- The dashboard of a project lists its open items, prompts and explorations, each with
+  its status and next step. An item is open while a step of it is due, and once built
+  while it waits to ship. A prompt or an exploration is open while it is not started,
+  in progress or parked.
+- The list at the left has every planning document of each project, and a search. A
+  document opens formatted, with its tick boxes, links and diagrams. A design opens as
+  it is drawn.
+- "Copy path" copies where a document is, and the button beside a next step copies the
+  command. On a Wayland desktop a copy needs `wl-copy`, from the package
+  `wl-clipboard`.
+
+The page only reads: it changes no file, commit or local branch of a home. "Refresh"
+reads the home again, and fetches it from its remote first, when it has one. Nothing
+else on the page reaches a remote.
+
 ## 8. Keep the documents true
 
 Documents grow, and code moves on. When you want to clean up, run:
@@ -490,6 +521,7 @@ such a repository to a home:
 | `msg new <path>`                        | Starts a new project.                                                                  |
 | `msg link <path>`                       | Makes a project for a repository that exists.                                          |
 | `msg guide`                             | Opens a cheat sheet in the browser: which command to use, and when.                    |
+| `msg dashboard [--port <number>]`       | Serves a page that shows every home, until you stop it.                                |
 | `msg status [--all]`                    | Lists what is open.                                                                    |
 | `msg next [NN]`                         | Says which step is due, and what to run.                                               |
 | `msg item new "<title>"`                | Opens a roadmap item.                                                                  |
