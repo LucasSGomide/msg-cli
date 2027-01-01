@@ -327,8 +327,8 @@ msg dashboard
 ```
 
 It serves a page at `http://127.0.0.1:4321`, on 127.0.0.1 only, that shows every home,
-one at a time. It prints the address, opens no browser, and runs until you stop it.
-`--port <number>` picks another port.
+one at a time. It prints the address, and with `--origin` the one you gave too, opens no
+browser, and runs until you stop it. `--port <number>` picks another port.
 
 - The drop-down at the top chooses the home. The home is in the address of the page, as
   `?home=<name>`, so a reload keeps it, and two tabs can show two homes.
@@ -344,12 +344,45 @@ one at a time. It prints the address, opens no browser, and runs until you stop 
   document opens formatted, with its tick boxes, links and diagrams. A design opens as
   it is drawn.
 - "Copy path" copies where a document is, and the button beside a next step copies the
-  command. On a Wayland desktop a copy needs `wl-copy`, from the package
-  `wl-clipboard`.
+  command. On a Wayland desktop a copy on the local page needs `wl-copy`, from the
+  package `wl-clipboard`.
 
 The page only reads: it changes no file, commit or local branch of a home. "Refresh"
 reads the home again, and fetches it from its remote first, when it has one. Nothing
 else on the page reaches a remote.
+
+### Open it from another device
+
+`--origin <address>` names one more address that the page may be opened at, such as
+`https://laptop.example.ts.net`, for another device that reaches this computer over a
+private network. The address is `http` or `https`, a host and, when it needs one, a
+port, with no path. msg still listens on 127.0.0.1 only, so something on the computer,
+such as the proxy of that network, has to pass the requests on to it.
+
+On a page opened at that address, a web link opens in a new tab of the browser that
+shows it, and a copy goes to the clipboard of that device. A browser allows such a copy
+only over `https`. The local page works as it does without `--origin`.
+
+**Never make the page public**, as `tailscale funnel` would. There is no sign-in: whoever
+can reach the address can read every home on the computer. With Tailscale, that is each
+device of your private network, until its access rules say otherwise.
+
+To reach the page through [Tailscale](https://tailscale.com):
+
+1. On the DNS page of its admin console, turn on MagicDNS, and then HTTPS certificates.
+   The certificate puts the name of the computer and of its network in a public log, so
+   change a name that says too much before.
+2. Run `tailscale serve --bg 4321`, with the port of the dashboard. It prints the
+   address.
+3. Run `msg dashboard --origin <that address>`, and open the address on the other device.
+
+`tailscale serve --https=443 off` stops serving it. Do not use `tailscale serve reset`,
+which clears everything that is served. Until you stop it, the address stays on when msg
+is stopped, and after a restart of the computer.
+
+On Linux these `tailscale serve` commands need `sudo`, or run
+`sudo tailscale set --operator=$USER` once. This holds although the docs of Tailscale say
+that a port needs no root.
 
 ## 8. Keep the documents true
 
@@ -513,33 +546,33 @@ such a repository to a home:
 
 `msg --help` describes every option.
 
-| Command                                 | What it does                                                                           |
-| --------------------------------------- | -------------------------------------------------------------------------------------- |
-| `msg init <name>`                       | Creates a home, or sets one up again after you cloned it.                              |
-| `msg set-remote <address>`              | Sets the remote of the home you are in.                                                |
-| `msg homes`                             | Lists the homes on this machine and their projects.                                    |
-| `msg new <path>`                        | Starts a new project.                                                                  |
-| `msg link <path>`                       | Makes a project for a repository that exists.                                          |
-| `msg guide`                             | Opens a cheat sheet in the browser: which command to use, and when.                    |
-| `msg dashboard [--port <number>]`       | Serves a page that shows every home, until you stop it.                                |
-| `msg status [--all]`                    | Lists what is open.                                                                    |
-| `msg next [NN]`                         | Says which step is due, and what to run.                                               |
-| `msg item new "<title>"`                | Opens a roadmap item.                                                                  |
-| `msg task new <NN> "<title>"`           | Adds a task to an item.                                                                |
-| `msg done <NN> <step>`                  | Checks a step, records it and commits it.                                              |
-| `msg build <NN>`                        | Says what the build needs next. `--retry` gives a failed task three more attempts.     |
-| `msg fix new`, `msg fix ready`          | Open a fix on an item that was built, and start its build.                             |
-| `msg hotfix new`, `msg hotfix ready`    | Open a hotfix, and start its build.                                                    |
-| `msg ship <NN>`                         | Records that an item reached the branch your work lands on. `--merge` merges a hotfix. |
-| `msg check`                             | Checks the whole project: `project.yml`, the rules, items, tasks and prompts.          |
-| `msg prompt [<NN> <state>]`             | Lists prompts to run, each with its next step, or moves one. `--json` lists all.       |
-| `msg exploration [<NN> <state>]`        | Does the same for explorations, also with `--json`.                                    |
-| `msg exploration new "<title>"`         | Opens an exploration.                                                                  |
-| `msg improve start`, `msg improve done` | Open and close a run of `/msg:improve`.                                                |
-| `msg sync`                              | Writes the statuses of your items again, as the boxes of their tasks give them.        |
-| `msg gh pr`, `msg gh api`               | Run `gh` as the GitHub account of the home.                                            |
-| `msg where`, `msg context`              | Print the project folder, and what a session is told.                                  |
-| `msg guard <file>...`                   | Says whether a file may be edited now. The plugin asks it.                             |
+| Command                                                | What it does                                                                           |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `msg init <name>`                                      | Creates a home, or sets one up again after you cloned it.                              |
+| `msg set-remote <address>`                             | Sets the remote of the home you are in.                                                |
+| `msg homes`                                            | Lists the homes on this machine and their projects.                                    |
+| `msg new <path>`                                       | Starts a new project.                                                                  |
+| `msg link <path>`                                      | Makes a project for a repository that exists.                                          |
+| `msg guide`                                            | Opens a cheat sheet in the browser: which command to use, and when.                    |
+| `msg dashboard [--port <number>] [--origin <address>]` | Serves a page that shows every home, until you stop it.                                |
+| `msg status [--all]`                                   | Lists what is open.                                                                    |
+| `msg next [NN]`                                        | Says which step is due, and what to run.                                               |
+| `msg item new "<title>"`                               | Opens a roadmap item.                                                                  |
+| `msg task new <NN> "<title>"`                          | Adds a task to an item.                                                                |
+| `msg done <NN> <step>`                                 | Checks a step, records it and commits it.                                              |
+| `msg build <NN>`                                       | Says what the build needs next. `--retry` gives a failed task three more attempts.     |
+| `msg fix new`, `msg fix ready`                         | Open a fix on an item that was built, and start its build.                             |
+| `msg hotfix new`, `msg hotfix ready`                   | Open a hotfix, and start its build.                                                    |
+| `msg ship <NN>`                                        | Records that an item reached the branch your work lands on. `--merge` merges a hotfix. |
+| `msg check`                                            | Checks the whole project: `project.yml`, the rules, items, tasks and prompts.          |
+| `msg prompt [<NN> <state>]`                            | Lists prompts to run, each with its next step, or moves one. `--json` lists all.       |
+| `msg exploration [<NN> <state>]`                       | Does the same for explorations, also with `--json`.                                    |
+| `msg exploration new "<title>"`                        | Opens an exploration.                                                                  |
+| `msg improve start`, `msg improve done`                | Open and close a run of `/msg:improve`.                                                |
+| `msg sync`                                             | Writes the statuses of your items again, as the boxes of their tasks give them.        |
+| `msg gh pr`, `msg gh api`                              | Run `gh` as the GitHub account of the home.                                            |
+| `msg where`, `msg context`                             | Print the project folder, and what a session is told.                                  |
+| `msg guard <file>...`                                  | Says whether a file may be edited now. The plugin asks it.                             |
 
 You type the first five yourself, to set things up. After that you will mostly type
 `msg status`. The skills run most of the others.
