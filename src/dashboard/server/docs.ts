@@ -58,11 +58,10 @@ const ARTIFACT = /https:\/\/claude\.ai\/artifact\/[\w-]+(?:[/?#][\w\-/?#=&%.]*[\
 
 const beforeHash = (address: string) => address.split('#')[0];
 
-/** The address the `state.json` beside an item's document records for its design. */
-function recordedArtifact(document: string): string | undefined {
+/** The address the `state.json` beside an item's document, or its design, records for the design. */
+export function recordedArtifact(file: string): string | undefined {
   try {
-    const address = readState(path.dirname(document))?.steps.design?.artifact;
-    return address === undefined ? undefined : beforeHash(address);
+    return readState(path.dirname(file))?.steps.design?.artifact;
   } catch {
     return undefined;
   }
@@ -78,7 +77,8 @@ function designArtifact(standard: string, items: ListedDoc[]): string | undefine
   }
   for (const item of items) {
     const recorded = recordedArtifact(item.path);
-    const canvas = named.find((address) => beforeHash(address) === recorded);
+    const canvas =
+      recorded && named.find((address) => beforeHash(address) === beforeHash(recorded));
     if (canvas) return canvas;
   }
   return named[0];
