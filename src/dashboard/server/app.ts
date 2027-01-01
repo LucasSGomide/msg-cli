@@ -23,8 +23,10 @@ export interface AppAnswer {
 
 export interface AppOptions {
   token: string;
-  /** The server's own addresses, one of which every POST must come from. */
+  /** The server's own addresses. Every POST must come from one of them, or from `given`. */
   origins: string[];
+  /** One more address the page may be opened at. From there it reads, and opens and copies nothing on this computer. */
+  given?: string;
   assets: {
     'page.js': string | Buffer;
     'page.css': string | Buffer;
@@ -65,6 +67,7 @@ function sameToken(given: string | string[] | undefined, token: string): boolean
 export function createApp({
   token,
   origins,
+  given,
   assets,
   read,
   readDoc,
@@ -97,7 +100,13 @@ export function createApp({
     if (method === 'GET') return get(path);
     if (method !== 'POST') return NOT_FOUND;
     if (!sameToken(headers['x-msg-homes-token'], token)) return FORBIDDEN;
-    if (typeof headers.origin !== 'string' || !origins.includes(headers.origin)) return FORBIDDEN;
+    const { origin } = headers;
+    if (typeof origin !== 'string') return FORBIDDEN;
+    const local = origins.includes(origin);
+    if (!local && origin !== given) return FORBIDDEN;
+    // A program on another device can claim a local Origin, and the proxy that passes it on adds this header.
+    const here = local && headers['x-forwarded-for'] === undefined;
+    if (!here && (path === '/api/open' || path === '/api/copy')) return FORBIDDEN;
     if (body.length > MAX_BODY_BYTES) return TOO_LARGE;
     if (
       path !== '/api/home' &&

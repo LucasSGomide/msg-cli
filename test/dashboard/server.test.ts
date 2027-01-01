@@ -21,6 +21,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const CLI = path.join(ROOT, 'dist', 'cli.js');
 const GIT = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
 
+const GIVEN = 'https://laptop.example.ts.net';
+
 let home: string;
 const running: ChildProcess[] = [];
 
@@ -49,21 +51,25 @@ const environment = () => ({
   PATH: path.join(home, 'bin'),
 });
 
-/** Runs the built command in a folder that is not the repository's. */
-async function start(env: Record<string, string> = {}, { cli = CLI, port = '0' } = {}) {
-  const child = spawn(process.execPath, [cli, 'dashboard', '--port', port], {
+/** Runs the built command in a folder that is not the repository's. With an `origin`, each POST comes from there. */
+async function start(
+  env: Record<string, string> = {},
+  { cli = CLI, port = '0', origin }: { cli?: string; port?: string; origin?: string } = {},
+) {
+  const given = origin === undefined ? [] : ['--origin', origin];
+  const child = spawn(process.execPath, [cli, 'dashboard', '--port', port, ...given], {
     cwd: home,
     env: { ...environment(), ...env },
   });
   running.push(child);
   const [printed] = await Promise.race([once(child.stdout, 'data'), once(child, 'exit')]);
-  const address = /^Msg homes is serving (http:\/\/127\.0\.0\.1:\d+)\n$/.exec(String(printed))![1]!;
+  const address = /^Msg homes is serving (http:\/\/127\.0\.0\.1:\d+)\n/.exec(String(printed))![1]!;
   const page = await (await fetch(`${address}/?home=work`)).text();
   const token = /<meta name="msg-homes-token" content="([0-9a-f]{64})">/.exec(page)![1]!;
   const ask = (url: string, body: string) =>
     fetch(address + url, {
       method: 'POST',
-      headers: { 'X-Msg-Homes-Token': token, Origin: address },
+      headers: { 'X-Msg-Homes-Token': token, Origin: origin ?? address },
       body,
     });
   const post = async (url: string, body: object) => (await ask(url, JSON.stringify(body))).json();
@@ -95,7 +101,10 @@ it('reads the homes again at each request, and answers with the version of msg',
   expect(await post('/api/doc', { home: 'work', path: doc })).toEqual({ html: '<h1>Sow</h1>\n' });
 });
 
-it('leaves every file of a home as it was, its git folder included', async () => {
+it.each([
+  ['the local address', undefined],
+  ['a given one', GIVEN],
+])('leaves every file of a home as it was, its git folder included, for %s', async (_, origin) => {
   const folder = path.join(home, 'msg', 'work');
   write('msg/work/home.yml', 'name: work\n');
   write('msg/work/fields/project.yml', 'target: main\n');
@@ -119,7 +128,7 @@ it('leaves every file of a home as it was, its git folder included', async () =>
       .sort()
       .map((file) => [file, readFileSync(file, 'latin1')]);
   const before = files();
-  const { post } = await start();
+  const { post } = await start({}, { origin });
   expect(await post('/api/home', {})).toMatchObject({ state: 'read', git: { changed: 1 } });
   expect(
     await post('/api/doc', { home: 'work', path: 'fields/docs/prompts/01-sow.md' }),
@@ -145,9 +154,11 @@ it('takes the port it is given, and ends with one line when it is taken', async 
 });
 
 it('listens on 127.0.0.1 and on no other address', async () => {
-  const { port } = new URL((await start()).address);
-  for (const other of ['127.0.0.2', '[::1]'])
-    await expect(fetch(`http://${other}:${port}/`), other).rejects.toThrow();
+  for (const origin of [undefined, GIVEN]) {
+    const { port } = new URL((await start({}, { origin })).address);
+    for (const other of ['127.0.0.2', '[::1]'])
+      await expect(fetch(`http://${other}:${port}/`), other).rejects.toThrow();
+  }
 });
 
 it('answers 413 to a body that is too long to read whole', async () => {

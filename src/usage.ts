@@ -31,13 +31,16 @@ Usage
   msg guide                     open a cheat sheet in the browser: which command to use
                                 when, the steps of a feature, where things are kept,
                                 and what to do when something stops
-  msg dashboard [--port <number>]
+  msg dashboard [--port <number>] [--origin <address>]
                                 serve a page that shows each home on this machine, its
                                 projects, what is open in them and their planning
                                 docs; it prints the address, http://127.0.0.1:4321,
                                 opens no browser, and runs until it is stopped; the
                                 page changes nothing in a home; --port picks another
-                                port, and 0 takes a free one
+                                port, and 0 takes a free one; --origin names one more
+                                address the page may be opened at, such as
+                                https://laptop.example.ts.net, for another device that
+                                a private network lets reach this machine
   msg homes                     list the homes on this machine and their projects
   msg gh <pr|api> [...]         run gh pr or gh api as the GitHub account of the home
                                 the working folder belongs to, whichever account gh

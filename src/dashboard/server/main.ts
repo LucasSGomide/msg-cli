@@ -28,8 +28,11 @@ async function readBody(request: http.IncomingMessage): Promise<Buffer> {
   return Buffer.concat(chunks).subarray(0, MAX_BODY_BYTES + 1);
 }
 
-/** Serves the page until msg is stopped, and answers with its address. Rejects when it cannot have the port. */
-export async function serve(port: number): Promise<string> {
+/**
+ * Serves the page until msg is stopped, and answers with its address. Rejects when it cannot have the port.
+ * `given` is one more address that the page may be opened at, as a browser writes it in `Origin`.
+ */
+export async function serve(port: number, given?: string): Promise<string> {
   const asset = (name: string) => readFileSync(path.join(DASHBOARD_DIR, name));
   const assets = {
     'page.js': asset('page.js'),
@@ -50,6 +53,7 @@ export async function serve(port: number): Promise<string> {
   const app = createApp({
     token: randomBytes(32).toString('hex'),
     origins: [`http://${HOST}:${actual}`, `http://localhost:${actual}`],
+    given,
     assets,
     read,
     readDoc: docReader(),

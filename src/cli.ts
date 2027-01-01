@@ -74,6 +74,7 @@ const OPTIONS = {
   note: { type: 'string' },
   question: { type: 'string' },
   port: { type: 'string' },
+  origin: { type: 'string' },
 } as const;
 
 /** What `msg new` is told about a project. `msg link` reads it from the repository. */
@@ -124,7 +125,7 @@ export async function run(argv: string[]): Promise<ExitCode> {
             : hookContext(resolveRoot(values.root), values.hook),
         );
       case 'dashboard':
-        return emit(await dashboard(positionals, { port: values.port }));
+        return emit(await dashboard(positionals, { port: values.port, origin: values.origin }));
       case 'done':
         return emit(
           done(resolveRoot(values.root), positionals, {

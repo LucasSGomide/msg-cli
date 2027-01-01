@@ -4,21 +4,27 @@ import type { HomeAnswer, Wanted } from '../../src/dashboard/shared/home';
 
 const TOKEN = 'a'.repeat(64);
 const ORIGIN = 'http://127.0.0.1:5199';
+const LOCALHOST = 'http://localhost:5199';
+const GIVEN = 'https://laptop.example.ts.net';
+/** What a proxy adds to a request that it passes on. */
+const PROXIED = { host: 'laptop.example.ts.net', 'x-forwarded-for': '192.0.2.7' };
 
-function start() {
+function start({ given, wayland = true }: { given?: string; wayland?: boolean } = {}) {
   const read = vi.fn<(wanted: Wanted, refresh: boolean) => Promise<HomeAnswer>>(() =>
     Promise.resolve({ state: 'none', homes: [], lookedIn: '~/msg' }),
   );
   const readDoc = vi.fn(() => Promise.resolve({}));
   const open = vi.fn<(url: string) => void>();
+  const copy = vi.fn(() => Promise.resolve(true));
   const app = createApp({
     token: TOKEN,
-    origins: [ORIGIN],
+    origins: [ORIGIN, LOCALHOST],
+    given,
     assets: { 'page.js': '', 'page.css': '', 'mermaid.js': '' },
     read,
     readDoc,
     open,
-    copy: () => Promise.resolve(true),
+    copy: wayland ? copy : undefined,
   });
   const ask = (
     method: string,
@@ -32,7 +38,7 @@ function start() {
       headers: { 'x-msg-homes-token': TOKEN, origin: ORIGIN, ...headers },
       body: Buffer.from(JSON.stringify(body)),
     });
-  return { ask, read, readDoc, open };
+  return { ask, read, readDoc, open, copy };
 }
 
 it.each<[string, Record<string, string | undefined>]>([
@@ -42,17 +48,60 @@ it.each<[string, Record<string, string | undefined>]>([
   ['no Origin', { origin: undefined }],
   ['a foreign Origin', { origin: 'http://example.com' }],
   ['the Origin of another port', { origin: 'http://127.0.0.1:5200' }],
-])('answers 403 to every POST with %s, and reads nothing', async (_, headers) => {
-  const { ask, read, readDoc } = start();
-  for (const url of ['/api/home', '/api/refresh', '/api/doc', '/api/copy']) {
-    expect((await ask('POST', url, {}, { text: 'a' })).status, url).toBe(200);
-    read.mockClear();
-    readDoc.mockClear();
-    expect(await ask('POST', url, headers, { text: 'a' }), url).toEqual({ status: 403 });
-    expect(read).not.toHaveBeenCalled();
-    expect(readDoc).not.toHaveBeenCalled();
+  ['the given address and no token', { origin: GIVEN, 'x-msg-homes-token': undefined }],
+  ['the given address and a wrong token', { origin: GIVEN, 'x-msg-homes-token': 'b'.repeat(64) }],
+])('answers 403 to every POST with %s, and does nothing', async (_, headers) => {
+  for (const given of [undefined, GIVEN]) {
+    const { ask, read, readDoc, open, copy } = start({ given });
+    for (const url of ['/api/home', '/api/refresh', '/api/doc', '/api/open', '/api/copy']) {
+      const body = { text: 'a', url: 'https://a.example/' };
+      expect((await ask('POST', url, {}, body)).status, url).toBe(200);
+      for (const act of [read, readDoc, open, copy]) act.mockClear();
+      expect(await ask('POST', url, headers, body), url).toEqual({ status: 403 });
+      for (const act of [read, readDoc, open, copy]) expect(act).not.toHaveBeenCalled();
+    }
   }
 });
+
+it('answers the given address as a local one, also through a proxy, and only when it was given', async () => {
+  const { ask } = start({ given: GIVEN });
+  for (const url of ['/', '/page.js', '/page.css', '/mermaid.js'])
+    expect(await ask('GET', url, PROXIED), url).toEqual(await ask('GET', url));
+  for (const url of ['/api/home', '/api/refresh', '/api/doc']) {
+    const local = await ask('POST', url);
+    expect(local.status, url).toBe(200);
+    expect(await ask('POST', url, { origin: GIVEN }), url).toEqual(local);
+    expect(await ask('POST', url, { origin: GIVEN, ...PROXIED }), url).toEqual(local);
+    expect(await start().ask('POST', url, { origin: GIVEN }), url).toEqual({ status: 403 });
+  }
+});
+
+it.each<[string, Record<string, string>]>([
+  ['from the given address', { origin: GIVEN }],
+  ['from a local address that a proxy passed on', PROXIED],
+])('opens and copies nothing for a request %s', async (_, headers) => {
+  for (const wayland of [true, false]) {
+    const { ask, open, copy } = start({ given: GIVEN, wayland });
+    const body = { text: 'a', url: 'https://a.example/' };
+    for (const url of ['/api/open', '/api/copy'])
+      expect(await ask('POST', url, headers, body), url).toEqual({ status: 403 });
+    expect(open).not.toHaveBeenCalled();
+    expect(copy).not.toHaveBeenCalled();
+  }
+});
+
+it.each([GIVEN, LOCALHOST])(
+  'opens and copies for both local addresses when %s is given',
+  async (given) => {
+    const { ask, open, copy } = start({ given });
+    for (const origin of [ORIGIN, LOCALHOST]) {
+      await ask('POST', '/api/open', { origin }, { url: 'https://a.example/' });
+      await ask('POST', '/api/copy', { origin }, { text: 'a' });
+    }
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(copy).toHaveBeenCalledTimes(2);
+  },
+);
 
 it('reads no home and no doc for a GET', async () => {
   const { ask, read, readDoc } = start();

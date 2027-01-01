@@ -37,7 +37,41 @@ afterEach(() => {
 
 it('uses port 4321 when none is given', async () => {
   expect(await run(['dashboard'])).toBe(0);
-  expect(serve.mock.calls).toEqual([[4321]]);
+  expect(serve.mock.calls).toEqual([[4321, undefined]]);
+  expect(printed.out).toBe('Msg homes is serving http://127.0.0.1:4321\n');
+});
+
+it.each([
+  ['https://laptop.example.ts.net', 'https://laptop.example.ts.net'],
+  ['https://Laptop.Example.ts.net:443/', 'https://laptop.example.ts.net'],
+  ['http://192.0.2.7:8080', 'http://192.0.2.7:8080'],
+  ['https://[2001:DB8::1]:8443/', 'https://[2001:db8::1]:8443'],
+  ['http://localhost:4321', 'http://localhost:4321'],
+])('takes --origin %s, and serves and prints it as a browser sends it', async (typed, origin) => {
+  expect(await run(['dashboard', '--origin', typed])).toBe(0);
+  expect(serve.mock.calls).toEqual([[4321, origin]]);
+  expect(printed.out).toBe(
+    `Msg homes is serving http://127.0.0.1:4321\nIt also answers a page opened at ${origin}\n`,
+  );
+});
+
+it.each([
+  'https://laptop.example.ts.net/home',
+  'https://laptop.example.ts.net?',
+  'https://laptop.example.ts.net#',
+  'https://ana@laptop.example.ts.net',
+  'https://laptop.example.ts.net ',
+  'https://laptop.example.ts.net\\',
+  'ftp://laptop.example.ts.net',
+  'https:laptop.example.ts.net',
+  'https://',
+  'https://laptop.example.ts.net:',
+  'https://laptop.example.ts.net:65536',
+  '',
+])('refuses --origin %j', async (origin) => {
+  expect(await run(['dashboard', '--origin', origin])).toBe(2);
+  expect(printed).toEqual({ out: '', err: expect.stringMatching(/^error: --origin .*\n$/) });
+  expect(serve).not.toHaveBeenCalled();
 });
 
 it.each([
@@ -55,7 +89,7 @@ it.each([
 
 it('is named by the usage text, and not by what a session is told', async () => {
   await run(['--help']);
-  expect(printed.out).toMatch(/^ {2}msg dashboard .*--port/m);
+  expect(printed.out).toMatch(/^ {2}msg dashboard .*--port.*--origin <address>/m);
 
   const project = await planningProject();
   try {
