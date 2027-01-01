@@ -337,9 +337,9 @@ one at a time. It prints the address, opens no browser, and runs until you stop 
   are open. Above it is the git status of the home: the files with uncommitted changes
   and, with a remote, the commits to push and to pull, and when it was last fetched.
 - The dashboard of a project lists its open items, prompts and explorations, each with
-  its status and next step. An item is open while a step of it is due, and once built
-  while it waits to ship. A prompt or an exploration is open while it is not started,
-  in progress or parked.
+  its status, and its next step when it has one. An item is open while a step of it is
+  due, and once built while it waits to ship. A prompt or an exploration is open while it
+  is not started, in progress or parked.
 - The list at the left has every planning document of each project, and a search. A
   document opens formatted, with its tick boxes, links and diagrams. A design opens as
   it is drawn.

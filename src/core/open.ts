@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 
 /** Whether a program that opens the file or the web address was started. It is not waited for: it may run as long as the browser. */
 export function open(target: string): Promise<boolean> {
@@ -13,7 +13,13 @@ export function open(target: string): Promise<boolean> {
         ? ['explorer.exe', target]
         : ['xdg-open', target];
   return new Promise((resolve) => {
-    const child = spawn(command!, args, { detached: true, stdio: 'ignore' });
+    // spawn throws at once on an argument it cannot take, such as a null byte.
+    let child: ChildProcess;
+    try {
+      child = spawn(command!, args, { detached: true, stdio: 'ignore' });
+    } catch {
+      return resolve(false);
+    }
     child.once('error', () => resolve(false));
     child.once('spawn', () => {
       child.unref();

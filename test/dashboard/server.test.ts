@@ -2,6 +2,7 @@ import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_pr
 import { once } from 'node:events';
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -162,6 +163,14 @@ it('starts the program that opens a web address, and starts it for nothing else'
   await vi.waitFor(() =>
     expect(readFileSync(path.join(home, 'opened'), 'utf8')).toBe('https://a.example/x#y\n'),
   );
+});
+
+it('keeps serving after an address that no program can be started for', async () => {
+  standIn('xdg-open', 'echo "$@" >> opened');
+  const { ask, post } = await start({ DISPLAY: ':0' });
+  await post('/api/open', { url: 'http://x.example/\u0000' });
+  expect((await ask('/api/home', '{}')).status).toBe(200);
+  expect(existsSync(path.join(home, 'opened'))).toBe(false);
 });
 
 it('serves the files of the page, which names no address outside the server', async () => {
