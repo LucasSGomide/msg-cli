@@ -231,7 +231,7 @@ export function itemWords({ step, kind, build, waitsFor }: OpenItem): {
     waitsFor.length === 0
       ? undefined
       : `Waits for item${waitsFor.length === 1 ? '' : 's'} ${waitsFor.join(', ')}`;
-  return { line: `${STEP_DUE[step!] ?? step}${place}`, why };
+  return { line: `${STEP_DUE[step!]}${place}`, why };
 }
 
 /** What stands under the state of an item on a dashboard. */
