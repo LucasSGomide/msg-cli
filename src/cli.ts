@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { build } from './commands/build';
 import { check } from './commands/check';
 import { context, hookContext } from './commands/context';
+import { dashboard } from './commands/dashboard';
 import { done } from './commands/done';
 import { fix } from './commands/fix';
 import { gh } from './commands/gh';
@@ -72,6 +73,7 @@ const OPTIONS = {
   merge: { type: 'boolean' },
   note: { type: 'string' },
   question: { type: 'string' },
+  port: { type: 'string' },
 } as const;
 
 /** What `msg new` is told about a project. `msg link` reads it from the repository. */
@@ -121,6 +123,8 @@ export async function run(argv: string[]): Promise<ExitCode> {
             ? context(resolveRoot(values.root), { short: values.short })
             : hookContext(resolveRoot(values.root), values.hook),
         );
+      case 'dashboard':
+        return emit(await dashboard(positionals, { port: values.port }));
       case 'done':
         return emit(
           done(resolveRoot(values.root), positionals, {

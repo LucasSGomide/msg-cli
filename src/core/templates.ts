@@ -26,6 +26,8 @@ function findPackageRoot(): string {
 const ROOT = findPackageRoot();
 const TEMPLATES = join(ROOT, 'templates');
 const PLUGIN = join(ROOT, 'plugin');
+/** The files that the page of `msg dashboard` loads, as the build leaves them. */
+export const DASHBOARD_DIR = join(ROOT, 'dist', 'dashboard');
 
 export const SKILLS_DIR = join(PLUGIN, 'skills');
 const PROJECT_DIR = join(TEMPLATES, 'project');
